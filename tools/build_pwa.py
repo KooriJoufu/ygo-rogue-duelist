@@ -84,7 +84,9 @@ def build(root,out,templates,bundle_artwork=False):
   boot=out/'bundle-boot.js';boot.write_text(boot.read_text(encoding='utf8').replace('__BUNDLE_VERSION__',version),encoding='utf8')
  sw=worker.read_text(encoding='utf8').replace('__VERSION__',json.dumps(version)).replace('__FILES__',json.dumps(files)).replace('__HASHES__',json.dumps(hashes,separators=(',',':'))).replace('__ARTWORK__',json.dumps(entries,separators=(',',':'))).replace('__PACKS__',json.dumps(packs))
  (out/'sw.js').write_text(sw,encoding='utf8')
- assert len(files)<(998 if bundle_artwork else 20000)
+ # itch.io refuses a ZIP with 1,000 or more entries and counts folders too (v0.2.54: 956 files + 52 folders = 1,008).
+ folders={p.as_posix() for f in files for p in Path(f).parents if p.as_posix()!='.'}
+ assert len(files)+len(folders)<(990 if bundle_artwork else 20000),(len(files),len(folders))
  assert all(p.stat().st_size<=25*1024*1024 for p in out.rglob('*') if p.is_file())
  report=dict(version=version,artworkImages=len(entries),artworkBundles=len(packs),files=len(files),bytes=sum(p.stat().st_size for p in out.rglob('*') if p.is_file()),scriptChunks=len(chunks),scriptCount=len(scripts))
  (out.parent/(out.name+'-build.json')).write_text(json.dumps(report,indent=2))

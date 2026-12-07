@@ -7476,7 +7476,8 @@ R.Aura={
 		end)
 	end,
 	opponent_attacker_base_atk_200=function(e)
-		local c=e:GetHandler()
+		-- flag Dec 7 (7b264baf7f): the effect has no handler until it is registered, so e:GetHandler() here was nil
+		-- and the attacker never became 200; read the handler when the effect applies.
 		e:SetType(EFFECT_TYPE_FIELD)
 		e:SetCode(EFFECT_SET_BASE_ATTACK)
 		e:SetRange(LOCATION_MZONE)
@@ -7484,9 +7485,9 @@ R.Aura={
 		e:SetCondition(function(se)
 			local ph=Duel.GetCurrentPhase()
 			return (ph==PHASE_DAMAGE or ph==PHASE_DAMAGE_CAL)
-				and Duel.GetTurnPlayer()~=se:GetHandlerPlayer() and Duel.GetAttackTarget()==c
+				and Duel.GetTurnPlayer()~=se:GetHandlerPlayer() and Duel.GetAttackTarget()==se:GetHandler()
 		end)
-		e:SetTarget(function(se,tc) return tc==c:GetBattleTarget() end)
+		e:SetTarget(function(se,tc) return tc==se:GetHandler():GetBattleTarget() end)
 		e:SetValue(200)
 	end,
 	negate_faceup_monster_effects=function(e)

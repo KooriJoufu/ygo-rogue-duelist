@@ -5032,6 +5032,22 @@
   "{n1}:": "{n1}:",
   "{r1} monsters on the field cannot be targeted by card effects.": "لا يمكن استهداف الوحوش {r1} الموجودة في الملعب بتأثيرات البطاقة.",
   "{r1} monsters you control gain {n1} ATK.": "الوحوش {r1} التي تتحكم فيها تكسب {n1} هجومًا.",
-  "{r1}, {r2}, and {r3} monsters you control inflict piercing Battle Damage when they attack Defense Position monsters.": "تُحدث الوحوش {r1} و{r2} و{r3} التي تتحكم فيها أضرار معركة خارقة عندما تهاجم وحوش موقع الدفاع."
+  "{r1}, {r2}, and {r3} monsters you control inflict piercing Battle Damage when they attack Defense Position monsters.": "تُحدث الوحوش {r1} و{r2} و{r3} التي تتحكم فيها أضرار معركة خارقة عندما تهاجم وحوش موقع الدفاع.",
+  "Special Summon {n1} {a1} {r1} monster with {n2} or less ATK from your Deck in face-up Attack Position.": "قم باستدعاء {n1} وحش {a1} {r1} بهجوم {n2} أو أقل بشكل خاص من مجموعتك في وضع الهجوم المكشوف.",
+  "You can Special Summon {n1} {a1} {r1} monster with {n2} or less ATK from your Deck in face-up Attack Position.": "يمكنك استدعاء {n1} وحش {a1} {r1} بهجوم {n2} أو أقل بشكل خاص من مجموعتك في وضع الهجوم المكشوف.",
+  "Special Summon {n1} {a1} {r1} monster with {n2} or less ATK from your Deck in face-up Attack Position, then": "قم باستدعاء {n1} وحش {a1} {r1} بهجوم {n2} أو أقل بشكل خاص من مجموعتك في وضع الهجوم المكشوف، ثم",
+  "Special Summon {n1} Level {n2} or lower {r1} monster from your Deck in face-down Defense Position.": "قم باستدعاء {n1} وحش {r1} من المستوى {n2} أو أقل بشكل خاص من مجموعتك في وضع الدفاع المقلوب.",
+  "You can Special Summon {n1} Level {n2} or lower {r1} monster from your Deck in face-down Defense Position.": "يمكنك استدعاء {n1} وحش {r1} من المستوى {n2} أو أقل بشكل خاص من مجموعتك في وضع الدفاع المقلوب.",
+  "Tribute {n1} Level {n2} or lower monster;": "قم بتكريم {n1} وحش من المستوى {n2} أو أقل؛",
+  "Tribute {n1} Level {n2} or lower monster, then": "قم بتكريم {n1} وحش من المستوى {n2} أو أقل، ثم",
+  "You can Tribute {n1} Level {n2} or lower monster;": "يمكنك تكريم {n1} وحش من المستوى {n2} أو أقل؛",
+  "You can Tribute {n1} Level {n2} or lower monster, then": "يمكنك تكريم {n1} وحش من المستوى {n2} أو أقل، ثم",
+  "You can Tribute {n1} Level {n2} or lower monster and Tribute {n3} monster you control;": "يمكنك تكريم {n1} وحش من المستوى {n2} أو أقل وتكريم {n3} وحش تتحكم فيه؛",
+  "When your opponent Normal or Special Summons a monster with {n1} or less ATK:": "عندما يستدعي خصمك وحشًا استدعاءً عاديًا أو خاصًا بهجوم {n1} أو أقل:",
+  "When your opponent Normal or Special Summons a monster with {n1} or less ATK,": "عندما يستدعي خصمك وحشًا استدعاءً عاديًا أو خاصًا بهجوم {n1} أو أقل،",
+  "when your opponent Normal or Special Summons a monster with {n1} or less ATK:": "عندما يستدعي خصمك وحشًا استدعاءً عاديًا أو خاصًا بهجوم {n1} أو أقل:",
+  "When either player Normal, Flip or Special Summons a monster with {n1} or less ATK:": "عندما يستدعي أي من اللاعبين وحشًا استدعاءً عاديًا أو بالقلب أو خاصًا بهجوم {n1} أو أقل:",
+  "When either player Normal, Flip or Special Summons a monster with {n1} or less ATK,": "عندما يستدعي أي من اللاعبين وحشًا استدعاءً عاديًا أو بالقلب أو خاصًا بهجوم {n1} أو أقل،",
+  "banish that monster(s), then": "اطرد ذلك الوحش (تلك الوحوش)، ثم"
  }
 }

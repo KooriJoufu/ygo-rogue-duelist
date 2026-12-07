@@ -131,7 +131,7 @@ CURSED=[
 # Iceman's "Duelist Kingdom Format" with the user's downside, and Kzulu's cursed reroll relic as the user reworded it
 # (Discord, 2026-11-12). Anime Rule #3's art is mine; none was given.
 (64,'anime_rule_3','Anime Rule #3','You can Normal Summon or Set Level 5 or higher monsters without Tributing. Monsters you control lose 1000 ATK and DEF unless you control a face-up Field Spell.','Mountain'),
-(65,'cursed_restock','Cursed Restock','You get 2 free rerolls per shop. You can only buy one item per reroll.','Card Shuffle'),
+(65,'cursed_restock','Cursed Restock','You get 2 free rerolls per shop. You can only buy 1 item from each shop stock: the first stock, and each new stock after a reroll.','Card Shuffle'),
 # TRUANT's shadow relic (Discord, 2026-11-13), added as posted.
 (66,'vampiric_contact','Vampiric Contact','Each time you destroy a monster by battle, gain 500 LP. Each time a monster you control is destroyed by battle, you lose LP equal to its ATK.',"Vampire's Domain"),
 # The user's shadow relic (Discord review, 2026-11-15), text as the user wrote it.
@@ -165,6 +165,8 @@ CURSED_PARTS={
  'cursed_mulligans_offer':("Once per Duel, at the start of your first Standby Phase: you can return any number of cards from your hand to the Deck, shuffle it, then draw that many cards.","You cannot add cards from your Deck to your hand except by drawing them."),
  'cursed_graceful_skull_dice':("The first time you roll a die each turn: gain LP equal to the result x100.","Your face-up monsters lose ATK equal to the result x100 until the end of this turn."),
  'cursed_spell_sanctuary':("You can activate Spell Cards during your opponent's turn.","You cannot activate Spell Cards unless they are Set first. You cannot activate a Set Spell Card the turn it was Set."),
+ # "One item per reroll" read as "only after you reroll" (crimsonvarkid on itch, 2026-12-07): the first stock counts too.
+ 'cursed_cursed_restock':('You get 2 free rerolls per shop.','You can only buy 1 item from each shop stock: the first stock, and each new stock after a reroll.'),
 }
 
 def install(artifact):

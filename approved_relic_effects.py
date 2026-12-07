@@ -410,20 +410,23 @@ Duel.RegisterEffect(e,0) end''')
    'used=true Duel.SendtoGrave(sg,REASON_COST|REASON_DISCARD)','false',handlers='function(c) return c:IsMonster() and c:GetOriginalLevel()>=7 end'))
  elif key=='twin_eyes':
   # Name Changer's "Blue-Eyes" (0xdd added to every monster) counts too; real cards stay the EYES list (2026-11-20).
+  # So does its "Red-Eyes" (0x3b), offered since 2026-12-07 (Voidmaster94 on itch).
   # Hand or Deck (user, 2026-11-16: an opening hand Red-Eyes left it with nothing to summon). Dark Lotus's first-Standby flag. No "you can": the summon happens whenever a monster can be summoned.
   out.append(f'''do local done=false local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_STANDBY)
 e:SetCondition(function() return not done and Duel.GetTurnPlayer()==0 end)
 e:SetOperation(function(e,tp) done=true if Duel.GetLocationCount(0,LOCATION_MZONE)<1 then return end
- local g=Duel.GetMatchingGroup(function(c) return c:IsMonster() and (c:IsCode({codes(EYES)}) or c:IsSetCard(0xdd) and not c:IsOriginalSetCard(0xdd)) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK) end,0,LOCATION_HAND|LOCATION_DECK,0,nil)
+ local g=Duel.GetMatchingGroup(function(c) return c:IsMonster() and (c:IsCode({codes(EYES)}) or c:IsSetCard(0xdd) and not c:IsOriginalSetCard(0xdd) or c:IsSetCard(0x3b) and not c:IsOriginalSetCard(0x3b)) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK) end,0,LOCATION_HAND|LOCATION_DECK,0,nil)
  if #g==0 then return end
  --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local tc=g:Select(0,1,1,nil):GetFirst()
  Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_ATTACK) end)
 Duel.RegisterEffect(e,0) end''')
  elif key=='dragon_blood_fusion':
+  # Name Changer's "Blue-Eyes" (0xdd) and "Red-Eyes" (0x3b) count too, like Twin Eyes: a renamed Y-Dragon Head can be
+  # banished for a Fusion that lists it (user, 2026-12-07, flag 544fe98ddb). Real cards stay the EYES list.
   # Not a Fusion Summon (SUMMON_TYPE_SPECIAL): a Fusion Monster cannot be Special Summoned from the Extra Deck any other
   # way, so this procedure is the summon. "Lists as Fusion Material" is the script's material list (Card.ListsCodeAsMaterial).
   out.append(summon_proc(None,'LOCATION_EXTRA',1107,'used==Duel.GetTurnCount()',
-   f'''local function eyes(m,c,tp) return m:IsFaceup() and m:IsCode({codes(EYES)}) and m:IsAbleToRemoveAsCost() and (c:ListsCodeAsMaterial(m:GetCode()) or c:ListsCodeAsMaterial(m:GetOriginalCode())) and D.GetLocationCountFromEx(tp,tp,m,c)>0 end''',
+   f'''local function eyes(m,c,tp) return m:IsFaceup() and (m:IsCode({codes(EYES)}) or m:IsSetCard(0xdd) and not m:IsOriginalSetCard(0xdd) or m:IsSetCard(0x3b) and not m:IsOriginalSetCard(0x3b)) and m:IsAbleToRemoveAsCost() and (c:ListsCodeAsMaterial(m:GetCode()) or c:ListsCodeAsMaterial(m:GetOriginalCode())) and D.GetLocationCountFromEx(tp,tp,m,c)>0 end''',
    'return D.IsExistingMatchingCard(eyes,tp,LOCATION_MZONE,0,1,nil,c,tp)',
    'D.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE) local sg=D.GetMatchingGroup(eyes,tp,LOCATION_MZONE,0,nil,c,tp):Select(tp,1,1,true,nil) if not sg or #sg==0 then return false end',
    # Official rule (user, 2026-11-30: "Always keep the official rules"; a Chinese player's report): a monster Special
@@ -461,9 +464,10 @@ if not RogueAlmighty then for c in Duel.GetMatchingGroup(Card.IsFaceup,0,LOCATIO
   out.append('do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_BECOME_QUICK) e:SetProperty(EFFECT_FLAG_SET_AVAILABLE) e:SetTargetRange(LOCATION_HAND|LOCATION_SZONE,0) e:SetTarget(function(e,c) return c:IsSpell() end) Duel.RegisterEffect(e,0) end')
   out.append(player_rule('EFFECT_CANNOT_ACTIVATE','function(e,re,tp) return re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL) and re:GetHandler():IsLocation(LOCATION_HAND) end'))
  elif key=='scorching_strikes':
-  # 10K survey shadow relic (user, 2026-11-25). Registered after battle_rules, so Battle Proficiency and Duelist's Wager
-  # scale the battle damage first; then it is halved and dealt at the end of the Damage Step as effect damage, where
-  # Burn Proficiency, Damage Echo and Scorched Hourglass apply. Damage already prevented (0) stays 0.
+  # 10K survey shadow relic (user, 2026-11-25). The opponent's battle damage is halved and dealt at the end of the Damage
+  # Step as effect damage, where Burn Proficiency, Damage Echo and Scorched Hourglass apply. Damage already prevented (0)
+  # stays 0. battle_rules leaves the opponent's battle damage alone while this is owned (itch.io 2026-12-07), so Battle and
+  # Defense Proficiency and Duelist's Wager never scale it, in any purchase order.
   # flag Dec 1 (ad3082d1c7; user decision 2026-11-27): the converted damage carries REASON_RRECOVER, so Reversed Remedy and
   # the Effect Reverser curse never turn it into LP gain (both skip that reason). Direct attacks healed the CPU to 92,374 LP.
   out.append('do local pending=0 '+event('EVENT_PRE_BATTLE_DAMAGE','pending=pending+math.floor(Duel.GetBattleDamage(1)/2) Duel.ChangeBattleDamage(1,0)','ep==1 and Duel.GetBattleDamage(1)>0')
@@ -690,13 +694,21 @@ def battle_damage_scale(run,scale=1):
  curses=run.get('curses',[])
  taken*=(2 if scale>=2 else 1.5)**curses.count('exposed')
  dealt/=(3 if scale>=2 else 2)**curses.count('mercy')
+ # Scorching Strikes replaces the opponent's battle damage before any of these change it (see battle_rules).
+ if copies(run,'cursed_scorching_strikes'):dealt=1
  return taken,dealt
 
 def battle_rules(run,relic_hint=lambda key:''):
  from approved_relics import copies
  shield=.5**copies(run,'cursed_defense_proficiency')
  out=1.5**(copies(run,'cursed_duelists_wager')+copies(run,'battle_proficiency'))*shield
+ # itch.io, 2026-12-07: Scorching Strikes + Defense Proficiency left the opponent 1/4 of the damage. Scorching Strikes
+ # replaces the battle damage your opponent would take, so they take effect damage, never battle damage: effects that
+ # change "battle damage your opponent takes" (Defense Proficiency, Battle Proficiency, Duelist's Wager, the Mercy curse)
+ # never apply to it; effects on effect damage (Burn Proficiency, Damage Echo, ...) do. Only its own halving applies,
+ # whatever order the relics were bought in.
+ if copies(run,'cursed_scorching_strikes'):out=1
  inc=1.5**copies(run,'cursed_duelists_wager')*shield
  if out==1 and inc==1:return ''
  def shown(*keys):return ''.join(relic_hint(key) for key in keys if copies(run,key))
- return event('EVENT_PRE_BATTLE_DAMAGE',f"if Duel.GetBattleDamage(ep)>0 then if ep==0 then {shown('cursed_duelists_wager','cursed_defense_proficiency')}else {shown('cursed_duelists_wager','battle_proficiency','cursed_defense_proficiency')}end end Duel.ChangeBattleDamage(ep,math.floor(Duel.GetBattleDamage(ep)*(ep==0 and {inc} or {out})))")
+ return event('EVENT_PRE_BATTLE_DAMAGE',f"if Duel.GetBattleDamage(ep)>0 then if ep==0 then {shown('cursed_duelists_wager','cursed_defense_proficiency')}else {'' if out==1 else shown('cursed_duelists_wager','battle_proficiency','cursed_defense_proficiency')}end end Duel.ChangeBattleDamage(ep,math.floor(Duel.GetBattleDamage(ep)*(ep==0 and {inc} or {out})))")

@@ -236,7 +236,7 @@ def starting_packs(index,rng=None):
 def randomized_run(run):
  """Copycat's second loadout, Randomizer (user, 2026-11-15): it builds a deck from randomized cards (random_cards.py)
  instead of copying the opponent's deck, so none of Copycat's borrowed-deck rules apply to it."""
- return bool(run.get('variant') and CHARACTERS[run.get('character',0)].get('alternate',{}).get('randomized'))
+ return bool(run.get('variant')==1 and CHARACTERS[run.get('character',0)].get('alternate',{}).get('randomized'))
 def copies_deck(run):
  """Copycat borrowing the opponent's deck: the standard loadout only."""
  return bool(CHARACTERS[run.get('character',0)].get('copycat')) and not randomized_run(run)
@@ -247,6 +247,12 @@ def fixed_deck(run):
 OPPONENT_TIERS=FIXED_OPPONENTS
 def opponent_record(round_index,index,loop=0):
  from deck_files import read
+ # A deck a mod gives this opponent in this duel (mod_hooks.py run.json duels.<n>.decks).
+ import mod_hooks
+ override=None if loop else mod_hooks.deck_override(round_index,index)
+ if override:
+  rows=OPPONENT_TIERS.get(str(index))
+  return read(override,dict(rows[min(2,round_index//3)] if rows else {},tier=min(3,round_index//3+1)))
  if index in UC_OPPONENTS:
   if not loop:raise ValueError('UC opponents require a later loop.')
   return dict(UC_OPPONENTS[index]['deck'],tier=4)
@@ -332,6 +338,8 @@ def reload_tuning(force=False):
  artifact('dna_rewrite','DNA Rewrite',300,'When acquired, choose a monster Type. All your monsters become that Type, including future cards and Extra Deck monsters.','DNA Checkup','type_conversion',0,'other')
  artifact('divine_might','Divine Might',100,'Divine-Beast monsters you control gain 1,000 ATK.','Obelisk the Tormentor','atk',1000,'offense','Divine-Beast')
  install_relic_fusions(artifact,new=True)
+ # Mod relics (mod_hooks.py, 2026-12-07) after every game relic, again on each reload.
+ import mod_hooks,sys as _sys;mod_hooks.relics_reloaded(_sys.modules[__name__])
  _tuning_stamp=stamp
  return True
 reload_tuning()
@@ -385,3 +393,5 @@ for _id in sorted(set(TIER_EXCLUSIVE_OPPONENTS)|set(UC_OPPONENTS)):
   CHARACTERS.append(dict(_avatar,name=_row['name'],opponent_only=True,ultimate_collector=True,avatar_character=_row['character']))
 
 normalize_pack_references(CHARACTERS)
+# Mods (mod_hooks.py, 2026-12-01): a trusted mod's Python may change characters, packs and relics here.
+import mod_hooks,sys as _sys;mod_hooks.content_loaded(_sys.modules[__name__])

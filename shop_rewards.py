@@ -587,6 +587,10 @@ def route_rewards(routes,rng,profile=None,runs=None):
 def route_relics(keys,weighted,runs,rng):
  runs=[r for r in ([runs] if isinstance(runs,dict) else runs or []) if r]
  if not runs or 'artifacts' not in runs[0] or 'character' not in runs[0]:return [None]*len(keys)
+ # Tag: the teammate's run weighs in, as in the shared shop (user, 2026-12-07: these rolled from the host's alone).
+ import relic_affinity
+ with relic_affinity.partnered(runs[1] if len(runs)>1 else None):return _route_relics(keys,weighted,runs,rng)
+def _route_relics(keys,weighted,runs,rng):
  import campaign as g,archetype_relics
  if not hasattr(g,'shop_relic_pool'):return [None]*len(keys)
  run=runs[0];locked={k for x in runs for k in (x.get('relic_locks') or [])}
@@ -644,3 +648,35 @@ def guarantee_exodia(offers,pool,rng,slots=None):
  pick=rng.choice(available)
  if slots:offers[slots[0]]=pick
  return offers
+
+# Shop categories from mods (weights.json "shop_categories", user 2026-12-07): a mod may rename a category, add or remove
+# cards, replace or extend its relics (the ones CATEGORY_RELIC_BOOST favours after a Duel) and make new categories
+# ("only_cards": its cards are exactly the ones listed). "shop_category_boost" replaces CATEGORY_RELIC_BOOST.
+_MOD_ADD,_MOD_REMOVE,_MOD_ONLY={},{},set()
+_base_matches=matches
+def matches(card,key):
+ if key in _MOD_ADD or key in _MOD_REMOVE or key in _MOD_ONLY:
+  cid=card.get('id')
+  if cid in _MOD_REMOVE.get(key,()):return False
+  if cid in _MOD_ADD.get(key,()):return True
+  if key in _MOD_ONLY:return False
+ return _base_matches(card,key)
+def apply_mod_categories(spec,boost=None):
+ global CATEGORY_RELIC_BOOST
+ for key,cat in (spec or {}).items():
+  if str(key).startswith('_') or not isinstance(cat,dict):continue
+  key=RETIRED_THEMES.get(key,key)
+  if cat.get('name'):LABELS[key]=str(cat['name'])[:60]
+  elif key not in LABELS:LABELS[key]=key
+  _MOD_ADD.setdefault(key,set()).update(int(c) for c in cat.get('add_cards',[]))
+  _MOD_REMOVE.setdefault(key,set()).update(int(c) for c in cat.get('remove_cards',[]))
+  if cat.get('only_cards'):_MOD_ONLY.add(key)
+  relics=list(cat['relics']) if 'relics' in cat else list(CATEGORY_RELICS.get(key,()))
+  relics+=[r for r in cat.get('add_relics',[]) if r not in relics]
+  CATEGORY_RELICS[key]=tuple(r for r in relics if r not in set(cat.get('remove_relics',[])))
+ if boost is not None:CATEGORY_RELIC_BOOST=max(0.0,float(boost))
+import mod_hooks as _mod_hooks
+_mod_hooks.shop_categories(apply_mod_categories)
+# Shop weighting numbers from mods (weights.json tuning, mod_weights.py).
+import mod_weights as _mod_weights
+_mod_weights.install_shop(__import__(__name__))

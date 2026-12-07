@@ -442,6 +442,8 @@ img.price-lp{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle
 .selection-actions{display:flex;justify-content:center;gap:10px;flex:none;pointer-events:auto}
 .selection-actions button{min-height:44px;box-shadow:0 3px 12px #0009}
 .collection-relic-art{width:100%;aspect-ratio:76/74;overflow:hidden;border-radius:7px}
+/* An undiscovered fused relic: a dark silhouette with its name (2026-12-07). */
+.relic-tabs{display:inline-flex;gap:6px;flex-wrap:wrap}.relic-tabs button small{opacity:.75}.relic-undiscovered{cursor:default;opacity:.8}.relic-undiscovered .relic-artwork{filter:brightness(0) opacity(.55)}.relic-undiscovered span{color:#ffffffa0}
 /* Deck editing sits directly above Buy in both orientations. */
 .shop-counter .shop-edit-deck{left:0;right:auto;bottom:calc(16px + clamp(57px,7vw,85px));transform:none;width:clamp(80px,9vw,118px);min-height:36px;padding:5px;font-size:clamp(11px,1.3vw,16px)}
 @media(orientation:portrait){.shop-counter .shop-buy,.shop-counter .shop-next{bottom:8px}.shop-counter .shop-edit-deck{left:0;right:auto;bottom:calc(16px + clamp(57px,7vw,85px));width:90px;transform:none}}
@@ -1350,6 +1352,9 @@ button.encounter-reveal:disabled{cursor:not-allowed;opacity:.65}
 /* One boss fills the center, independently of the five-choice route grid. */
 .page.boss .routes{display:flex;justify-content:center;align-items:flex-start;padding:12px;overflow:auto;grid-template-columns:none}
 .page.boss .routes .opponent{flex:none;display:flex;flex-direction:column;align-items:stretch;width:min(420px,100%);max-width:420px;min-height:0;height:auto;overflow:visible;padding:14px;gap:8px}
+/* Deck Spyglass adds View deck to the boss card; it goes below Challenge boss so the duel button never drops under the
+   fold on short screens (Discord 2026-12-04, irmohawk: only View deck showed after a boss reroll). */
+.page.boss .routes .opponent>[data-do="peek-deck"]{order:1}
 .page.boss .routes .opponent .encounter-hero{width:100%;height:190px;min-height:190px;max-height:190px;margin:0 0 10px;grid-area:auto}
 .page.boss .routes .opponent .encounter-hero>img{height:100%;max-height:190px}
 .page.boss .routes .opponent .encounter-hero h2{font-size:25px;bottom:-6px}
@@ -3004,7 +3009,9 @@ html.performance-mode img[src$="sleeves/cards/rainbow.jpg"],html.compatibility-m
 :root[data-duel-theme="clean-tournament"]{--phase-ready:#ffffff}
 :root[data-duel-theme="millennium-stone"]{--phase-ready:#f2d27c}
 :root[data-duel-theme="kaiba-hologram"]{--phase-ready:#5fe0ff}
-:root[data-duel-theme] .duel .phases button:not(:disabled,.active,.phase-confirm){color:#ffffff!important;border-color:transparent!important;box-shadow:none!important;cursor:pointer}
+/* The frame on phases you can move to is a state cue, so it stays after the menu box borders went (Discord 2026-12-02,
+   Tatman2TheResQ: the Shadow Realm look no longer showed which phases are selectable). */
+:root[data-duel-theme] .duel .phases button:not(:disabled,.active,.phase-confirm){color:var(--phase-ready,var(--ui-accent))!important;border-color:var(--phase-ready,var(--ui-accent))!important;box-shadow:inset 0 0 0 1px var(--phase-ready,var(--ui-accent)),0 0 6px -1px var(--phase-ready,var(--ui-accent))!important;cursor:pointer}
 :root[data-duel-theme] .duel .phases button:disabled:not(.active){opacity:.36!important;filter:grayscale(1);box-shadow:none!important;cursor:not-allowed}
 /* Device Stats: Fallen Ultimate Collectors and Opponents tabs (2026-11-03). */
 .device-records{margin-top:24px;border-top:1px solid #6b3c49;padding-top:12px}.device-records #defeated-collectors{margin-top:0;border-top:0;padding-top:0}
@@ -3382,7 +3389,7 @@ html:not([lang^="en"]) .reward-start-label{white-space:normal;font-size:12cqw;li
 .fav-picker-row img{width:32px;height:32px;object-fit:cover;object-position:top;border-radius:50%;background:#173a46;flex:none}
 .fav-picker input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--ui-accent)}
 .fav-picker-foot button{min-height:0;padding:5px 14px}
-.char-fav-packs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:60%}.char-fav-pack{width:40px;aspect-ratio:5/7;object-fit:cover;border-radius:3px;box-shadow:0 1px 4px #0008}
+.char-fav-packs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:60%}.char-packs-actions{max-width:60%}.char-packs-actions .char-fav-packs{max-width:none}.char-fav-pack{width:40px;aspect-ratio:5/7;object-fit:cover;border-radius:3px;box-shadow:0 1px 4px #0008}
 .shop-compact .pack-fav{width:24px;height:24px;font-size:13px;top:2px;right:2px}
 @media(prefers-reduced-motion:reduce){.pack-fav.fav-pop,.pack-fav-toggle.fav-pop{animation:none}}
 /* Button text stays legible in every Duel Look (user, 2026-11-10; measured with a contrast scan of real screens).
@@ -4453,17 +4460,22 @@ dialog.survey-modal{width:min(820px,96vw)}
 .survey-banner p{margin:0;font-size:13px}
 @media(max-width:520px){.survey-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.survey-banner{flex-direction:column;align-items:stretch}}
 /* Difficulty before the save slot (user 2026-11-24): Normal is the main choice; Easy is small and quiet, on the left. */
-.difficulty-choice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:center}
-.difficulty-choice button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;white-space:normal;min-width:0}
-.difficulty-normal{padding:16px 18px;min-height:150px;justify-content:center}
-.difficulty-normal b{font-size:1.45em}
-.difficulty-normal small{font-size:.85em;opacity:.9}
-/* Greyish pastel blue so it reads as a real option, still small next to Normal (user, 2026-11-26, after Chamis on Discord). */
-.difficulty-easy{padding:8px 10px;background:#5f7d96;color:#eef4f9;border:1px solid #8fa9bf;box-shadow:none;font-size:.82em}
-.difficulty-easy:hover,.difficulty-easy:focus-visible{background:#6d8ca6;border-color:#a9c0d3}
-.difficulty-easy b{font-size:1.05em;font-weight:600}
-.difficulty-easy small{font-size:.86em;line-height:1.3}
-.difficulty-easy .difficulty-warn{color:#ffffff}
+/* New-run dialog (user, 2026-12-07): small Easy mode button with its warning underneath, an "or" divider, then the
+   challenge level beside a big "Start a normal run". */
+.difficulty-choice{display:grid;gap:14px;width:min(520px,86vw)}
+.difficulty-easy-row{display:grid;justify-items:center;gap:5px}
+.difficulty-easy{padding:5px 16px;background:#3f6d93;color:#fff;border:0;box-shadow:none;font-weight:700;font-size:.85em}
+.difficulty-easy:hover,.difficulty-easy:focus-visible{background:#4c7ca4}
+.difficulty-warn{font-size:.66em;letter-spacing:.04em;font-weight:700;text-transform:uppercase;color:#ffffffb8;text-align:center}
+.difficulty-or{display:flex;align-items:center;gap:10px;color:#ffffff90;font-size:.75em}
+.difficulty-or::before,.difficulty-or::after{content:"";flex:1;height:1px;background:#ffffff30}
+.difficulty-normal-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:stretch}
+.difficulty-choice .difficulty-level{display:grid;place-items:center;gap:6px;padding:12px 18px;border:0;border-radius:12px;background:#ffffff14;box-shadow:none}
+.difficulty-choice .difficulty-level small{color:#ffffffb0;font-size:.75em}
+.difficulty-choice .difficulty-normal{min-height:120px;border:0;border-radius:12px;background:var(--ui-accent);color:#10202e;font-size:1.25em;font-weight:800;white-space:normal}
+.difficulty-choice .difficulty-normal:hover,.difficulty-choice .difficulty-normal:focus-visible{background:#d3eafa}
+.difficulty-confirm{margin:0 0 14px;max-width:440px;line-height:1.45}
+.difficulty-confirm-actions{display:flex;gap:10px;justify-content:flex-end}
 /* A once-per-Duel relic that already acted this Duel (user 2026-11-24). */
 .active-relic-strip button.used>.relic-artwork{filter:grayscale(1) brightness(.55)}
 .active-relic-strip button.used{opacity:.75}
@@ -4635,6 +4647,24 @@ button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-
 .room-pages{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px}
 .tag-join-screen .room-pages button,.room-pages button{flex:none;min-height:32px;min-width:44px;padding:2px 10px;font-size:18px}
 .room-list-note{margin:0;font-size:13px;opacity:.85}
+/* Spectating (spectate-ui.js, 2026-12-07): full or playing rooms come after the open ones, with a Watch tag. */
+.room-watch-tag{position:absolute;top:5px;left:6px;padding:1px 6px;border-radius:8px;background:var(--ui-accent);color:#10202c;font-size:10px;font-weight:700;line-height:1.4;letter-spacing:.04em;text-transform:uppercase}
+/* Spectating (spectate-ui.js, 2026-12-07): the between-duels screen and the duel's Watching tag. White and pastel blue, no box borders. */
+.spectate-screen{text-align:center}
+.spectate-players{display:flex;align-items:stretch;justify-content:center;gap:10px;height:min(170px,34vh)}
+.spectate-players .tag-player-portrait{border:0;max-width:170px;background:#ffffff12}
+.spectate-players .tag-player-portrait img{max-height:100%;max-width:100%;object-fit:contain}
+.spectate-players .tag-player-portrait strong{position:absolute;bottom:4px;left:0;right:0;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
+.spectate-team{display:flex;gap:6px;flex:1;justify-content:center}
+.spectate-away{opacity:.45}
+.spectate-versus{align-self:center;color:var(--ui-accent);font-weight:800}
+.spectate-score b{color:#fff}
+.spectate-notice,.spectate-note{color:var(--ui-accent);font-size:13px}
+.spectate-note{opacity:.8}
+#spectate-badge{position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:8px;padding:3px 4px 3px 10px;border-radius:14px;background:#0c1c2ad9;color:#fff;font-size:12px;font-weight:700}
+#spectate-badge span{color:var(--ui-accent);text-transform:uppercase;letter-spacing:.05em}
+#spectate-badge button{border:0;border-radius:10px;padding:3px 10px;background:var(--ui-accent);color:#10202c;font-weight:700;font-size:12px}
+.hand .hand-hidden{pointer-events:none}
 
 /* Tag character select: the status banner runs under the top-right tools (absolute header), which hid long messages
    such as the Chinese connection advice (Discord 2026-11-27). Keep its text clear of them. */
@@ -4898,3 +4928,36 @@ button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:un
    (selection-feedback.js forcedSourceArt). The locked Battle Phase button passes taps to its row, which says why in the
    top-right toast (mobile.js battlePhaseNotice). */
 .phases button[data-phase="8"]:disabled{pointer-events:none}
+/* Mods (mod-manager.js, 2026-12-01): an icon under the Discord icon opens the Mod Manager. */
+.mods-button{position:absolute;top:calc(max(12px,var(--safe-top)) + 46px);left:max(12px,var(--safe-left));z-index:25;width:38px;height:38px;min-height:0;display:grid;place-items:center;padding:8px;color:#c7cbff;background:#111b2ecc;border:0;border-radius:10px}
+.mods-button svg{width:100%;height:100%}.title .mods-button:hover{background:#1d3b47}
+.mods-count{position:absolute;right:-5px;bottom:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#bcdff6;color:#0c1824;font:700 11px/17px sans-serif;text-align:center}
+.mod-manager{display:grid;gap:10px;max-width:min(720px,92vw)}.mod-manager .actions{display:flex;gap:8px;flex-wrap:wrap}
+.mod-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:min(56vh,520px);overflow:auto}
+.mod-row{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:10px;border-radius:8px;background:#0c1824cc;border:1px solid #53798466}.mod-row.off{opacity:.62}
+.mod-row p{margin:4px 0}.mod-main{min-width:0}.mod-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}.mod-actions button{min-height:0;padding:5px 9px;font-size:13px}
+.mod-actions .hidden{visibility:hidden}.mod-manager .danger{color:#ffb4b4}
+.mod-row{display:flex;gap:10px;align-items:flex-start}.mod-icon{flex:none;width:48px;height:48px;border-radius:8px;object-fit:cover;background:#0b1820;border:1px solid #bcdff633}
+.mod-icon.none{display:grid;place-items:center;color:#bcdff6aa}.mod-icon.none svg{width:26px;height:26px}.mod-row .mod-main{flex:1;min-width:0}
+.mod-head{display:flex;gap:10px;align-items:center;margin:0}
+.mod-code{color:#ffb4b4}.mod-status{color:#bcdff6}.mod-note{margin:0;padding:6px 10px;border-radius:6px;background:#122838}.mod-note.warn{background:#3a1f12cc}
+.mod-warning{padding:10px;border-radius:8px;background:#3a1f12cc;border:1px solid #ff9a9a66}.mod-warning p{margin:6px 0 0}
+/* Mod test from the Mod Maker (mod-test.js) */
+.mod-test-wait{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#050b10e6;padding:16px;overflow:auto}
+.mod-test-box{background:#0f1d27;border:1px solid #bcdff655;border-radius:10px;padding:18px;color:#e8f3f7;max-width:min(560px,94vw)}.mod-test-box h2{margin:0;color:#bcdff6}.mod-test-box p{margin:0}
+.mod-test-choice{display:flex;gap:8px;align-items:center}
+.mod-test-banner{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;padding:2px 10px;border-radius:999px;background:#0f1d27cc;color:#bcdff6;font-size:11px;white-space:nowrap;opacity:.85}
+@media (max-width:640px){.mod-row{flex-wrap:wrap}.mod-actions{max-width:none;flex-basis:100%;justify-content:flex-start;padding-left:58px}}
+/* Mods (2026-12-07): more than 36 duelists keep six rows at the usual size in landscape and scroll for the rest;
+   3 or 4 loadouts sit two per row. */
+@media(orientation:landscape){.character-select-page .roster.roster-many{grid-template-rows:none;grid-auto-rows:calc((100% - 35px)/6);align-content:start;overflow-y:auto;overscroll-behavior:contain}}
+.variant-selector.variant-selector-many{grid-template-columns:repeat(2,minmax(0,1fr))}
+.variant-selector.variant-selector-many>small{grid-column:1/-1}
+/* Mods, step 6 (mod-events.js): speech bubbles beside duel portraits, event pictures and mod menus. */
+.duel-emote.duel-speech{font:600 14px/1.25 system-ui,sans-serif;max-width:min(240px,46vw);padding:8px 12px;border-radius:14px;background:#f4fbff;color:#0c1824;box-shadow:0 4px 14px #0008;white-space:normal;text-align:center}
+.duel-emote img{width:clamp(64px,16vmin,120px);height:auto;display:block}.duel-emote-picker button img{width:36px;height:36px;object-fit:contain;display:block}
+.duel-emote-picker button.duel-speech{font-size:12px;max-width:140px;white-space:normal}
+.mod-image{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:#0009;cursor:pointer}
+.mod-image img{max-width:min(80vw,720px);max-height:80vh;border-radius:10px;box-shadow:0 8px 30px #000a}
+.mod-menu{display:grid;gap:10px;max-width:min(560px,90vw)}.mod-menu h3{margin:4px 0 0}.mod-menu p{margin:0}
+.mod-menu-image{max-width:100%;max-height:40vh;object-fit:contain;justify-self:center;border-radius:8px}

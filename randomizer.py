@@ -2839,7 +2839,11 @@ def _type_filter(p):
  race=next((k for k,b in RACES.items() if b==race),'') if isinstance(race,int) else (race or '')
  attr=next((k for k,b in ATTRIBUTES.items() if b==attr),'') if isinstance(attr,int) else (attr or '')
  words=' '.join(x for x in (attr,race) if x)
- return (words+' ' if words else '')+('monsters' if (p.get('n') or 1)>1 else 'monster')
+ # flag Dec 7 (17b689cb43): the Level and ATK limits the Lua checks (real_sel) are said too. Apprentice Magician's piece
+ # read "Special Summon 1 Spellcaster monster from your Deck" but only took a Level 2 or lower one.
+ level=f"Level {p['level_max']} or lower " if p.get('level_max') else f"Level {p['level_min']} or higher " if p.get('level_min') else ''
+ atk=f" with {p['atk_max']} or less ATK" if p.get('atk_max') else ''
+ return level+(words+' ' if words else '')+('monsters' if (p.get('n') or 1)>1 else 'monster')+atk
 
 def _stat_effect_text(p):
  """What a targeted stat change does: "it gains 500 ATK", "it loses 500 DEF" (mode sub, or a negative gain), "its DEF

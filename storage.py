@@ -37,6 +37,9 @@ def profile():
  for k,v in {'unlocked':[0,1],'wins':0,'runs':0,'victories':0,'won_as':[],'max_gold':0,'max_bought':0,'max_artifacts':0,'decks_bought':0}.items():p.setdefault(k,v)
  import challenge_levels
  challenge_levels.sync_engine_unlock(p)
+ # Characters a mod adds unlocked from the start (mod_hooks.py), like the Dueling Engine above.
+ import mod_hooks
+ mod_hooks.profile_loaded(p)
  if 'achievement_notices' in p:p['achievement_notices']=[n for n in p['achievement_notices'] if not str(n.get('id','')).startswith(('card:','pack:'))]
  return p
 def record_run_start(run):

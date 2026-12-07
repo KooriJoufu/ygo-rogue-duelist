@@ -8,8 +8,23 @@ export const STALE_SOCKET=75000;
 export const EMPTY_FOR=3600000;
 // A connected socket that has not pinged for this long is treated as gone by the room's presence check only.
 export const PRESENCE_SILENCE=600000;
+// Spectators (user, 2026-12-07: "add the ability to spectate online rooms for any gamemode. Joining full rooms
+// automatically makes you a spectator"). A spectator socket carries the 'watch' tag, never a seat: it only receives,
+// it never counts as a player for presence, seats or the clock, and it gets no chat. WATCH_MAX per room; one more is
+// told so ({hub|t:'watch-full'}) and closed with 4001, which stops the client's reconnects. A spectator's "need"
+// (Tag: it missed a frame) reaches the host at most once per WATCH_NEED_EVERY.
+export const WATCH_MAX=8,WATCH_NEED_EVERY=5000;
 class Hub {
  constructor(ctx,env){this.ctx=ctx;this.env=env;ctx.setWebSocketAutoResponse?.(new WebSocketRequestResponsePair('ping','pong'))}
+ watchers(){return this.ctx.getWebSockets('watch').filter(ws=>ws.readyState===1)}
+ // Accepts a spectator, or tells one past WATCH_MAX that the room is full of spectators.
+ acceptWatcher(full){
+  const [client,server]=Object.values(new WebSocketPair());const over=this.watchers().length>=WATCH_MAX;
+  this.ctx.acceptWebSocket(server,over?['watch-over']:['watch']);server.serializeAttachment({watch:true,at:Date.now(),...(over?{over:true}:{})});
+  if(over){try{server.send(JSON.stringify(full));server.close(4001,'Too many spectators')}catch{}}
+  return {server:over?null:server,response:new Response(null,{status:101,webSocket:client,headers:{'Sec-WebSocket-Protocol':'shadowrun'}})};
+ }
+ tellWatchers(data){const text=typeof data==='string'?data:JSON.stringify(data);for(const ws of this.watchers())try{ws.send(text)}catch{}}
  sockets(seat){return this.ctx.getWebSockets('seat'+seat).filter(ws=>ws.readyState===1&&!ws.deserializeAttachment()?.replaced)}
  online(seat){return this.sockets(seat).length>0}
  replace(seat){for(const old of this.sockets(seat)){old.serializeAttachment({...old.deserializeAttachment(),replaced:true});old.close(4001,'Replaced connection')}}
@@ -50,16 +65,32 @@ export class TagHub extends Hub {
    if(since==null){await this.ctx.storage.put('emptySince',now);return reply(200,{occupied:true})}
    return reply(200,{occupied:now-since<EMPTY_FOR})
   }
+  // Spectators (registry.mjs checks the room's watch key). Only the host (seat 0) runs the reference duel, so it sends
+  // what spectators see ({"watch":...} frames); it hears how many there are, and `need` when it should send everything.
+  if(request.headers.get('X-Watch')==='1'){
+   const {server,response}=this.acceptWatcher({hub:'watch-full'});
+   if(server){server.send(JSON.stringify({hub:'welcome',watch:true,host:this.online(0)}));this.tell(0,{hub:'watchers',count:this.watchers().length,need:true})}
+   return response;
+  }
   const seat=Number(request.headers.get('X-Seat'));if(seat!==0&&seat!==1)return reply(403,{error:'Invalid seat.'});
   await this.ctx.storage.delete('emptySince');
   this.replace(seat);const {server,response}=this.accept(seat);
-  server.send(JSON.stringify({hub:'welcome',seat,peer:this.online(1-seat)}));
+  const watching=this.watchers().length;
+  server.send(JSON.stringify({hub:'welcome',seat,peer:this.online(1-seat),...(seat===0&&watching?{watchers:watching}:{})}));
+  if(seat===0&&watching)this.tellWatchers({hub:'host',online:true});
   this.tell(1-seat,{hub:'peer',online:true});return response;
  }
  tell(seat,data){for(const ws of this.sockets(seat))try{ws.send(JSON.stringify(data))}catch{}}
  webSocketMessage(ws,message){
   const attachment=ws.deserializeAttachment();if(attachment?.replaced)return;
+  if(attachment?.watch){
+   // A spectator only ever asks for a full picture ("need"), at most once per WATCH_NEED_EVERY; nothing else it sends goes anywhere.
+   if(message==='need'&&Date.now()-(attachment.needAt||0)>=WATCH_NEED_EVERY){ws.serializeAttachment({...attachment,needAt:Date.now()});this.tell(0,{hub:'watchers',count:this.watchers().length,need:true})}
+   return;
+  }
   if(typeof message!=='string'||message.length>1048576){ws.close(1009,'Packet too large');return}
+  // The host's spectator frames go to spectators only, never to the partner.
+  if(message.startsWith('{"watch"')){if(attachment.seat===0)this.tellWatchers(message);return}
   const other=1-attachment.seat;
   if(message==='check'){if(this.stale(other))this.tell(attachment.seat,{hub:'peer',online:false});return}
   // The host's answer to the room tool: the run's state and the last action it applied. Kept for the tool, never forwarded.
@@ -74,7 +105,13 @@ export class TagHub extends Hub {
   else this.tell(0,{hub:'admin',action});
   return reply(200,{online,report:await this.ctx.storage.get('admin-report')??null});
  }
- webSocketClose(ws){const attachment=ws.deserializeAttachment();try{ws.close(1000,'Connection closed')}catch{}if(!attachment?.replaced)this.tell(1-attachment.seat,{hub:'peer',online:false})}
+ webSocketClose(ws){
+  const attachment=ws.deserializeAttachment();try{ws.close(1000,'Connection closed')}catch{}
+  if(attachment?.over)return;
+  if(attachment?.watch){this.tell(0,{hub:'watchers',count:this.watchers().filter(x=>x!==ws).length});return}
+  if(attachment?.replaced)return;this.tell(1-attachment.seat,{hub:'peer',online:false});
+  if(attachment.seat===0&&!this.online(0))this.tellWatchers({hub:'host',online:false});
+ }
 }
 
 // Draft and Collector rooms. Orders each duel's responses, runs the turn clock and disconnect allowance from socket
@@ -134,6 +171,9 @@ export class MatchHub extends Hub {
   // Player sockets keep their /v3/... URL, so only the registry's admin call reaches this path (admin.mjs).
   if(new URL(request.url).pathname==='/admin')return this.admin(await request.json());
   if(request.headers.get('X-Hub-Sync')){await this.apply(await request.json());return reply(200,{ok:true})}
+  // Spectators (collector.mjs checks the room's watch key) hear the duel's events, the room's phase, presence and emotes,
+  // and ask for the log with a hello like a player. They never act, never count as a seat, and get no chat.
+  if(request.headers.get('X-Watch')==='1'){if(!summary)return reply(403,{error:'Invalid hub session.'});await this.apply(JSON.parse(summary));return this.acceptWatcher({t:'watch-full'}).response}
   const seat=Number(request.headers.get('X-Seat'));if(!(Number.isInteger(seat)&&seat>=0&&seat<4)||!summary)return reply(403,{error:'Invalid seat.'});
   await this.apply(JSON.parse(summary));
   this.replace(seat);const {response}=this.accept(seat);
@@ -176,7 +216,8 @@ export class MatchHub extends Hub {
  }
  async eventAt(n){const m=this.meta;if(n>=m.openFrom)return m.open[n-m.openFrom];return (await this.eventsFrom(n))[0]}
  save(extra={}){return this.ctx.storage.put({meta:this.meta,...extra})}
- broadcast(data){const text=JSON.stringify(data);for(const seat of seatList(this.size()))for(const ws of this.sockets(seat))try{ws.send(text)}catch{}}
+ // Spectators hear everything players do except chat (watchers=false).
+ broadcast(data,watchers=true){const text=JSON.stringify(data);for(const seat of seatList(this.size()))for(const ws of this.sockets(seat))try{ws.send(text)}catch{}if(watchers)this.tellWatchers(text)}
  clock(){const m=this.meta;return {actor:m.actor,turn:m.turn,turnLeft:m.turnLeft,clockAt:m.clockAt,now:Date.now()}}
  // `pause` is new (2026-11-24) and only in Collector rooms; older clients ignore it, newer ones show the Pause option only
  // when it is there.
@@ -242,9 +283,11 @@ export class MatchHub extends Hub {
   await this.save();await this.arm();this.presence();
  }
  async drop(seat){const m=this.meta;if(!m||m.offlineAt[seat]!==null)return;this.settle();m.offlineAt[seat]=Date.now();await this.save();await this.arm();this.presence()}
- async webSocketClose(ws){const attachment=ws.deserializeAttachment();try{ws.close(1000,'Connection closed')}catch{}if(attachment?.replaced||!this.meta||this.online(attachment.seat))return;await this.drop(attachment.seat)}
+ async webSocketClose(ws){const attachment=ws.deserializeAttachment();try{ws.close(1000,'Connection closed')}catch{}if(attachment?.watch||attachment?.replaced||!this.meta||this.online(attachment.seat))return;await this.drop(attachment.seat)}
  async webSocketMessage(ws,message){
   const attachment=ws.deserializeAttachment();if(attachment?.replaced)return;const seat=attachment.seat;
+  // A spectator's only message is its hello (the log from where it is); anything else is ignored.
+  if(attachment?.watch){if(attachment.over||typeof message!=='string'||message.length>256)return;let v;try{v=JSON.parse(message)}catch{return}if(v?.t!=='hello')return;if(!this.meta)return ws.send(JSON.stringify({t:'room',phase:'complete'}));return this.hello(ws,v,true)}
   if(typeof message!=='string'||message.length>65536){ws.close(1009,'Packet too large');return}
   // Chat (2026-11-30): an oversized chat frame is dropped before it is parsed; the room carries on.
   if(message.length>CHAT_FRAME_MAX&&message.startsWith('{"t":"chat"'))return;
@@ -263,11 +306,11 @@ export class MatchHub extends Hub {
   if(v.t==='clock'){if(v.number!==m.count||!Number.isInteger(v.turn)||v.turn<1||!this.validActor(v.actor))return;this.settle();m.clockVotes[seat]={number:v.number,turn:v.turn,actor:v.actor};const a=m.clockVotes[seat];if(this.agreed(m.clockVotes,(x,y)=>x.number===y.number&&x.turn===y.turn&&x.actor===y.actor)==='yes'){if(m.turn!==a.turn){m.turn=a.turn;m.turnLeft=Array(this.size()).fill(TURN_TIME);m.bonusLeft=Array(this.size()).fill(MAX_TURN_BONUS)}m.actor=a.actor;m.clockAt=this.clockFrom(Date.now()+HANDOFF_GRACE);await this.save();await this.arm();this.broadcast({t:'presence',...this.presenceData()})}else await this.save();return}
   if(v.t==='result'){if(![0,1,2].includes(v.winner)||v.n!==m.count)return;m.votes[seat]=v.winner;const verdict=this.agreed(m.votes,(x,y)=>x===y);if(verdict===null){await this.save();return}if(verdict==='no'){m.votes={};await this.save();this.broadcast({t:'desync'});return}await this.report({type:'game',winner:v.winner});return}
  }
- async hello(ws,v){
+ async hello(ws,v,watcher=false){
   const m=this.meta,after=Number.isInteger(v.after)&&v.after>=0&&v.game===m.game?v.after:0,events=[];
   if(m.phase==='duel'&&after<m.count)events.push(...await this.eventsFrom(after));
-  // chat:1 tells clients this hub carries chat; chatLog is the room's recent chat for a player who (re)joins.
-  ws.send(JSON.stringify({t:'sync',phase:m.phase,game:m.game,from:after,count:m.count,events,...this.presenceData(),chat:1,chatLog:this.chatLog||[]}));
+  // chat:1 tells clients this hub carries chat; chatLog is the room's recent chat for a player who (re)joins. Spectators get neither.
+  ws.send(JSON.stringify({t:'sync',phase:m.phase,game:m.game,from:after,count:m.count,events,...this.presenceData(),...(watcher?{watch:true}:{chat:1,chatLog:this.chatLog||[]})}));
  }
  // Online chat (user, 2026-11-30). The sender's seat is the socket's own record, never a message field. Only a fresh
  // copy of the known fields is sent on (seat, id, seq, cleaned text, the hub's time). Each seat gets CHAT_BURST
@@ -282,7 +325,7 @@ export class MatchHub extends Hub {
   b.tokens=Math.min(CHAT_BURST,b.tokens+(now-b.at)/CHAT_EVERY);b.at=now;if(b.tokens<1)return;b.tokens-=1;
   const out={t:'chat',seat,id,seq,text,at:now},history=this.chatLog??=[];
   history.push(out);if(history.length>CHAT_HISTORY)history.splice(0,history.length-CHAT_HISTORY);
-  this.broadcast(out);
+  this.broadcast(out,false);
  }
  async response(ws,seat,v){
   const m=this.meta;

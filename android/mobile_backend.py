@@ -247,6 +247,9 @@ def dispatch(raw):
   for cid,player,location in re.findall(r'Debug.AddCard\((\d+),(\d),\d,(LOCATION_\w+),',lua):groups.setdefault((int(player),location),[]).append(int(cid))
   info=re.findall(r'Debug.SetPlayerInfo\((\d),(\d+),(\d+),1\)',lua)
   run['mobile_duel']=dict(deck=groups.get((0,'LOCATION_DECK'),[]),enemy=groups.get((1,'LOCATION_DECK'),[]),extra=groups.get((0,'LOCATION_EXTRA'),[]),enemyExtra=groups.get((1,'LOCATION_EXTRA'),[]),lp=int(info[0][1]),enemyLP=int(info[1][1]),draw=int(info[0][2]),enemyDraw=int(info[1][2]),seed=random.randrange(1,2**31),responses=[],passives=passives.script(run))
+  # A mod's duel rules may pick Master Rule 2 (mod_hooks.master_rule); the client passes it to the engine.
+  import mod_hooks
+  if mod_hooks.master_rule(run):run['mobile_duel']['rules']=mod_hooks.master_rule(run)
  elif action=='response':
   wrapped=isinstance(value,dict) and 'response' in value
   response=value['response'] if wrapped else value
