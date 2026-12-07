@@ -1,0 +1,48 @@
+{
+  "_guide": "New cards go in add. Readable fields are enough: the game fills in the engine data. effects are lists of blocks (data/randomizer/BLOCKS.md); the card text is written from them when desc is empty. packs and decks say where the card goes. Changes to existing cards go in change, keyed by card ID.",
+  "add": [
+    {
+      "id": 200100001,
+      "name": "Twin Fortune",
+      "type": "Spell Card",
+      "race": "Normal",
+      "desc": "",
+      "effects": [
+        {"kind": "activated", "acts": [{"k": "draw", "n": 2}]}
+      ],
+      "packs": [{"pack": "MOD-SKY", "rarity": "Super Rare"}, {"pack": "EN-LOB", "rarity": "Rare"}]
+    },
+    {
+      "id": 200100002,
+      "name": "Gust Sprite",
+      "type": "Flip Effect Monster",
+      "race": "Winged Beast",
+      "attribute": "WIND",
+      "level": 2,
+      "atk": 300,
+      "defense": 400,
+      "frame": "effect",
+      "effects": [
+        {"kind": "activated", "conds": [{"k": "flip"}],
+         "acts": [{"k": "move_target", "side": "both", "zone": "field", "kind": "monster", "n": 1, "to": "hand", "filter": "1 monster on the field"}]}
+      ],
+      "packs": ["MOD-SKY"],
+      "decks": [{"deck": "opponent-22-tier-1", "copies": 2}]
+    },
+    {
+      "id": 200100003,
+      "name": "Sky Sentinel",
+      "type": "Normal Monster",
+      "race": "Winged Beast",
+      "attribute": "WIND",
+      "level": 4,
+      "atk": 1700,
+      "defense": 1100,
+      "desc": "A sentinel that guards the clouds above the sacred temple.",
+      "packs": ["MOD-SKY"]
+    }
+  ],
+  "change": {
+    "40640057": {"atk": 500, "data": {"attack": 500}}
+  }
+}

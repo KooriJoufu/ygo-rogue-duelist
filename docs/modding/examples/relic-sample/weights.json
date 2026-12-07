@@ -1,0 +1,60 @@
+{
+  "_guide": "categories group relics. relics sets a relic's own weight (1 = normal, 0 = never) and deck: false ignores the game's deck boosts for it. rules multiply a relic or category for a character (id or key), a loadout, or a card in the run's card pool (per_copy: more copies, more weight, up to max). shop_categories changes the game's shop categories (by key: name, add_cards, remove_cards, relics to replace its relic list, add_relics, remove_relics; only_cards makes a new category of exactly its cards) and shop_category_boost replaces how much more often a category's relics come after a Duel (the game's: 5).",
+  "categories": {
+    "storm": {
+      "name": "Storm relics",
+      "relics": [
+        "storm_charm",
+        "gale_ward",
+        "storm_purse",
+        "wing"
+      ],
+      "multiplier": 1.2
+    }
+  },
+  "relics": {
+    "gale_ward": {
+      "weight": 0.5
+    },
+    "wing": {
+      "deck": false
+    }
+  },
+  "rules": [
+    {
+      "category": "storm",
+      "character": 2,
+      "multiplier": 2
+    },
+    {
+      "relic": "storm_charm",
+      "card": 76812113,
+      "multiplier": 2,
+      "per_copy": true,
+      "max": 3
+    }
+  ],
+  "shop_categories": {
+    "Winged Beast": {
+      "name": "Sky monsters",
+      "add_cards": [
+        76812113
+      ],
+      "add_relics": [
+        "storm_charm"
+      ]
+    },
+    "storm_cards": {
+      "name": "Storm cards",
+      "only_cards": true,
+      "add_cards": [
+        76812113,
+        4206964
+      ],
+      "relics": [
+        "storm_purse"
+      ]
+    }
+  },
+  "shop_category_boost": 4
+}

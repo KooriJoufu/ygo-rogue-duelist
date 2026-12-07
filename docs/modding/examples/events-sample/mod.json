@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "events-sample",
+  "name": "Events Sample",
+  "version": "1.0.0",
+  "author": "YGO Rogue Duelist",
+  "description": "An example events mod without code: a welcome banner, a sound when a run starts, a boss speech bubble, a picture after the final duel, a tips menu (also on the main menu), two text emotes and a recoloured version label."
+}

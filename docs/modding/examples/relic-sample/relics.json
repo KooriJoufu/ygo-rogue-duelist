@@ -1,0 +1,94 @@
+{
+  "_guide": "New relics need a key and a name. effect is an effect kind the game already has (atk, def, both, normal, tribute, small, pierce, standby, burn, reduce, gold, victory_heal, enemy_lp, opening, ...) with its amount and filter (a Type or Attribute); the text is written from it unless description is given. blocks builds an effect from relic blocks (no code; the Mod Maker draws them). A Lua file relics/<key>.lua gives a relic its own effect instead (code). art is a picture in assets/relics/ or a card name.",
+  "add": [
+    {
+      "key": "storm_charm",
+      "name": "Storm Charm",
+      "price": 90,
+      "effect": "atk",
+      "amount": 400,
+      "filter": "Winged Beast",
+      "tag": "offense",
+      "art": "storm-charm.png"
+    },
+    {
+      "key": "gale_ward",
+      "name": "Gale Ward",
+      "price": 70,
+      "effect": "reduce",
+      "amount": 300,
+      "tag": "healing",
+      "art": "Harpie Lady"
+    },
+    {
+      "key": "storm_purse",
+      "name": "Storm Purse",
+      "price": 60,
+      "effect": "gold",
+      "amount": 15,
+      "tag": "economy",
+      "art": "Harpie's Feather Duster"
+    },
+    {
+      "key": "storm_tithe",
+      "name": "Storm Tithe",
+      "price": 80,
+      "tag": "healing",
+      "art": "Harpie Lady",
+      "blocks": [
+        {
+          "when": {
+            "k": "duel_start"
+          },
+          "do": [
+            {
+              "k": "gain_lp",
+              "n": 1000
+            }
+          ]
+        },
+        {
+          "when": {
+            "k": "standby",
+            "whose": "you"
+          },
+          "if": [
+            {
+              "k": "lp_at_most",
+              "n": 4000
+            },
+            {
+              "k": "once_per_turn"
+            }
+          ],
+          "do": [
+            {
+              "k": "gain_lp",
+              "n": 500
+            }
+          ]
+        },
+        {
+          "when": {
+            "k": "always"
+          },
+          "do": [
+            {
+              "k": "boost_atk",
+              "monster": "Winged Beast",
+              "n": 100
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "change": {
+    "seal": {
+      "price": 70
+    }
+  },
+  "remove": [
+    "rulebook"
+  ]
+}

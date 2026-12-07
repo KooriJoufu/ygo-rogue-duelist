@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "test-mod",
+  "name": "Test Mod",
+  "version": "1.0.0",
+  "author": "YGO Rogue Duelist",
+  "description": "Checks the mod loader: adds Test Dragon to Legend of Blue Eyes White Dragon and replaces the deck-select sound."
+}

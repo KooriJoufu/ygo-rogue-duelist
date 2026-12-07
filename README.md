@@ -7,6 +7,19 @@ A single-player roguelike deckbuilder built on Yu-Gi-Oh! duels: pick a duelist, 
 
 Making your own version? Online play needs its own servers: see [SELF-HOSTING.md](SELF-HOSTING.md).
 
+## Mods (this branch)
+
+The game is getting a mod loader. This `mod-maker` branch holds the **Mod Maker**, a web page that makes mod ZIPs
+without code, and the guides for anyone making mods:
+
+- Use the Maker online: https://mod-maker.ygo-rogue.pages.dev (its source is in [mod-maker/](mod-maker)).
+- Make a mod the in-game loader accepts: [docs/modding/README.md](docs/modding/README.md).
+- Every file a mod can hold: [docs/modding/MODDING.md](docs/modding/MODDING.md), with examples in
+  [docs/modding/examples/](docs/modding/examples).
+
+Until the loader is in a game release, the Maker's "Test in game" opens a test build of the game at
+https://mod-game.ygo-rogue.pages.dev.
+
 The game is an unofficial fan project. Yu-Gi-Oh! cards, characters, artwork and music belong to their respective owners. See [assets/CREDITS.md](assets/CREDITS.md).
 
 > The native Windows desktop edition is retired and its source has been removed. The webapp and Android app are the only supported versions. Saves from the old desktop app can be imported in the webapp's Settings.

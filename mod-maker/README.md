@@ -1,0 +1,51 @@
+# YGO Rogue Duelist · Mod Maker
+
+Makes mod ZIPs for YGO Rogue Duelist without code: cards (effects from the game's own effect blocks, as drag-and-drop
+blocks), packs, duelists and loadouts, relics (effects from drag-and-drop when/if/do blocks) and relic weights, run
+rules, bosses, Challenge Levels, achievements, events, menus, screen edits, pictures, sounds and texts. Code files
+(JavaScript, Python, Lua) can be added too; players are asked to trust mods with code. The format is the one in the game's `docs/modding/MODDING.md`.
+
+Players install the exported ZIP from the Mods icon under the Discord icon on the game's main menu.
+
+## Use it online
+
+The Maker is hosted at https://mod-maker.ygo-rogue.pages.dev. Your mod is saved in your browser (IndexedDB) after
+every change; export the ZIP to keep a copy or share it. Until the in-game mod loader is in a game release, "Test in
+game" opens a test build of the game at https://mod-game.ygo-rogue.pages.dev (its uploads are off). The game's address
+can be changed on the Check & export page.
+
+How to make a mod the in-game loader accepts: [docs/modding/README.md](../docs/modding/README.md); the full format is
+in [docs/modding/MODDING.md](../docs/modding/MODDING.md).
+
+## Run it locally
+
+A static page with no build step. Serve the folder over HTTP (ES modules do not load from `file://`):
+
+    python -m http.server 4260 --directory mod-maker
+
+then open http://127.0.0.1:4260.
+
+## Files
+
+- `index.html`, `style.css`, `app.js`: the page, its pages (one per mod file) and import/export.
+- `form.js`: the form system (fields, lists, maps, effect blocks).
+- `schemas.js`: what each mod file holds, as forms.
+- `store.js`: the project, saving, ZIP import/export and the checks before export.
+- `test-in-game.js`: "Test in game" (header and Check & export page). Opens the game in a new tab with `?modtest`
+  and sends it the mod; the game asks, restarts with only this mod on a test save, uploads nothing, and reports back.
+- `test-duel.js`: "Test in a duel…" on each card and relic: sets up both hands, fields, LP and relics, then the game
+  opens a Free Duel on turn 3 in your Main Phase 1 with that setup.
+- `blocks-editor.js`: the drag-and-drop block editors (Blockly) for card effects and relic effects. They load and save
+  the same JSON the forms edit; nothing in them makes code (the game writes the Lua from the blocks).
+- `card-studio.js`, `card-art.js`, `card-picker.js`, `pickers.js`, `weights-editor.js`: the card studio, card
+  previews drawn like the game's randomized cards, the card and relic pickers, and the shop weights page.
+- `vendor/blockly/`: Blockly 13.5.0 (Apache 2.0, see its `LICENSE`): `blockly_compressed.js`, `msg/en.js`, `media/`.
+- `lib/mod-zip.js`, `lib/mod-format.js`, `lib/randomized-card-art.js`: copied from the game (`android/web/`), so
+  exports match what the game reads. Copy them again when the game's versions change.
+- `data/game-data.json`: the game's cards, packs, duelists, opponents, decks, relics, relic effect kinds, effect
+  blocks, shop weights and the game's real cards as blocks. Made by the game's tools, never by hand:
+
+      python/python.exe tools/export_mod_maker_data.py mod-maker/data/game-data.json
+      python/python.exe tools/tests/test_mod_maker_data.py mod-maker/data/game-data.json
+
+  Run the check after every export.

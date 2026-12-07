@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "sky-sample",
+  "name": "Skyborne Sample",
+  "version": "1.0.0",
+  "author": "YGO Rogue Duelist",
+  "description": "An example card mod without code: three new cards (two with effects made from blocks), a new pack that Yami Yugi starts with, a card added to Tea Gardner's deck, a stronger Kuriboh and French card texts."
+}
