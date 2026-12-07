@@ -52,13 +52,13 @@ FUSED=[
  ('gadget_gadget','Gadget Gadget','Add 1 "Stronghold the Moving Fortress" to your starting hand. "Gadget" monsters you control gain 500 ATK. Each time you Normal Summon a "Gadget" monster, Special Summon 2 "Gadget" monsters with different names from your Deck, then add 1 "Stronghold the Moving Fortress" from your Deck to your hand.','Gadget Soldier',('gadget_call','gadget_stronghold')),
  ('spell_counter_engine','Spell Counter Engine','During your Standby Phase, place up to 2 Spell Counters on cards you control that can hold them. Monsters you control gain 200 ATK for each Spell Counter on your field.','Tower of Babel',('spell_provider','counterweight','arcane_resonance')),
  ('level_up_chain','Level Up Chain','Start each Duel with a random Level 1–4 LV monster from your Deck and a copy of "Level Up!" in your hand. Your LV monsters gain 500 ATK and are unaffected by your opponent\'s monster effects.','Horus the Black Flame Dragon LV8',('level_one','level_up_relic','swordsman_oath')),
- ('terrorking_magnus','Terrorking Magnus','Whenever you pay LP for an Archfiend card, recover twice the amount paid. Each Archfiend monster you control gains 400 ATK for each Archfiend monster you control, including itself.','Archfiend Soldier',('archfiend_contract','demonic_pact','all_for_one_terrorking')),
+ ('terrorking_magnus','Terrorking Magnus','Whenever you pay LP for an Archfiend card, recover twice the amount paid. If "Pandemonium" prevents an Archfiend monster’s Standby Phase cost, recover twice the prevented amount. Each Archfiend monster you control gains 400 ATK for each Archfiend monster you control, including itself.','Archfiend Soldier',('archfiend_contract','demonic_pact','all_for_one_terrorking')),
  ('spirit_sanctuary','Spirit Sanctuary','Spirit monsters you control gain 500 ATK and may stay on the field during the End Phase. You can Tribute Summon Spirit monsters by banishing monsters from your GY in place of Tributes. Whenever a monster returns from the field to your hand, gain 500 LP.','Spring of Rebirth',('good_spirits','spiritual_retribution')),
  ('living_traps','Living Traps',"At the start of the Duel, add 1 random Trap Monster card from your Deck to your hand. Trap Monsters you control gain 600 ATK/DEF and cannot be destroyed by your opponent's Spell/Trap effects. The first time each Duel you Special Summon a Trap Monster, you may Set a different Trap Monster directly from your Deck.",'Zoma the Spirit',('cursed_trapbound_idol','trap_weaver')),
  ('scorched_hourglass','Scorched Hourglass','At the start of your Standby Phase, inflict 500 damage to your opponent. Whenever you inflict effect damage to your opponent from another source, inflict 500 additional damage. This bonus applies once per originating damage event. Damage caused by this relic cannot trigger the bonus.','Dark Room of Nightmare',('cursed_scorched_clock','flame','static_coil')),
  ('guardians_armory',"Guardian’s Armory","Start each Duel with a random Guardian monster and its corresponding Equip Spell in your hand. Equipped monsters you control gain 500 ATK. A Guardian monster you control cannot be targeted or destroyed by your opponent's card effects while its corresponding Equip Spell is face-up on the field.",'Gravity Axe - Grarl',('guardian_arsenal','armory_aid','armory_crest')),
  # The user's design, 2026-11-18: Jin Trio and Gate Calling. The text spells the effects out because no relic text names its pieces.
- ('ultimate_gate_combination','Ultimate Gate Combination','At the start of each Duel, add "Sanga of the Thunder", "Kazejin" and "Suijin" to your hand. Your "Gate Guardian", "Sanga of the Thunder", "Kazejin" and "Suijin" gain these effects, whatever else you control: When it attacks an opponent\'s monster, that monster\'s ATK becomes 0 in the Damage Step, until the End Phase. Once per turn each, during your opponent\'s turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. Once per turn, you can Special Summon "Gate Guardian" from your Deck, ignoring its Summoning conditions.','Sanga of the Thunder',('jin_trio','gate_calling')),
+ ('ultimate_gate_combination','Ultimate Gate Combination','At the start of each Duel, add 1 "Sanga of the Thunder", 1 "Kazejin" and 1 "Suijin" from your Deck to your hand, except any already in your hand. Your "Gate Guardian", "Sanga of the Thunder", "Kazejin" and "Suijin" gain these effects, whatever else you control: When it attacks an opponent\'s monster, that monster\'s ATK becomes 0 in the Damage Step, until the End Phase. Once per turn each, during your opponent\'s turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. Once per turn, you can Special Summon "Gate Guardian" from your Deck, ignoring its Summoning conditions.','Sanga of the Thunder',('jin_trio','gate_calling')),
  # The user's design, 2026-11-19 (TRUANT's Discord list): the four Dark Magician relics. Dark Magic Attack art is mine.
  ('immortal_dark_magic','Immortal Dark Magic','Spellcaster monsters you control gain 600 ATK. When you Normal Summon a Spellcaster monster: You can Special Summon 1 "Dark Magician" monster from your Deck, and add 1 card that mentions "Dark Magician" from your Deck to your hand. When a "Dark Magician" monster you control is destroyed and sent to the GY: Special Summon 1 monster that mentions "Dark Magician" from your Deck or Extra Deck, ignoring its Summoning conditions.','Dark Magic Attack',('mage','magicians_bond','master_and_apprentice','black_chaos_rite')),
  # The user's design, 2026-11-21: the four Blue-Eyes relics (Dragon Crest, Blue-Eyes Radiance, Twin Eyes, Dragon's Claws).
@@ -241,9 +241,11 @@ Duel.RegisterEffect(e,0) end'''
 do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_INDESTRUCTABLE_EFFECT) e:SetTargetRange(LOCATION_SZONE,0)
 e:SetTarget(function(e,c) return c:IsFaceup() and c:IsType(TYPE_FIELD) end) e:SetValue(1) Duel.RegisterEffect(e,0) end'''
  if key=='fusion_gate':
-  # A proper Fusion Summon that ignores summoning conditions, so the monster can be revived later.
-  can='function(c,e) return c:IsType(TYPE_FUSION) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,0,true,false) end'
-  return phase('STANDBY',f'--[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local c=Duel.SelectMatchingCard(0,{can},0,LOCATION_EXTRA,0,1,1,nil,e):GetFirst() if c and Duel.SpecialSummon(c,SUMMON_TYPE_FUSION,0,0,true,false,POS_FACEUP)>0 then c:CompleteProcedure() end',
+  # A proper Fusion Summon, so the monster can be revived later. It keeps summoning conditions (Discord 2026-12-06, Syn;
+  # the user: "fair point will fix", not "ignoring its summoning conditions"): XYZ-Dragon Cannon and other monsters
+  # that can only be Special Summoned from the Fusion Deck by their own procedure are not offered.
+  can='function(c,e) return c:IsType(TYPE_FUSION) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,0,false,false) end'
+  return phase('STANDBY',f'--[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local c=Duel.SelectMatchingCard(0,{can},0,LOCATION_EXTRA,0,1,1,nil,e):GetFirst() if c and Duel.SpecialSummon(c,SUMMON_TYPE_FUSION,0,0,false,false,POS_FACEUP)>0 then c:CompleteProcedure() end',
    f'Duel.GetFieldGroupCount(0,LOCATION_MZONE,0)==0 and Duel.GetLocationCount(0,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard({can},0,LOCATION_EXTRA,0,1,nil,e)')
  if key=='jar_of_greed':return 'do local used=false '+phase('STANDBY','used=true Duel.Draw(0,1,REASON_EFFECT)','not used')+' end'
  if key=='second_coin_toss':
@@ -444,8 +446,25 @@ Duel.RegisterEffect(e,0) end'''
  if key=='terrorking_magnus':
   archfiend='function(c) return c:IsFaceup() and c:IsSetCard(SET_ARCHFIEND) end'
   return stat('EFFECT_UPDATE_ATTACK',f'function() return 400*Duel.GetMatchingGroupCount({archfiend},0,LOCATION_MZONE,0,nil) end',
-    'c:IsSetCard(SET_ARCHFIEND)')+'\n'+event('EVENT_PAY_LPCOST','Duel.Recover(0,ev*2,REASON_EFFECT)',
-    'ep==0 and ev>0 and re and re:GetHandler() and re:GetHandler():IsSetCard(SET_ARCHFIEND)')
+    'c:IsSetCard(SET_ARCHFIEND)')+'\n'+'''do
+ -- Every LP payment for an Archfiend card is refunded twice. Pandemonium waives an Archfiend monster's Standby Phase LP
+ -- and raises EVENT_CUSTOM+94585853 (its ID + 1) with the waived amount, as Demonic Pact reads it (user, 2026-12-07,
+ -- after an itch.io report: Magnus gave nothing under Pandemonium). That is refunded twice too, once per monster per
+ -- Standby Phase (either player's: Pandemonium waives both), and never for a monster whose LP was already paid and
+ -- refunded in that Standby Phase.
+ local refunded={}
+ local function upkeep(c) return Duel.IsPhase(PHASE_STANDBY) and c:IsMonster() end
+ local paid=Effect.GlobalEffect() paid:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) paid:SetCode(EVENT_PAY_LPCOST)
+ paid:SetCondition(function(e,tp,eg,ep,ev,re) return ep==0 and ev>0 and re and re:GetHandler() and re:GetHandler():IsSetCard(SET_ARCHFIEND) end)
+ paid:SetOperation(function(e,tp,eg,ep,ev,re) local c=re:GetHandler() if upkeep(c) then refunded[c]=true end Duel.Recover(0,ev*2,REASON_EFFECT) end)
+ Duel.RegisterEffect(paid,0)
+ local waived=Effect.GlobalEffect() waived:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) waived:SetCode(EVENT_CUSTOM+94585853)
+ waived:SetCondition(function(e,tp,eg,ep,ev,re) local c=re and re:GetHandler() return ep==0 and (tonumber(ev) or 0)>0 and c and c:IsControler(0) and c:IsSetCard(SET_ARCHFIEND) and upkeep(c) and not refunded[c] end)
+ waived:SetOperation(function(e,tp,eg,ep,ev,re) refunded[re:GetHandler()]=true Duel.Recover(0,ev*2,REASON_EFFECT) end)
+ Duel.RegisterEffect(waived,0)
+ local reset=Effect.GlobalEffect() reset:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) reset:SetCode(EVENT_PHASE_START|PHASE_STANDBY)
+ reset:SetOperation(function() refunded={} end) Duel.RegisterEffect(reset,0)
+end'''
  if key=='spirit_sanctuary':
   from artifact_effects import effect as base
   from approved_relic_effects import spirit_tribute
@@ -481,7 +500,9 @@ if c then Duel.SSet(c:GetControler(),c) end''',f'not used and eg:IsExists({summo
   marker="e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS)"
   return 'do local busy=false '+(standby+'\n'+bonus).replace(marker,marker+' e:SetLabel(937202)')+' end'
  if key=='ultimate_gate_combination':
-  # Like Gadget Stronghold: the Duel adds a missing trio card to the Deck (campaign_expansion), and this moves one of each to the hand.
+  # One of each from the Deck only, never one already in the hand (user, 2026-12-07: "cap at 1 copy per piece but from the deck.
+  # If the cards are not in the deck it shouldn't be able to add them to the hand"; nayeemhi: the trio clogged the hand).
+  # The Duel no longer adds a missing trio card to the Deck (campaign_expansion).
   from approved_relic_effects import jin_trio,GATE_TRIO
   trio=','.join(map(str,GATE_TRIO))
   return jin_trio(True)+f'''

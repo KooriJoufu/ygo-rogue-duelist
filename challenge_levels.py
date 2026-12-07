@@ -1,8 +1,11 @@
 """Shared per-character challenge progression; missing levels remain level zero."""
 import storage
 DESCRIPTIONS=["No modifiers", "All enemies start with 8000 LP", "Amplified Boss Curses", "Duel coin rewards reduced by 25%", "Start with 4000 LP; between-duel healing capped at 4000 LP", "Opponents receive a thematic combat relic", "Start with a chosen curse. Curses persist through every duel; each boss adds one."]
+# Mods may add levels after 6 (challenges.json, mod_hooks.content_loaded appends their texts; user 2026-12-07): the top
+# level is the last text. Level 6 keeps its own rewards (the sleeve) and sharing stops at SHARED_CAP as before.
+def top():return len(DESCRIPTIONS)-1
 def highest(profile, character):
- return max(-1,min(6,int(profile.get('character_levels',{}).get(str(character),-1))))
+ return max(-1,min(top(),int(profile.get('character_levels',{}).get(str(character),-1))))
 # Shared Challenge Level starts (user, 2026-11-26): once 3 different characters have beaten Level X, every character can
 # start at X, up to 5 (Level 6 is never shared). This only unlocks levels: character_levels still holds each character's
 # own clears, which the roster colours, "Completed" marks, sleeves and alternates read (user: colours change only when that
@@ -11,12 +14,12 @@ SHARED_CHARACTERS,SHARED_CAP=3,5
 def shared_start(profile):
  levels=[]
  for value in (profile.get('character_levels') or {}).values():
-  try:levels.append(max(-1,min(6,int(value))))
+  try:levels.append(max(-1,min(top(),int(value))))
   except (TypeError,ValueError):pass
  # User, 2026-11-30: 3 characters beating Level X let every character try the NEXT level (X+1), still capped at 5 (Level 6
  # is never shared). Before, they could only start at X itself.
  return min(SHARED_CAP,max([x+1 for x in range(0,SHARED_CAP+1) if sum(l>=x for l in levels)>=SHARED_CHARACTERS],default=0))
-def unlocked(profile, character):return min(6,max(highest(profile,character)+1,shared_start(profile)))
+def unlocked(profile, character):return min(top(),max(highest(profile,character)+1,shared_start(profile)))
 def validate(character, level):
  level=int(level)
  if level==-1 and storage.profile().get('relicless_unlocked'):return -1
@@ -31,7 +34,7 @@ def award(profile, run):
  levels[str(run['character'])]=new
  # Level 6 cleared for the first time: this character's card sleeve (android/web/sleeves.js).
  if new>=6>before:run['sleeve_unlocked']=True
- if new>before and new+1<=6:
+ if new>before and new+1<=top():
   run['level_unlocked']=new+1
   profile.setdefault('character_last_levels',{})[str(run['character'])]=new+1
 def curse_scale(run):return 2 if run.get('challenge_level',0)>=2 else 1
@@ -53,7 +56,7 @@ def active_modifiers(run):
  for key in dict.fromkeys(keys):
   if key in CURSES:
    name,desc=CURSES[key];count=keys.count(key);rows.append(dict(kind='curse',key=key,name=name+(' ×'+str(count) if count>1 else ''),description=curse_description(run,key,desc)+(' Applies '+str(count)+' times.' if count>1 else '')))
- for level in range(1,min(6,run.get('challenge_level',0))+1):
+ for level in range(1,min(top(),run.get('challenge_level',0))+1):
   rows.append(dict(kind='level',name='LVL '+str(level),description=DESCRIPTIONS[level]))
  from feedback_update import opponent_relic
  from content import ARTIFACTS

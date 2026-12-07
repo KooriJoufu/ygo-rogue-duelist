@@ -388,3 +388,18 @@ end'''
  end
 end'''
  return None
+
+# flag Dec 7 (a57afe9d0b, Tag): a Tag team shares its relics, but each duelist has their own Deck and starting hand, and
+# EVENT_STARTUP runs once with the first duelist active. Ten-thousand Hands only searched the first duelist's Deck (no
+# Ritual cards there), so the partner holding Black Illusion Ritual got nothing. The "to your starting hand" relics now run
+# once per team member (Duel.TagSwap); a 1-duelist side has GetPlayersCount 1 and nothing changes.
+TEAM_HAND_KINDS={'starting_field_spell','starting_low_level','starting_union','starting_ritual','starting_level_up'}
+def each_team_member(lua):
+ head='e:SetOperation(function(e) e:Reset() ';tail=' end) Duel.RegisterEffect(e,0) end'
+ if not lua or head not in lua or not lua.endswith(tail):return lua
+ at=lua.index(head)+len(head)
+ return lua[:at]+'local function add() '+lua[at:-len(tail)]+' end local n=Duel.GetPlayersCount(0) for i=1,n do add() if n>1 then Duel.TagSwap(0) end end'+tail
+_single_effect=effect
+def effect(kind,amount,attribute=''):
+ lua=_single_effect(kind,amount,attribute)
+ return each_team_member(lua) if kind in TEAM_HAND_KINDS else lua

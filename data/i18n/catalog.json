@@ -25411,7 +25411,7 @@
  },
  {
   "group": "relic",
-  "en": "At the start of each Duel, add \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" to your hand. Your \"Gate Guardian\", \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" gain these effects, whatever else you control: When it attacks an opponent's monster, that monster's ATK becomes 0 in the Damage Step, until the End Phase. Once per turn each, during your opponent's turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. Once per turn, you can Special Summon \"Gate Guardian\" from your Deck, ignoring its Summoning conditions.",
+  "en": "At the start of each Duel, add 1 \"Sanga of the Thunder\", 1 \"Kazejin\" and 1 \"Suijin\" from your Deck to your hand, except any already in your hand. Your \"Gate Guardian\", \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" gain these effects, whatever else you control: When it attacks an opponent's monster, that monster's ATK becomes 0 in the Damage Step, until the End Phase. Once per turn each, during your opponent's turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. Once per turn, you can Special Summon \"Gate Guardian\" from your Deck, ignoring its Summoning conditions.",
   "kind": "exact",
   "ctx": "text added 2026-11-18 (Jin Trio, Ultimate Gate Combination)"
  },
@@ -30844,5 +30844,269 @@
   "en": "Replaced save kept on this device: {0}",
   "kind": "pattern",
   "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Auto-play Destiny Duels",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Settings › Gameplay › Auto-play Destiny Duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The CPU plays the duel for you. You still choose who your coins ride on.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Settings › Gameplay › Auto-play Destiny Duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The CPU duels as them, with all {0} coins you hold riding on it.",
+  "kind": "pattern",
+  "ctx": "idle-bets.js Shadow Betting Settings › Gameplay › Auto-play Destiny Duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Everything stops for one duel: you bet all the coins you hold on one of the two duelists, and the CPU plays the duel for you.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Settings › Gameplay › Auto-play Destiny Duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Tap the duelist you want to bet on. The CPU plays the duel.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Settings › Gameplay › Auto-play Destiny Duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "CPU plays {0}",
+  "kind": "pattern",
+  "ctx": "idle-bets.js Shadow Betting Settings › Gameplay › Auto-play Destiny Duels (2026-12-07)"
+ },
+ {
+  "group": "relic",
+  "en": "You can only buy 1 item from each shop stock: the first stock, and each new stock after a reroll.",
+  "kind": "exact",
+  "ctx": "Cursed Restock drawback (approved_relics.CURSED_PARTS), 2026-12-07"
+ },
+ {
+  "group": "relic",
+  "en": "You get 2 free rerolls per shop. You can only buy 1 item from each shop stock: the first stock, and each new stock after a reroll.",
+  "kind": "exact",
+  "ctx": "relic text (approved_relics.py cursed_restock), 2026-12-07"
+ },
+ {
+  "group": "ui",
+  "en": "Cursed Restock: you can only buy 1 item from each shop stock.",
+  "kind": "exact",
+  "ctx": "shop refusal (campaign_expansion.buy, mobile.js select-purchase), 2026-12-07"
+ },
+ {
+  "group": "ui",
+  "en": "{0} / {1} cards unregistered",
+  "kind": "pattern",
+  "ctx": "mobile.js inspectPack registration line (Discord 2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Odds per 9-card pack, rounded",
+  "kind": "exact",
+  "ctx": "mobile.js inspectPack registration line (Discord 2026-12-07)"
+ },
+ {
+  "group": "relic",
+  "en": "Whenever you pay LP for an Archfiend card, recover twice the amount paid. If \"Pandemonium\" prevents an Archfiend monster’s Standby Phase cost, recover twice the prevented amount. Each Archfiend monster you control gains 400 ATK for each Archfiend monster you control, including itself.",
+  "kind": "exact",
+  "ctx": "fused relic effect (terrorking_magnus), Pandemonium refund 2026-12-07"
+ },
+ {
+  "group": "ui",
+  "en": "{0} / {1} discovered",
+  "kind": "pattern",
+  "ctx": "mobile.js Collection › Relics fused relic count (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Not discovered yet",
+  "kind": "exact",
+  "ctx": "mobile.js Collection › Relics undiscovered fused relic (title) (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "New run",
+  "kind": "exact",
+  "ctx": "mobile.js new-run dialog title (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "or",
+  "kind": "exact",
+  "ctx": "mobile.js new-run dialog divider between Easy mode and a normal run (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Start a normal run",
+  "kind": "exact",
+  "ctx": "mobile.js new-run dialog main button (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Disables all unlocks and achievements",
+  "kind": "exact",
+  "ctx": "mobile.js new-run dialog line under Easy mode (shown in capitals) (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "You're about to play on Easy mode. All unlocks and achievements are disabled on Easy mode. Continue?",
+  "kind": "exact",
+  "ctx": "mobile.js Easy mode confirmation (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Watch",
+  "kind": "exact",
+  "ctx": "room-list.js tag on a full or running room (spectate it) (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Watching",
+  "kind": "exact",
+  "ctx": "spectate-ui.js spectator screen heading and the duel tag (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Leave",
+  "kind": "exact",
+  "ctx": "spectate-ui.js button that stops spectating (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "VS",
+  "kind": "exact",
+  "ctx": "spectate-ui.js between the two sides (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Room {0}",
+  "kind": "pattern",
+  "ctx": "spectate-ui.js header: the room code being watched (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "This room is full. Watching it instead.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js a join of a full or running room became spectating (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "You are watching this match.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js refusal when a spectator tries a player action (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Spectators see the field, not the players' hands.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js note on the spectator screen (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "This room already has the most spectators it can take. Try again later.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js spectator cap reached (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "This room runs a different version of the game or different mods, so it cannot be watched here. Update or refresh the game, then try again.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js the host plays another build or other mods (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "This match has ended.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js and rooms Worker: the watched match is over (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "This duel cannot be shown here.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js the duel could not be replayed (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Room unavailable.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js and rooms Worker: the room is gone (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Connecting to the room…",
+  "kind": "exact",
+  "ctx": "spectate-ui.js status while the spectator connects (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "Waiting for the host to connect…",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Tag status while the host is away (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are in the lobby.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Tag status between duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are in the shop.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Tag status between duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are choosing their next opponent.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Tag status between duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The run is over.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Tag status at the end of the run (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are between duels. The next duel will appear here.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Tag status between duels (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are getting ready.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Draft/Collector status in the lobby (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are building their decks.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Draft status while drafting (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are choosing relics and packs.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Draft status while picking (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The players are getting ready for the next duel.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Draft/Collector status while siding (2026-12-07)"
+ },
+ {
+  "group": "ui",
+  "en": "The match is decided. The players are choosing whether to go on.",
+  "kind": "exact",
+  "ctx": "spectate-ui.js Draft/Collector status after a decided match (2026-12-07)"
  }
 ]

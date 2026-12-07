@@ -1,7 +1,9 @@
 import {downloadBlob} from './asset-download.js';
+import {modAssetURL} from './mod-loader.js';
 // Retain compressed audio and relic artwork; never allocate a player for every song.
 const assetURLs=new Map(),originalPaths=new Map();
-export const assetURL=path=>assetURLs.get(decodeURIComponent(path))||path;
+// A mod's replacement (mod-loader.js) wins, also for music that plays straight from the device.
+export const assetURL=path=>modAssetURL(path)||assetURLs.get(decodeURIComponent(path))||path;
 export const originalAssetPath=url=>originalPaths.get(url)||url;
 export async function preloadStartupAssets(onProgress=()=>{},options={}){
  const request=options.fetchAsset||fetch,makeURL=options.makeURL||(b=>URL.createObjectURL(b));

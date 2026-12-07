@@ -94,6 +94,25 @@ export class TagDuel extends MobileDuel {
   state.tag.activeSeats=team===1?[this.activeSeats[1],this.activeSeats[0]]:[...this.activeSeats];
   return state;
  }
+ // Spectators (spectate-ui.js, user 2026-12-07) watch from engine side 0 and see only what is public to everyone: neither
+ // hand (card backs, counts kept), no face-down card or banished card, no Deck or Extra Deck list, no prompt, and no
+ // reward events (a spectator earns nothing). The same for Tag, PvP and 2v2 duels.
+ spectatorSnapshot(){
+  const state=this.team?this.teamSnapshot(0):this.pvp?this.pvpSnapshot(0,false):this.snapshotFor(0);
+  const hidden=c=>c&&!(c.position&5);
+  for(const side of state.players){
+   side.hand=(side.hand||[]).map(c=>c?{code:0}:c);
+   for(const zone of ['monsters','spells'])side[zone]=(side[zone]||[]).map(c=>hidden(c)?{controller:c.controller,location:c.location,sequence:c.sequence,position:c.position,code:0}:c);
+   side.banished=(side.banished||[]).map(c=>hidden(c)?{code:0,position:c.position}:c);
+   delete side.extraCards;delete side.deckCards;
+  }
+  state.pending=null;delete state.tag.rewardEvents;
+  Object.assign(state.tag,{spectator:true,canRespond:false,waitingForPartner:false,waitingForOpponent:false});
+  if(state.tag.ui)state.tag.ui={...state.tag.ui,revealedHands:[{},{}],selectionHint:null,materialSubject:null,aiModifiers:null};
+  return state;
+ }
+ // A spectator's cues: like the opponent's in PvP, a card's identity shows only when it is public.
+ spectatorCues(cues){return cues.filter(c=>c.kind!=='reveal'||c.public===true).map(c=>c.kind==='move'?{...c,code:0}:c)}
  cuesFor(seat,cues){
   if(this.team)seat=seat>>1;
   if(!this.pvp)return cues;

@@ -9,7 +9,7 @@ const HEALS=new Set(['Dian Keto the Cure Master','Poison of the Old Man','Gift o
 const LOCKS=new Set(['Gravity Bind','Level Limit - Area B','Messenger of Peace','Swords of Revealing Light',"Nightmare's Steelcage"]);
 const LIGHT=0x10,WATER=0x2,DARK=0x20;
 export function comboPlanner(x){
- const {lethalCost=()=>false,e,p,L,q,name,data,atk,face,own,enemy,hand,back,theirBack,lvl,race,same,prompt,targetValue,effectsEnabled,spellsOk,exodiaPieces,specialOk,projectedAttack,planDamage,contactMaterials,contactUseful,fusionPlan,matchesRitual,ritualMaterialReady,removalAffects=()=>true}=x;
+ const {threat=0,lethalCost=()=>false,e,p,L,q,name,data,atk,face,own,enemy,hand,back,theirBack,lvl,race,same,prompt,targetValue,effectsEnabled,spellsOk,exodiaPieces,specialOk,projectedAttack,planDamage,contactMaterials,contactUseful,fusionPlan,matchesRitual,ritualMaterialReady,removalAffects=()=>true}=x;
  const has=(a,n)=>a.some(c=>name(c)===n),monster=c=>!!(data(c).type&1);
  const list=key=>prompt?.[key]||[],free=5-own.length;
  const fromPrompt=(key,n)=>list(key).findIndex(c=>name(c)===n);
@@ -249,7 +249,9 @@ export function comboPlanner(x){
   return {board:best.board,strikers,spent,dmg,burn,lethal:dmg>=lp||dmg+burn>=lp,near:!enemy.length&&dmg+burn>=Math.min(lp-1000,6000)};
  }
  function rescueCatLine(){
-  if(e.phase!==4||e.turn<=1||prompt?.to_bp===false)return [];
+  // flag Dec 7 (6a8207910d): the duel's opening turn has no Battle Phase even when it is turn 2 (the CPU starts, as smart_policy
+  // openingTurn reads it): the two Beasts were summoned for an attack that could not happen and destroyed at the End Phase.
+  if(e.phase!==4||e.turn<=1||e.aiModifiers?.firstPlayer===1&&e.turn===2||prompt?.to_bp===false)return [];
   const pool=catPool();if(pool.length<2)return [];
   const field=own.find(c=>catName(c)&&!c.is_disabled&&(face(c)?useStep('Rescue Cat'):flip(c)>=0));
   const will=spellsOk&&has(hand,'Last Will')&&back.filter(c=>c.sequence<5).length<(e.aiModifiers?.spellTrapZones??5)&&deck().some(catName)?useStep('Last Will'):null;
@@ -278,7 +280,7 @@ export function comboPlanner(x){
  // (Main Phase 1, a zone for it and one besides). Otherwise its other picks (it took Rescue Cat for a 2200
  // trade into two monsters and lost the board, sim 2026-11-30).
  function rescueCatFinish(){
-  if(e.player!==p||e.phase!==4||e.turn<=1||own.length>3||catPool().length<2)return false;
+  if(e.player!==p||e.phase!==4||e.turn<=1||e.aiModifiers?.firstPlayer===1&&e.turn===2||own.length>3||catPool().length<2)return false;
   const plan=rescueCatBoard(1,null);return !!plan&&(plan.lethal||plan.near);
  }
  // Rescue Cat and Last Will both in hand with Milus Radiant in the Deck, and the line not lethal yet: keep the pair for the OTK
@@ -512,6 +514,29 @@ export function comboPlanner(x){
   }
   return lines.slice(0,1);
  }
+ // flag Dec 7 (b24f411497, developer: "yes"): Call of the Haunted stayed Set while Flame Manipulator, a Fusion Material, lay
+ // in our GY beside Masaki on the field and Polymerization in hand. Revive the material (Call of the Haunted, Premature
+ // Burial, Monster Reborn), then Polymerization. Judged by the board it ends on: a Fusion stronger than the revived monster
+ // alone that beats their strongest monster (which Polymerization's own rule needs to play it). Self-justified like the plain
+ // fusion line: the materials it spends can add up to more ATK (Masaki 1100 + Flame Manipulator 900) while neither beats
+ // the 1400 Toon Mermaid that the 1800 Flame Swordsman does.
+ function reviveFusionLine(){
+  if(!spellsOk||free<1||!has(hand,'Polymerization'))return [];
+  for(const n of REVIVALS){
+   const start=useStep(n);if(!start||n==='Premature Burial'&&e.lp[p]<=800)continue;
+   const pool=[...q(p,L.GRAVE),...(n==='Monster Reborn'?q(1-p,L.GRAVE):[])].filter(c=>monster(c)&&!exodiaPieces.has(c.code)&&specialOk(c));
+   let best=null;
+   for(const g of pool){
+    const body={...g,controller:p,location:L.MZONE,position:1,sequence:9};
+    for(const f of extra()){
+     const plan=fusionPlan(f,false,[body]);if(!plan||!plan.used.includes(body)||power(f)<=power(g)||power(f)<=threat)continue;
+     if(!best||power(f)>power(best.f))best={f,lost:[g,...plan.used.filter(u=>u!==body&&u.location===L.MZONE)]};
+    }
+   }
+   if(best)return [{id:'revive-fusion',start,payoff:[best.f],normal:false,lost:best.lost}];
+  }
+  return [];
+ }
  // Lava Golem takes two of their monsters and burns its new owner, with a lock to stop it swinging back.
  function lavaGolemLine(){
   const start=specialStep('Lava Golem');if(!start||enemy.length<2)return [];
@@ -624,7 +649,7 @@ export function comboPlanner(x){
  function lines(){
   if(cached)return cached;cached=[];
   if(!prompt||!Array.isArray(prompt.summons)||e.player!==p||!(e.phase===4||e.phase===256))return cached;
-  const main=e.phase===4,spells=[waveMotionLine,metamorphosisLine,fluteLine,levelUpLine,egotistLine,arcanaLine,fusionLine,dimensionLine,burstLine,mirrorLine,mummyLine,oceanLine,soulExchangeLine,reviveTributeLine];
+  const main=e.phase===4,spells=[waveMotionLine,metamorphosisLine,fluteLine,levelUpLine,egotistLine,arcanaLine,fusionLine,dimensionLine,burstLine,mirrorLine,mummyLine,oceanLine,soulExchangeLine,reviveTributeLine,reviveFusionLine];
   const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,gradiusLine,contactLine,hexLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,boarWillLine,goblinEquipLine,rescueCatLine,ritualSearchLine,zorcFodderLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine,gradiusLine];
   for(const build of [...spells,...monsters,...(main?[spiritSwapLine]:[])])cached.push(...build());
   for(const line of cached){line.kept??=[];line.lost??=[];line.strikers??=[...line.payoff.map(power),...line.kept.map(power)].filter(v=>v>0);line.gain=line.strikers.reduce((a,b)=>a+b,0)-line.lost.reduce((a,c)=>a+Math.max(0,atk(c)),0)+(line.bonus||0)+(line.burn||0)}
@@ -632,7 +657,7 @@ export function comboPlanner(x){
  }
  // Lethal first, then the line ending on the biggest board. These lines are justified by what they do,
  // not by the size of the monster they leave behind.
- const selfJustified=new Set(['hex','gradius','gradius-option','fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','zorc-fodder','snipe','scientist-swap','boar-will','goblin-equip']);
+ const selfJustified=new Set(['revive-fusion','hex','gradius','gradius-option','fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','zorc-fodder','snipe','scientist-swap','boar-will','goblin-equip']);
  function choose(useful){
   const direct=Math.max(0,...list('summons').filter(c=>tributes(c)===0).map(power));
   const candidates=lines().map(line=>({...line,lethal:line.lethal===true||(line.burn||0)>=e.lp[1-p]||line.strikers.length>0&&planDamage(line.strikers,line.removed||[],line.lost)>=e.lp[1-p]})).filter(line=>{

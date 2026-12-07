@@ -28,7 +28,8 @@ const badgeMarkup=()=>`<span class="online-chat-badge" ${unread.count?'':'hidden
 // Which online screen a Tag, Draft or Ultimate Collector UI shows, or null outside a room (character select, room list,
 // Join screen, the Collector roster): there is nobody to talk to there. Draft and Collector rooms need their hub.
 export function chatPlace(ui){
- if(!ui||ui.alive===false)return null;
+ // Spectators (spectate-ui.js) never chat: no button, no link.
+ if(!ui||ui.alive===false||ui.spectating)return null;
  if(ui.isCollector){
   const r=ui.room,m=ui.mode;if(!r?.code||!ui.hub)return null;
   if(m==='duel')return 'duel';
