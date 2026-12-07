@@ -6,7 +6,7 @@
 import {drawLocalizedCard} from './localized-card-art.js';
 import {currentLanguage,currentLocale,localCardText,t} from './i18n.js';
 
-const RENDER=1;                    // raise when the drawing changes, so cached pictures are drawn again
+const RENDER=2;                    // raise when the drawing changes, so cached pictures are drawn again
 const SCALE=1.5;                   // 432x630 from the 288x420 scans: sharper text than the scan's, half the bytes of 2x
 const QUALITY=.85;
 const CACHE_PREFIX='ygo-card-text-';
@@ -26,7 +26,7 @@ export function resetLocalizedCards(){
  if(next===lang&&generation)return;
  generation++;lang=next;
  for(const [id,url] of urls)release(url,id);
- urls.clear();failed.clear();urgent.clear();later.clear();cache=null;
+ urls.clear();failed.clear();urgent.clear();later.clear();cache=null;fontsReady=null;
  cacheReady=globalThis.caches?caches.keys().then(async names=>{
   for(const name of names)if(name.startsWith(CACHE_PREFIX)&&name!==CACHE_PREFIX+lang)await caches.delete(name).catch(()=>{});
   if(lang!=='en')cache=await caches.open(CACHE_PREFIX+lang);
@@ -89,7 +89,14 @@ async function make(id){
  let blob=null;
  if(cache)blob=await cache.match(key).then(r=>r?.blob()).catch(()=>null);
  if(!blob){
-  fontsReady??=Promise.all([document.fonts.load('600 20px "YGO Card Name"'),document.fonts.load('500 20px "YGO Card Text"')]).catch(()=>{});
+  fontsReady??=(async()=>{
+   if(!document.fonts)return;
+   const load=spec=>document.fonts.load(spec).catch(()=>{});
+   await Promise.all([load('600 20px "YGO Card Name"'),load('500 20px "YGO Card Text"')]);
+   // Arabic cards are drawn with the bundled Naskh font; load it before the first canvas draw.
+   if(lang==='ar')await Promise.all([load('700 20px "Noto Naskh Arabic"'),load('500 20px "Noto Naskh Arabic"')]);
+   try{await document.fonts.ready}catch{}
+  })().catch(()=>{});
   await fontsReady;
   const scan=await loadImage(`assets/cards/${id}.jpg`);
   if(started!==generation)return;

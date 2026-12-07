@@ -4,6 +4,7 @@ A single-player roguelike deckbuilder built on Yu-Gi-Oh! duels: pick a duelist, 
 
 - **Webapp:** [itch.io](https://thronior.itch.io/ygo-rogue). It also runs in desktop browsers.
 - **Android:** install `YGO-Rogue-Android.apk` from the latest [GitHub release](https://github.com/Thronior/ygo-rogue-duelist/releases) on Android 10 or newer. See [android/README.md](android/README.md) for controls and save behavior.
+- **Arabic:** the interface and card text also ship in Arabic; see [docs/ARABIC.md](docs/ARABIC.md).
 
 Making your own version? Online play needs its own servers: see [SELF-HOSTING.md](SELF-HOSTING.md).
 
