@@ -6,9 +6,13 @@
 //   duel from the room's decks and seed exactly as the players' clients do (collector-ui.js updateDuel).
 // - Tag: only the host's engine is the reference, so the host sends spectators its view, the duel's start and log, then
 //   each step (tag-session.js watchFull / watchStep), and this client replays them.
-// Spectators see what is public to everyone and nothing else, in every mode: neither hand (card backs only), no face-down
-// card, no Deck list (tag-duel.js spectatorSnapshot). They cannot answer prompts, chat, emote, surrender or pause, earn
-// nothing, and leave with Leave (or Exit in the duel's Options). Between duels a small screen says what the players
+// Spectators see what is public to everyone and nothing else: no face-down card, no Deck list (tag-duel.js
+// spectatorSnapshot), and in Draft and Ultimate Collector neither hand (card backs only). Tag spectators also see the
+// players' hand cards (user, 2026-12-08), from their own replay: the partners' hand, and both hands in Tag's final 1v1;
+// the CPU's hand stays hidden. They cannot answer prompts, emote, surrender or pause, earn
+// nothing, and leave with Leave (or Exit in the duel's Options). They can chat (user, 2026-12-08: "also allow
+// spectators to join the chat of a room they are spectating"): the room hub numbers each spectator (hub.mjs), sends it
+// the room's chat (never a 2v2 team line) and takes its lines, which players see as [Spectator] #n (online-chat.js). Between duels a small screen says what the players
 // are doing. Cheap by design: one hub socket (its pings are answered without waking the room), a room refresh only when
 // the phase or the game changes, and the hub caps each room at WATCH_MAX spectators.
 import {HubSocket} from './hub-socket.js';
@@ -21,7 +25,8 @@ import {duelMap,duelOrder,roomSize,teamOf,teamSeats} from './collector-rules.js'
 import {showDuelEmote,clearDuelEmotes} from './duel-emotes.js';
 import {showAdminText} from './room-admin.js';
 import {explainOnlineError} from './online-status.js';
-import {setChatPlace} from './online-chat.js';
+import {setChatPlace,syncOnlineChat,chatSlot,receiveChatFrame} from './online-chat.js';
+import {CHAT_HISTORY,hubChatSender} from './chat-core.js';
 // A duel's seed may be an array or hold BigInts: compared by value.
 const keyOf=v=>v==null?null:JSON.stringify(v,(_,x)=>typeof x==='bigint'?String(x):x);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -89,6 +94,8 @@ export class SpectateUI {
 
  // ---- Tag ----
  tagMessage(m){
+  if(m.hub==='chat'){this.chatLine(m);return}
+  if(m.hub==='welcome')this.chatSync(m);
   if(m.hub==='welcome'||m.hub==='host'){this.hostOnline=m.hub==='welcome'?!!m.host:!!m.online;if(!this.view.duel&&this.view.phase==='watching'){this.status=this.hostOnline?'Connecting to the room…':'Waiting for the host to connect…';this.render()}return}
   if(m.watch&&typeof m.watch==='object'){const frame=decode(m.watch);this.enqueue(()=>this.tagFrame(frame))}
  }
@@ -136,7 +143,9 @@ export class SpectateUI {
   if(m.t==='room'){if(m.phase!==this.room?.phase||m.game!==this.room?.game)this.refresh();return}
   if(m.t==='emote'){if(this.inDuel()&&this.room)showDuelEmote(m.emoji,teamOf(this.room,m.seat)===this.room.first);return}
   if(m.t==='admin'){if(m.action?.kind==='text')showAdminText(m.action.text,m.action.seconds);return}
+  if(m.t==='chat'){this.chatLine(m);return}
   if(m.t==='sync'){
+   this.chatSync(m);
    if(Array.isArray(m.online))this.online=m.online;
    if(m.phase!==this.room?.phase||m.game!==this.room?.game){this.refresh();return}
    if(m.phase!=='duel')return;
@@ -196,6 +205,19 @@ export class SpectateUI {
  }
 
  // ---- Shared ----
+ // Chat. The hub's welcome (Tag) or sync (Draft, Collector) says whether it carries spectator chat (chat:1), this
+ // spectator's number (me) and the recent lines; a hub from before spectator chat says none of it.
+ chatSync(m){
+  this.chatReady=m.chat===1;this.chatMe=Number.isInteger(m.me)?m.me:null;syncOnlineChat(this);
+  if(this.chatReady&&Array.isArray(m.chatLog))for(const x of m.chatLog.slice(-CHAT_HISTORY))this.chatLine(x,true);
+ }
+ chatLine(m,history=false){receiveChatFrame({via:this.kind==='tag'?'tag':'hub',room:this.code,seat:hubChatSender(m),frame:m,at:m?.at,history})}
+ chatSend(frame){return !!this.hub?.send(JSON.stringify({t:'chat',id:frame.id,seq:frame.seq,text:frame.text}))}
+ // Players' names by seat, for the chat window.
+ chatNames(){
+  if(this.kind==='tag')return (this.view?.characters||[]).map(id=>this.content.characters?.[id]?.name||'');
+  return (this.room?.players||[]).map(p=>p?.name||this.content.characters?.[p?.character]?.name||'');
+ }
  inDuel(){return this.view?.phase==='duel'}
  enterDuel(view){
   if(!this.engine)return;
@@ -206,7 +228,7 @@ export class SpectateUI {
  present(){
   const e=this.engine;if(!e||!this.inDuel())return;
   const visuals=e.visuals.splice(0),cues=this.fresh?[]:e.spectatorCues(visuals);this.fresh=false;
-  this.presented=Promise.resolve(this.onDuel(e.spectatorSnapshot(),cues)).catch(error=>console.warn('Spectated duel:',error.message));
+  this.presented=Promise.resolve(this.onDuel(e.spectatorSnapshot({hands:this.kind==='tag'}),cues)).catch(error=>console.warn('Spectated duel:',error.message));
  }
  // Back to the between-duels screen, after the last blows of a finished duel have played.
  async leaveDuel(view=null){
@@ -232,16 +254,16 @@ export class SpectateUI {
   return (this.room?.players||[]).map((p,seat)=>({...p,seat,offline:Array.isArray(this.online)&&this.online[seat]===false}));
  }
  render(){
-  if(!this.alive||this.inDuel())return;
+  syncOnlineChat(this);if(!this.alive||this.inDuel())return;
   const r=this.room,players=this.players(),team=r?.size===4;
   const portrait=p=>{const c=this.content.characters?.[p.character];return `<div class="tag-player-portrait${p.offline?' spectate-away':''}">${c?`<img src="assets/${esc(c.sprite)}" alt="${esc(c.name)}">`:''}<strong>${esc(p.name||c?.name||'')}</strong></div>`};
   const lineup=team?[0,1].map(t=>`<div class="spectate-team">${teamSeats(r,t).map(s=>players[s]).filter(Boolean).map(portrait).join('')}</div>`).join('<span class="spectate-versus">VS</span>'):players.map(portrait).join(this.kind==='tag'?'':'<span class="spectate-versus">VS</span>');
   const score=r&&Array.isArray(r.score)&&(r.game||0)>0?`<p class="spectate-score"><span>Score</span> <b>${Number(r.score[0])||0} – ${Number(r.score[1])||0}</b></p>`:'';
-  this.root.innerHTML=`<div class="collector-page spectate-page"><header><h1>${TITLES[this.kind]||'Online'}</h1><small>Room ${esc(this.code)}</small><button type="button" data-watch="exit">Leave</button></header><div class="collector-content"><section class="tag-join-screen spectate-screen"><h2>Watching</h2>${this.notice?`<p class="spectate-notice">${esc(this.notice)}</p>`:''}${players.length?`<div class="tag-room-players spectate-players">${lineup}</div>`:''}${score}<p role="status">${esc(this.status||this.statusText())}</p><p class="spectate-note">Spectators see the field, not the players' hands.</p></section></div></div>`;
+  this.root.innerHTML=`<div class="collector-page spectate-page"><header><h1>${TITLES[this.kind]||'Online'}</h1><small>Room ${esc(this.code)}</small>${chatSlot()}<button type="button" data-watch="exit">Leave</button></header><div class="collector-content"><section class="tag-join-screen spectate-screen"><h2>Watching</h2>${this.notice?`<p class="spectate-notice">${esc(this.notice)}</p>`:''}${players.length?`<div class="tag-room-players spectate-players">${lineup}</div>`:''}${score}<p role="status">${esc(this.status||this.statusText())}</p><p class="spectate-note">${this.kind==='tag'?"Spectators see the field and the players' hands.":"Spectators see the field, not the players' hands."}</p></section></div></div>`;
  }
  action(name){if(name==='exit'||name==='back')return this.leave()}
  async leave(){if(!this.alive)return;this.destroy();await this.onExit()}
- destroy(){this.alive=false;this.stop();this.badge(false);document.removeEventListener('click',this.click,true);this.engine?.destroy();this.engine=null;clearDuelEmotes()}
+ destroy(){this.alive=false;setChatPlace(null);this.stop();this.badge(false);document.removeEventListener('click',this.click,true);this.engine?.destroy();this.engine=null;clearDuelEmotes()}
 }
 // roomSize is re-exported for tests that build a spectator's room by hand.
 export {roomSize};

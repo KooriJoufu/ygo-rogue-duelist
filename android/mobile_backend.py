@@ -262,6 +262,11 @@ def dispatch(raw):
   return partial(persist=True)
  elif action=='finish':
   result=dict(protocol=1,id=run['duel']['id'],winner=value['winner'],lp=value['lp'],reason=value.get('reason',0),events=value.get('events',[]))
+  # Run card "Run time" (Discord 2026-12-08, thewildlink): the client's active playtime since the last finished duel
+  # (android/web/run-playtime.js), not the wall clock between the run's start and end. At most a day per duel. A run that
+  # had finished duels before this existed is not counted (it would show only part of its time).
+  played=value.get('active_seconds');played=int(played) if type(played) in (int,float) and 0<played<=86400 else 0
+  if 'active_seconds' in run or not run.get('timeline'):run['active_seconds']=int(run.get('active_seconds') or 0)+played
   g.finish_duel(run,result);run.pop('mobile_duel',None)
   if run.get('secret_challenge')=='relicless':
    import secret_challenge

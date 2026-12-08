@@ -81,6 +81,13 @@ Some generated client files (`android/web/assets/`, `content.json`, `campaign-fi
 
 The EDOPro source tree (`edopro-source/`) and `tools/core/` are separate repositories and are not part of this one. `local/` holds ignored personal experiments and source artwork.
 
+## Contributors
+
+Thank you to everyone who sent a pull request:
+
+- [yahyaayman111](https://github.com/yahyaayman111): the Arabic language (interface, card text drawn on the cards, fonts and patch notes), [#6](https://github.com/Thronior/ygo-rogue-duelist/pull/6). Card names and effect text come from [Arab-Duelists](https://arab-duelists.com/).
+- [gonferzika](https://github.com/gonferzika): fixed the What's new window shaking at some window sizes, [#3](https://github.com/Thronior/ygo-rogue-duelist/pull/3).
+
 ## License
 
 The game's own code and data are dedicated to the public domain under [CC0 1.0](LICENSE). That includes the Dueling AI, the campaign rules, tools, tests and data files. Use them however you like; no credit or permission needed.

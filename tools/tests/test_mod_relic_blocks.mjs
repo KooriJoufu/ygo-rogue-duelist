@@ -26,7 +26,7 @@ regular = [block('do', k) for k in C['do'] if k not in m.ALWAYS_ACTIONS | m.CAMP
 # "your LP become 1" then "lose 1 LP" at every trigger would end the duel on turn 1.
 regular = [dict(b, n=8000) if b['k'] == 'set_lp' else b for b in regular] + [block('do', k) for k in ('boost_atk', 'weaken_def')]
 # Drawing, milling and searching at every trigger empties both Decks on turn 1: they run once, at the end of each turn.
-deck_actions = {'draw', 'opponent_draw', 'mill_self', 'mill_opponent', 'search_deck', 'search_spell', 'search_trap'}
+deck_actions = {'draw', 'opponent_draw', 'mill_self', 'mill_opponent', 'search_deck', 'search_spell', 'search_trap', 'set_spell_trap', 'summon_from_deck', 'gy_to_deck'}
 effects = [dict(when=block('when', k), do=[b for b in regular if b['k'] not in deck_actions]) for k in C['when'] if k not in m.CAMPAIGN_WHENS | {'always'}]
 effects.append(dict(when={'k': 'end_phase', 'whose': 'each'}, do=[b for b in regular if b['k'] in deck_actions]))
 effects += [dict(when={'k': 'turn_start', 'whose': 'each'}, **{'if': [block('if', k)]}, do=[{'k': 'gain_lp', 'n': 1}]) for k in C['if']]
@@ -37,6 +37,8 @@ effects += shop
 won = [dict(when={'k': 'duel_won'}, do=[{'k': 'gain_coins', 'n': 30}, {'k': 'heal_run', 'n': 500}]), dict(when={'k': 'duel_lost'}, do=[{'k': 'lose_coins', 'n': 5}])]
 run = dict(gold=10, lp=1000)
 m.apply_campaign(won, 'duel_won', run, random.Random(1))
+more = dict(gold=200, lp=300, shop_rerolls=4)
+m.apply_campaign([dict(when={'k': 'shop_rerolled'}, do=[{'k': 'gain_coins_percent', 'n': 10}, {'k': 'lose_lp_run', 'n': 1000}, {'k': 'reset_reroll'}])], 'shop_rerolled', more, random.Random(1))
 bad = []
 for e in ([dict(when={'k': 'standby'}, do=[{'k': 'pierce'}])], [dict(when={'k': 'duel_won'}, do=[{'k': 'draw', 'n': 1}])], [dict(when={'k': 'always'}, do=[{'k': 'draw', 'n': 1}])]):
     try:
@@ -57,12 +59,26 @@ for e in ([dict(when={'k': 'always'}, **{'if': [{'k': 'your_turn'}]}, do=[{'k': 
         m.check(e); bad.append(None)
     except ValueError as error:
         bad.append(str(error))
-print(json.dumps(dict(added=added, shop_gold=shop_run['gold'], shop_lua=m.lua(shop), lua0=m.lua(effects + won, 0), lua1=m.lua(effects, 1), text=m.text(effects + won), run=run, bad=bad,
+# An effect with no "when" block is always active (user, 2026-12-07): same Lua, text and shop amounts as "always".
+loose = [dict(do=[{'k': 'lower_atk', 'monster': 'any', 'n': 100}]), {'when': None, 'do': [{'k': 'shop_discount', 'n': 10}]}]
+same = [dict(e, when={'k': 'always'}) for e in loose]
+m.check(loose)
+nowhen = dict(lua=m.lua(loose) == m.lua(same) and 'EFFECT_UPDATE_ATTACK' in m.lua(loose), text=m.text(loose), passives=m.passives(loose))
+try:
+    m.check([dict(do=[{'k': 'draw', 'n': 1}])]); nowhen['draw'] = None
+except ValueError as error:
+    nowhen['draw'] = str(error)
+print(json.dumps(dict(nowhen=nowhen, more=more, passive_kinds=len(set(m.PASSIVE_ACTIONS.values())), added=added, shop_gold=shop_run['gold'], shop_lua=m.lua(shop), lua0=m.lua(effects + won, 0), lua1=m.lua(effects, 1), text=m.text(effects + won), run=run, bad=bad,
                       counts={p: len(C[p]) for p in C})))
 `;
 const out=JSON.parse(execFileSync(path.join(ROOT,'python/python.exe'),['-B','-c',PY],{cwd:ROOT,encoding:'utf8',maxBuffer:1<<26}).trim().split('\n').pop());
+assert.equal(out.nowhen.lua,true,'no "when" block: the always-active Lua');
+assert.equal(out.nowhen.text,'Monsters you control lose 100 ATK. Shop prices are 10% lower.');
+assert.deepEqual(out.nowhen.passives,{discount:10});
+assert.match(out.nowhen.draw||'',/While you own this relic/,'no "when" block takes only always-active actions');
 assert.deepEqual(out.run,{gold:40,lp:1500},'After you win a duel: coins and healing');
-assert.ok(Object.keys(out.added).length===8&&Object.values(out.added).every(n=>n===1),'shop blocks add to the relic totals (discount, extra relic, coins...)');
+assert.deepEqual(out.more,{gold:220,lp:1,shop_rerolls:0},'percent coins, LP loss (not below 1) and the reroll price');
+assert.ok(Object.keys(out.added).length===out.passive_kinds&&Object.values(out.added).every(n=>n===1),'shop blocks add to the relic totals (discount, extra relic, coins...)');
 assert.equal(out.shop_gold,10,'get the relic, shop opened, reroll, bought a pack: coins each time');
 assert.equal(out.shop_lua,'','shop blocks write no duel Lua');
 assert.ok(out.bad.every(Boolean),'continuous, campaign and regular blocks stay in their own kind of effect');

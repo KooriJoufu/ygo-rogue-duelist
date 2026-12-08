@@ -34,6 +34,32 @@ def cards():
              c.get('defense', 0), c.get('desc', '')] for c in g.CARDS]
 
 
+def tokens():
+    """The game's Tokens (data/tokens.json, data/custom-tokens.json) with their stats from the duel engine's data, for the
+    Mod Maker's token picker on blocks that make a token."""
+    import randomizer
+    root = Path(__file__).resolve().parents[1]
+    engine = json.loads((root / 'android/web/engine-data.json').read_text(encoding='utf8'))
+    rows = json.loads((root / 'data/tokens.json').read_text(encoding='utf8')) + json.loads((root / 'data/custom-tokens.json').read_text(encoding='utf8'))
+    name_of = lambda bits, table: next((k for k, v in table.items() if v == bits), '')
+    out, seen = [], set()
+    for t in rows:
+        e = engine.get(str(t['id']))
+        # Tokens that copy a monster's stats (Clone Token...) have none of their own: not offered.
+        if not e or t['id'] in seen or e['level'] <= 0 or e['attack'] < 0:
+            continue
+        seen.add(t['id'])
+        out.append(dict(id=t['id'], name=t['name'], race=name_of(int(e['race']), randomizer.RACES), attr=name_of(int(e['attribute']), randomizer.ATTRIBUTES),
+                        level=e['level'], atk=e['attack'], defense=e['defense']))
+    return sorted(out, key=lambda t: t['name'])
+
+
+def token_blocks():
+    """randomizer.TOKEN_BLOCKS: where a token-making block keeps the picked token's code and stats."""
+    import randomizer
+    return {k: dict(keys=v['keys'], **({'filter': v['filter']} if 'filter' in v else {'text': v['text']})) for k, v in randomizer.TOKEN_BLOCKS.items()}
+
+
 def characters():
     out = []
     for i in content.PLAYABLE_IDS:
@@ -57,21 +83,77 @@ def relics():
         if key in content.RETIRED_ARTIFACTS:
             continue
         info = content.ART_INFO[key]
+        extra = {}
+        if key in relic_fusions.KEYS:
+            extra = dict(fused=True, pieces=list(relic_fusions.RECIPES[key]))
+            if key in relic_fusions.NEEDED:
+                extra['needed'] = relic_fusions.NEEDED[key]
+        if key in SHADOW:
+            extra['shadow'] = True
+        if info['effect'] in AMOUNT_KINDS or key in OUTSIDE_KEYS:
+            extra['outside'] = True
+        if info['effect'] in AMOUNT_KINDS:
+            # The game reads its amount outside duels: amount(run, effect) in a relic's Python can stand in for it.
+            extra['amountKind'] = True
         out.append(dict(key=key, name=name, price=price, description=desc, effect=info['effect'], tag=info['tag'],
-                        **({'fused': True} if key in relic_fusions.KEYS else {})))
+                        amount=info.get('amount', 0), **extra))
     return out
+
+
+# Relics with effects outside duels (user 2026-12-07: their code can be changed too): run-wide totals the game reads with
+# campaign_expansion.amount(run, kind), and relics the campaign code checks by name (approved_relics.has / copies).
+def _outside():
+    import re
+    kinds, keys = set(), set()
+    for name in ('campaign_expansion.py', 'campaign.py', 'shop_rewards.py', 'reward_slots.py', 'cursed_relics.py', 'choice_relics.py'):
+        path = ROOT / name
+        if not path.exists():
+            continue
+        text = path.read_text(encoding='utf8')
+        kinds |= set(re.findall(r"amount\(\w+,\s*'([a-z_]+)'", text))
+        keys |= set(re.findall(r"ar\.(?:has|copies|free_use)\(\w+,\s*'([a-z_]+)'", text))
+    return kinds, keys
+
+
+AMOUNT_KINDS, OUTSIDE_KEYS = _outside()
+SHADOW = set(__import__('cursed_relics').approved())
+
+
+def relic_code():
+    """data/relic-code.json for the Mod Maker: each game relic's own duel Lua, as passives.script writes it for a run that
+    owns only that relic (the lines a run without it does not have). The Maker loads it when a game relic is changed."""
+    import passives
+    base = dict(artifacts=[], curses=[], challenge_level=0, round=2, loop=0, lp=8000, character=0)
+    plain = set(passives.script(base).splitlines())
+    out = {}
+    for key in content.ARTIFACTS:
+        if key in content.RETIRED_ARTIFACTS:
+            continue
+        try:
+            # The first line is the duel's metadata for the client (-- SHADOW_RUN_AI {...}), not the relic's code.
+            lines = [l for l in passives.script(dict(base, artifacts=[key])).splitlines() if l not in plain and not l.startswith('-- SHADOW_RUN_AI')]
+        except Exception:
+            continue
+        if lines:
+            out[key] = chr(10).join(lines)
+    return out
+
+
+def curses():
+    return [dict(key=k, name=v[0], description=v[1]) for k, v in content.CURSES.items()]
 
 
 def shop_categories():
     """The shop categories a mod may change (weights.json shop_categories): their cards, and the relics that come
-    CATEGORY_RELIC_BOOST times as often after a Duel in that category."""
+    CATEGORY_RELIC_BOOST times as often after a Duel in that category. Each relic has a tier (user 2026-12-07): strong takes
+    the whole boost, medium and light take tier_shares of its gain (x5 / x3 / x2 at the default)."""
     import shop_rewards
     out = []
     for key in sorted(shop_rewards.LABELS):
         out.append(dict(key=key, name=shop_rewards.LABELS[key], offered=key in shop_rewards.reward_keys(),
-                        relics=sorted(shop_rewards.category_relics(key)),
+                        relics=sorted(shop_rewards.category_relics(key)), tiers=shop_rewards.category_tiers(key),
                         cards=[c['id'] for c in g.CARDS if shop_rewards.matches(c, key)]))
-    return dict(boost=shop_rewards.CATEGORY_RELIC_BOOST, categories=out)
+    return dict(boost=shop_rewards.CATEGORY_RELIC_BOOST, tier_shares=dict(shop_rewards.CATEGORY_TIERS_SHARE), categories=out)
 
 
 TAG_NAMES = {'level:low': 'Level 3 or lower monsters', 'level:4': 'Level 4 monsters', 'level:high': 'Level 5 or higher monsters',
@@ -213,11 +295,50 @@ def blocks():
             example = next((t[1] for t in spec.get('templates', []) if isinstance(t, (list, tuple)) and len(t) > 1 and isinstance(t[1], dict)), None)
             params = {k: list(v) if isinstance(v, tuple) else v for k, v in spec.items()
                       if k in ('n', 'side', 'zone', 'kind', 'to') and isinstance(v, (int, str, tuple, list))}
+            # A condition's "kind" (event or state) is how the game sorts it, not a setting (Deds' screenshot, 2026-12-07).
+            if cat == 'conds' and params.get('kind') in ('event', 'state'):
+                del params['kind']
+            # Settings only mods use (the dealer never rolls them): stat_mod_all's duration (Dec 8).
+            params.update(MOD_PARAMS.get((cat, key), {}))
             rows.append(dict(key=key, label=spec.get('label', ''), text=spec.get('text', spec.get('tclause', '')),
                              fits=sorted(spec.get('fits', [])), params=params, example=example))
+            # Always-on blocks ("This card's effects cannot be negated."): the game makes them their own always-on effect
+            # when they sit among an activated effect's actions (mod_hooks.split_always_on); the Maker's text does the same.
+            if cat == 'acts' and key in randomizer.AURAS:
+                rows[-1]['always'] = True
+            # A targeting action's target ("target 1 monster on the field"): the game writes it before the semicolon
+            # ("Target 1 monster on the field; return it to the hand"), and the Maker's text does the same.
+            if cat == 'acts' and spec.get('tclause') and 'text' in spec:
+                rows[-1]['tclause'] = spec['tclause']
+            # "Others" have no text of their own in the game (randomizer._deal_text writes them): the Maker's blocks
+            # need a label and a text. The coin and die blocks hold more actions (mod_hooks.wrap_problem).
+            if cat == 'others' and key in OTHER_TEXT:
+                rows[-1].update(OTHER_TEXT[key])
+            # Limits the game writes around the effect ("Once per turn: ...", "You can only use this effect of ... once
+            # per turn."): no text of their own, so the Maker's blocks read "opt" without a label (Dec 8).
+            # Timings and forced timings: the game writes "You can ..." after a timing unless it is forced (Dec 8).
+            if cat == 'conds' and spec.get('kind') == 'event':
+                rows[-1]['event'] = True
+                if spec.get('forced'):
+                    rows[-1]['forced'] = True
+            if cat == 'limits' and key in LIMIT_LABEL and not rows[-1]['label']:
+                rows[-1]['label'] = LIMIT_LABEL[key]
         out[cat] = rows
     return out
 
+
+MOD_PARAMS = {('acts', 'stat_mod_all'): {'duration': list(randomizer.STAT_DURATIONS)}}
+
+LIMIT_LABEL = {'opt': 'Once per turn', 'hopt': 'Once per turn (by card name)', 'once_duel': 'Once per Duel (by card name)'}
+
+OTHER_TEXT = {
+    'coin': dict(label='Toss a coin', text='toss {coins} coin(s): Heads runs the actions, Tails runs its own', wrap=True),
+    'call': dict(label='Call a coin toss', text='toss a coin and call it: a right call runs the actions, a wrong one runs its own', wrap=True),
+    'dice_mult': dict(label='Roll a die and multiply', text='roll a six-sided die and multiply the actions\' amounts by the result', wrap=True),
+    'dice_branch': dict(label='Roll a die', text='roll a six-sided die: each range of results runs its own actions', wrap=True),
+    'upkeep': dict(label='Upkeep', text='During your Standby Phase, pay {n} LP or destroy this card.'),
+    'curse_damage': dict(label='Curse damage', text='During your Standby Phase, you take {n} damage.'),
+}
 
 SPLIT_CATS = ('conds', 'costs', 'acts', 'limits', 'others')
 
@@ -256,6 +377,48 @@ def recreations():
     return out
 
 
+def game_decks(index):
+    """Every opponent deck a mod can change (decks/<file>.ydk replaces data/decks/<file>.ydk): tiers 1-3, the
+    tier-exclusive opponents and Tier 4, with their cards. Fallen Collectors keep their decks inline and are left out."""
+    rows = []
+    def add(character, tier, name):
+        file = index.get(name, name)
+        path = ROOT / 'data/decks' / (file + '.ydk')
+        if not path.exists() or any(r['file'] == file for r in rows):
+            return
+        deck = dict(main=[], extra=[])
+        part = 'main'
+        for line in path.read_text(encoding='utf-8-sig').splitlines():
+            line = line.strip()
+            if line in ('#main', '#extra'):
+                part = line[1:]
+            elif line == '!side':
+                part = None
+            elif part and line.isdecimal():
+                deck[part].append(int(line))
+        who = content.CHARACTERS[character]['name'] if character < len(content.CHARACTERS) else f'Duelist {character}'
+        rows.append(dict(file=file, name=name, character=character, opponent=who, tier=tier, **deck))
+    for key, tiers in content.FIXED_OPPONENTS.items():
+        for row in tiers:
+            add(int(key), int(row.get('tier') or 1), row['deck'])
+    for character, row in content.TIER_EXCLUSIVE_OPPONENTS.items():
+        for tier, name in (row.get('tier_decks') or {}).items():
+            add(character, int(tier), name)
+        add(character, int(row.get('tier') or 1), row['deck'])
+    tier4 = json.loads((ROOT / 'data/tier4-decks.json').read_text(encoding='utf8'))
+    for key, row in tier4.items():
+        if row.get('deck'):
+            add(int(row.get('character', key)), 4, row['deck'])
+    return sorted(rows, key=lambda r: (r['opponent'], r['tier'], r['file']))
+
+
+EXAMPLES = [('sky-sample', 'new cards (two made from blocks), a pack and a translation'),
+            ('relic-sample', 'new relics and changes to game relics'),
+            ('roster-sample', 'a new playable duelist with her pack and relics'),
+            ('rules-sample', 'run rules, a boss, challenges and achievements'),
+            ('events-sample', 'a welcome banner, sounds and events')]
+
+
 def main(target):
     index = json.loads((ROOT / 'data/decks/index.json').read_text(encoding='utf8'))
     data = dict(
@@ -265,9 +428,18 @@ def main(target):
                     common=list(p['common']), rare=list(p['rare'])) for p in content.PACKS],
         characters=characters(),
         opponents=[dict(id=i, name=content.CHARACTERS[i]['name']) for i in sorted(content.GAME_DECKS)],
-        decks=sorted(index),
-        relics=relics(), effectKinds=effect_kinds(),
-        blocks=blocks(), recreations=recreations(),
+        # Every deck a card can be put in: the index's names and the deck files the game reads by file name (Opening
+        # Duel decks 8-14, Tier 4, the WCT 2004 decks...). MAGIKYLE on Discord, 2026-12-07: a card put in "all the
+        # tutorial decks" never showed up, because the Opening Duel picks from 14 decks and only 7 could be chosen.
+        decks=sorted(set(index) | {f.stem for f in (ROOT / 'data/decks').glob('*.ydk')} - set(index.values())),
+        gameDecks=game_decks(index),
+        relics=relics(), curses=curses(), effectKinds=effect_kinds(),
+        blocks=blocks(),
+        # A die range's own costs and limits (randomizer.BAND_COSTS; mod_hooks.band_extras_problem), Dec 8.
+        statDurations=randomizer.STAT_DURATIONS,
+        dieResults=dict(costs=list(randomizer.BAND_COSTS), once=randomizer.BAND_ONCE, locks=randomizer.BAND_LOCKS),
+        recreations=recreations(), tokens=tokens(), tokenBlocks=token_blocks(),
+        curseIcons=sorted(f.stem[len('genres-'):] for f in (Path(__file__).resolve().parents[1] / 'assets/icons/yugipedia').glob('genres-*.png')),
         levels=list(challenge_levels.DESCRIPTIONS), metrics=PROFILE_METRICS,
         relicBlocks=__import__('mod_relic_blocks').catalogue(),
         shop=shop_categories(),
@@ -275,6 +447,28 @@ def main(target):
     )
     Path(target).parent.mkdir(parents=True, exist_ok=True)
     Path(target).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+    code = relic_code()
+    Path(target).with_name('relic-code.json').write_text(json.dumps(code, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+    # Example mods the Maker opens (its "Open an example mod" button): docs/modding/examples zipped, without the loader's
+    # own test mods.
+    examples = Path(target).parent.parent / 'examples'
+    examples.mkdir(exist_ok=True)
+    rows = []
+    import zipfile
+    for key, what in EXAMPLES:
+        src = ROOT / 'docs/modding/examples' / key
+        manifest = json.loads((src / 'mod.json').read_text(encoding='utf8'))
+        with zipfile.ZipFile(examples / (key + '.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(src.rglob('*')):
+                if f.is_file():
+                    z.write(f, f.relative_to(src).as_posix())
+        rows.append(dict(id=key, name=manifest['name'], what=what))
+    (examples / 'index.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf8')
+    # The game's curse icons (assets/icons/yugipedia/genres-*.png, 36 KB): the Maker's curse icon picker shows them.
+    icons = Path(target).with_name('curse-icons')
+    icons.mkdir(exist_ok=True)
+    for f in sorted((Path(__file__).resolve().parents[1] / 'assets/icons/yugipedia').glob('genres-*.png')):
+        (icons / f.name[len('genres-'):]).write_bytes(f.read_bytes())
     print(f'Wrote {target}: {len(data["cards"])} cards, {len(data["relics"])} relics, {len(data["recreations"])} real-card effects')
 
 

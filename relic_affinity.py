@@ -78,7 +78,7 @@ RULES={
  'wing':(_races('Winged Beast'),BROAD),'gear':(_races('Machine'),BROAD),'shell':(_races('Aqua','Fish','Sea Serpent'),BROAD),
  'fossil':(_races('Dinosaur','Reptile'),BROAD),'hive':(_races('Insect','Plant'),BROAD),'bone':(_races('Zombie'),BROAD),
  'halo':(_races('Fairy'),BROAD),'fang':(_races('Beast','Beast-Warrior'),BROAD),'horn':(_races('Fiend'),BROAD),
- 'storm_core':(_races('Pyro','Thunder'),BROAD),'chitin_carapace':(_races('Insect'),BROAD),'moth_brood':(_races('Insect'),BROAD),'photosynthesis':(_races('Plant'),BROAD),'sanctuary_hymn':(_races('Fairy'),COMMON),'parasite_infestation':(_races('Insect'),COMMON),'spring_growth':(_races('Plant'),BROAD),'pollinator':(_races('Plant'),BROAD),'dragon_triumph':(_races('Dragon'),BROAD),
+ 'storm_core':(_races('Pyro','Thunder'),BROAD),'chitin_carapace':(_races('Insect'),BROAD),'moth_brood':(_races('Insect'),BROAD),'photosynthesis':(_races('Plant'),BROAD),'sanctuary_hymn':(_races('Fairy'),COMMON),'parasite_infestation':(_races('Insect'),COMMON),'spring_growth':(_races('Plant'),BROAD),'pollinator':(_races('Plant'),BROAD),'dragon_triumph':(_races('Dragon'),BROAD),'stampede':(_races('Dinosaur'),BROAD),'mimicry':(_races('Reptile'),BROAD),'cold_blood':(_races('Reptile'),BROAD),
  'stone':(_races('Rock'),BROAD),'restless_stone':(_races('Rock'),COMMON),
  'overcharge':(_races('Thunder'),COMMON),'restless_dead':(_races('Zombie'),COMMON),'divine_might':(_races('Divine-Beast'),NARROW),'desert_sunlight':(_races('Divine-Beast'),NARROW),'seal_of_the_sun':(_races('Divine-Beast'),NARROW),
  'ember':(('attr:FIRE',),BROAD),'tide':(('attr:WATER',),BROAD),'gale':(('attr:WIND',),BROAD),'earth':(('attr:EARTH',),BROAD),
@@ -408,6 +408,8 @@ def category_multipliers(keys,run):
 # Owning a relic only takes that relic out of its group (user, 2026-11-17); the group keeps its chance for the rest. The shop category picked after a Duel lifts a group it shares a
 # relic with to almost 90% for that stock, when the Deck fits the theme (archetype_relics.themed_picks).
 THEME_START,THEME_TOP,THEME_CATEGORY=.25,.48,.88
+# A shop category's medium relics (shop_rewards.CATEGORY_TIERS, user 2026-12-07) lift their theme less; light ones not at all.
+THEME_CATEGORY_MEDIUM=.70
 # Specific themes come first (user, 2026-11-14): archetypes, then card-count themes (gambling, burn...), then the broad ones
 # (Attributes, Types, Levels, walls, GY). When a stock's relic slots run short, Archfiend beats DARK and Fiend.
 THEME_RANK={'set':0,'narrow':1,'common':2,'broad':2}

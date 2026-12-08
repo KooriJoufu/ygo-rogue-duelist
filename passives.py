@@ -1,7 +1,7 @@
 """Generate real core field effects for the run's artifacts and boss curses."""
 from content import ART_INFO
 from artifact_effects import effect as expanded_effect
-RACES={'Warrior':'RACE_WARRIOR','Spellcaster':'RACE_SPELLCASTER','Dragon':'RACE_DRAGON','Winged Beast':'RACE_WINGEDBEAST','Machine':'RACE_MACHINE','Aqua':'RACE_AQUA','Aqua/Fish':'RACE_AQUA|RACE_FISH','Aqua/Fish/Sea Serpent':'RACE_AQUA|RACE_FISH|RACE_SEASERPENT','Insect/Plant':'RACE_INSECT|RACE_PLANT','Pyro/Thunder':'RACE_PYRO|RACE_THUNDER','Dinosaur':'RACE_DINOSAUR','Dinosaur/Reptile':'RACE_DINOSAUR|RACE_REPTILE','Divine-Beast':'RACE_DIVINE','Insect':'RACE_INSECT','Zombie':'RACE_ZOMBIE','Fairy':'RACE_FAIRY','Beast':'RACE_BEAST','Fiend':'RACE_FIEND','Rock':'RACE_ROCK'}
+RACES={'Warrior':'RACE_WARRIOR','Spellcaster':'RACE_SPELLCASTER','Dragon':'RACE_DRAGON','Winged Beast':'RACE_WINGEDBEAST','Machine':'RACE_MACHINE','Aqua':'RACE_AQUA','Aqua/Fish':'RACE_AQUA|RACE_FISH','Aqua/Fish/Sea Serpent':'RACE_AQUA|RACE_FISH|RACE_SEASERPENT','Insect/Plant':'RACE_INSECT|RACE_PLANT','Pyro/Thunder':'RACE_PYRO|RACE_THUNDER','Dinosaur':'RACE_DINOSAUR','Reptile':'RACE_REPTILE','Dinosaur/Reptile':'RACE_DINOSAUR|RACE_REPTILE','Divine-Beast':'RACE_DIVINE','Insect':'RACE_INSECT','Zombie':'RACE_ZOMBIE','Fairy':'RACE_FAIRY','Beast':'RACE_BEAST','Fiend':'RACE_FIEND','Rock':'RACE_ROCK'}
 def ai_modifiers(run):
  from approved_relics import duel_run
  run=duel_run(run)
@@ -108,10 +108,12 @@ Duel.RegisterEffect(e,0) end''')
   if expanded is not None:
    lines.append(feedback(expanded));continue
   if kind=='echo':
-   lines.append("""do local used=false local e=Effect.GlobalEffect()
+   # flag Dec 8 (67bb5a56): a Token cannot be added to the hand, so the opponent's Scapegoat spent Echo Glass on a Sheep
+   # Token that never arrived. Tokens are skipped; the relic waits for the first real Level 4 or lower monster.
+   lines.append("""do local used=false local function echo(c) return c:IsControler(1) and c:IsFaceup() and c:IsLevelBelow(4) and not c:IsType(TYPE_TOKEN) end local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_SUMMON_SUCCESS)
-e:SetCondition(function(e,tp,eg) return not used and eg:IsExists(function(c) return c:IsControler(1) and c:IsFaceup() and c:IsLevelBelow(4) end,1,nil) end)
-e:SetOperation(function(e,tp,eg) local g=eg:Filter(function(c) return c:IsControler(1) and c:IsFaceup() and c:IsLevelBelow(4) end,nil) local c=g:GetFirst() if c then used=true local token=Duel.CreateToken(0,c:GetOriginalCode()) Duel.SendtoHand(token,0,REASON_EFFECT) end end)
+e:SetCondition(function(e,tp,eg) return not used and eg:IsExists(echo,1,nil) end)
+e:SetOperation(function(e,tp,eg) local g=eg:Filter(echo,nil) local c=g:GetFirst() if c then used=true local token=Duel.CreateToken(0,c:GetOriginalCode()) Duel.SendtoHand(token,0,REASON_EFFECT) end end)
 Duel.RegisterEffect(e,0) local special=e:Clone() special:SetCode(EVENT_SPSUMMON_SUCCESS) Duel.RegisterEffect(special,0) local flip=e:Clone() flip:SetCode(EVENT_FLIP_SUMMON_SUCCESS) Duel.RegisterEffect(flip,0) end""")
   elif kind=='atk':
    stat('EFFECT_UPDATE_ATTACK',amount,condition)
@@ -215,6 +217,9 @@ end
  scale=2 if run.get('challenge_level',0)>=2 else 1
  from feedback_update import opponent_script
  if not run.get('mirror_only'):lines.append(opponent_script(run))
+ # Curses from mods (mod_hooks.curses_loaded): their blocks' or trusted Lua, for the player (0).
+ import mod_hooks
+ lines+=mod_hooks.curse_lua(run)
  for curse in run.get('curses',[]):
   if curse=='frailty':stat('EFFECT_UPDATE_ATTACK',-200*scale)
   elif curse=='enemy_power':stat('EFFECT_UPDATE_ATTACK',200*scale,enemy=True)
@@ -259,6 +264,11 @@ Duel.RegisterEffect(e,0) end''')
  if 'no_specials' in run.get('curses',[]):lines.append(no_specials(scale))
  if 'hand_limiter' in run.get('curses',[]):lines.append(hand_limiter(run,scale))
  if 'miller' in run.get('curses',[]):lines.append(miller(scale))
+ # Time Limit, Junk and Tribute Payment (2026-12-08): see approved_relic_effects. Time Limit never stacks (feedback_update).
+ from approved_relic_effects import time_limit,junk,tribute_payment
+ if 'time_limit' in run.get('curses',[]):lines.append(time_limit(scale))
+ if 'junk' in run.get('curses',[]):lines.append(junk(run,scale))
+ if 'tribute_payment' in run.get('curses',[]):lines.append(tribute_payment(scale,run['curses'].count('tribute_payment')))
 
  for code,operations in events.items():
   # Phase-start continuous events resolve without an optional activation prompt.

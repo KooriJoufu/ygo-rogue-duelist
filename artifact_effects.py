@@ -165,9 +165,15 @@ end'''
  end
  install(EFFECT_DECREASE_TRIBUTE) install(EFFECT_DECREASE_TRIBUTE_SET)
  -- The Egyptian and Wicked Gods and Victory Dragon bring their own 3-Tribute procedure, which the engine's Tribute
- -- decrease never reaches (Discord 2026-11-22). Give each one you own a second, 2-Tribute procedure to choose from.
+ -- decrease never reaches (Discord 2026-11-22). Turn that procedure of each one you own into a 2-Tribute one. A second
+ -- procedure next to the 3-Tribute one made the game ask which to use (user, 2026-12-08: just summon with 2 Tributes).
  local three={[10000000]=true,[10000010]=true,[10000020]=true,[21208154]=true,[57793869]=true,[62180201]=true,[44910027]=true}
- local function give(c) if not three[c:GetOriginalCode()] or c:GetFlagEffect(10000001)>0 then return end c:RegisterFlagEffect(10000001,0,0,1) aux.AddNormalSummonProcedure(c,true,false,2,2) end
+ local function give(c) if not three[c:GetOriginalCode()] or c:GetFlagEffect(10000001)>0 then return end c:RegisterFlagEffect(10000001,0,0,1)
+  local procs={c:GetCardEffect(EFFECT_LIMIT_SUMMON_PROC)}
+  if #procs==0 then aux.AddNormalSummonProcedure(c,true,false,2,2) return end
+  for _,te in ipairs(procs) do te:SetCondition(aux.NormalSummonCondition1(2,2,nil,false)) te:SetTarget(aux.NormalSummonTarget(2,2,nil)) te:SetOperation(aux.NormalSummonOperation(2,2,nil)) end
+  local mt=c:GetMetatable() if mt and (mt.min_tribute_req==nil or mt.min_tribute_req>2) then mt.min_tribute_req=2 end
+ end
  local function on(code,f) local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(code) e:SetOperation(f) Duel.RegisterEffect(e,0) end
  on(EVENT_STARTUP,function() for c in Duel.GetMatchingGroup(Card.IsMonster,0,LOCATION_HAND|LOCATION_DECK|LOCATION_GRAVE|LOCATION_REMOVED,0,nil):Iter() do give(c) end end)
  on(EVENT_TO_HAND,function(e,tp,eg) for c in eg:Filter(Card.IsControler,nil,0):Iter() do give(c) end end)

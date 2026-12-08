@@ -13,4 +13,6 @@ out = dict(problems=mod_hooks.problems, main=dict(name=yugi['loadout_name'], car
            effects={k: content.ART_INFO[k]['effect'] for k in ('seal', 'mage', 'urn')})
 run = dict(artifacts=['seal', 'mage', 'urn'], challenge_level=0, curses=[], round=0)
 out['script'] = passives.script(run)
+out['deck'] = content.opponent_record(0, 0)['main']  # Yami Yugi, Tier 1: the mod's deck
+out['other'] = content.opponent_record(3, 0)['main']  # Yami Yugi, Tier 2: still the game's
 print(json.dumps(out))

@@ -297,5 +297,14 @@
  "View decks at defeat": "عرض المجموعات عند الهزيمة",
  "Your decks are mine!": "مجموعاتك لي!",
  "{0}: maximum {1} across all decks": "{0}: الحد الأقصى {1} عبر جميع المجموعات",
- "— decks at defeat": "— المجموعات عند الهزيمة"
+ "— decks at defeat": "— المجموعات عند الهزيمة",
+ "Anime Back": "ظهر بطاقة الأنمي",
+ "Obelisk Card Back": "ظهر بطاقة أوبليسك",
+ "Slifer Card Back": "ظهر بطاقة سلايفر",
+ "Ra Card Back": "ظهر بطاقة رع",
+ "Manga Back (Blue)": "ظهر المانغا (أزرق)",
+ "Manga Back (Magenta)": "ظهر المانغا (أرجواني)",
+ "Manga Back (Yellow)": "ظهر المانغا (أصفر)",
+ "Manga Back (Grey)": "ظهر المانغا (رمادي)",
+ "Manga Back (Brown)": "ظهر المانغا (بني)"
 }

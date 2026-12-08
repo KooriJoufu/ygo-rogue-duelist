@@ -16,9 +16,19 @@ data = json.loads(text)
 relic_keys = {r['key'] for r in data['relics']}
 assert relic_keys >= set(relic_fusions.KEYS) - set(__import__('content').RETIRED_ARTIFACTS), 'fused relics are listed'
 assert data['shop']['categories'] and all('relics' in c and 'cards' in c for c in data['shop']['categories'])
+# Category relic tiers (user 2026-12-07): every relic of a category has strong, medium or light, and the shares are listed.
+assert set(data['shop']['tier_shares']) == {'strong', 'medium', 'light'}
+assert all(set(c['tiers']) == set(c['relics']) and set(c['tiers'].values()) <= {'strong', 'medium', 'light'} for c in data['shop']['categories'])
 for word in ('fusionMaterials', 'secretCoinRules', 'secret_coin', 'cheat', 'debug_codes', 'SALT', 'loadout-relics',
              'variants_unlocked', 'time-wizard-growth'):
     assert word not in text, f'"{word}" is in the Mod Maker data'
+# The game's relic Lua beside it (relic-code.json): relic effects only, nothing secret.
+code_file = Path(sys.argv[1]).with_name('relic-code.json')
+if code_file.exists():
+    code_text = code_file.read_text(encoding='utf8')
+    assert json.loads(code_text).get('blade'), 'relic-code.json has the relic Lua'
+    for word in ('cheat', 'debug', 'SALT', 'secret', 'SHADOW_RUN_AI', 'Time Wizard', '71625222'):
+        assert word not in code_text, f'"{word}" is in relic-code.json'
 # Hidden coin feats: never their names or hints; their ids only where an effect block happens to share one
 # ("no_monsters" is also the block "you control no monsters").
 # The relic group "last_stand" (shop weights, relics that work at low LP) shares the id of a hidden feat too.
@@ -35,7 +45,10 @@ assert themes['harpies_call'] == themes['harpie_feather'] == [dict(categories=['
 assert len(cats['relic:black_chaos_rite']['relics']) == 3 and 'relic:magicians_bond' not in cats, 'one list per archetype'
 assert {'shop_opened', 'item_bought', 'acquired'} <= {b['key'] for b in data['relicBlocks']['when']}, 'shop moments'
 assert 'shop_discount' in data['relicBlocks']['passive'], 'shop blocks'
-for key in ('cards', 'packs', 'characters', 'opponents', 'decks', 'relics', 'effectKinds', 'blocks', 'recreations', 'levels'):
+for key in ('cards', 'packs', 'characters', 'opponents', 'decks', 'relics', 'effectKinds', 'blocks', 'recreations', 'levels', 'gameDecks'):
     assert data[key], key
+# Game decks a mod can replace: real files, each with a main deck the game accepts.
+assert all(d['file'] and len(d['main']) >= 20 and d['opponent'] for d in data['gameDecks']), 'game decks'
+assert len({d['file'] for d in data['gameDecks']}) == len(data['gameDecks']), 'game deck files are unique'
 print(f'PASS Mod Maker data: {len(data["cards"])} cards, {len(relic_keys)} relics, fused relics, shop categories, no cheat codes or hidden feats, '
       f'loadout lists or debug data')

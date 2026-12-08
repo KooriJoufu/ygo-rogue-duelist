@@ -94,6 +94,9 @@ FUSED=[
  ('ocean_dominion','Ocean Dominion','At the start of each Duel, place 1 "Umi" or "A Legendary Ocean" from your Deck face-up in your Field Zone. Field Spells you control cannot be destroyed by card effects. Aqua, Fish and Sea Serpent monsters you control gain 600 ATK.','The Legendary Fisherman',('shell','ocean_relic')),
  ('labyrinth_bastion','Labyrinth Bastion','Defense Position monsters you control can attack, using their DEF for damage calculation. You can Normal Summon monsters in face-up Defense Position. Monsters you control gain 600 DEF. During your End Phase, gain LP equal to half the battle damage you inflicted to your opponent this turn.','Labyrinth Wall',('cursed_shield_bash','patient_guardian','anime_rule')),
  ('vampires_feast',"Vampire's Feast",'Each time a monster you control destroys an opponent\'s monster by battle, gain LP equal to half the destroyed monster\'s original ATK. Each time you gain LP by an effect other than "Vampire\'s Feast", gain 200 additional LP.','Vampire Genesis',('healing_echo','cursed_vampiric_contact','scarab')),
+ # Rex Raptor's rework (user, 2026-12-08): one fused relic for Dinosaurs and one for Reptiles. Recipes are secret.
+ ('pack_of_tyrants','Pack of Tyrants',"Dinosaur monsters you control gain 600 ATK. If a Dinosaur monster you control destroys an opponent's monster by battle: You can Special Summon 1 Level 4 or lower Dinosaur monster from your hand. Once per turn, if a Dinosaur monster you control destroys an opponent's monster by battle: It can make a second attack in a row.",'Dark Driceratops',('fossil','stampede')),
+ ('perfect_adaptation','Perfect Adaptation',"Reptile monsters you control gain 600 ATK, and are also treated as every Type and Attribute. Once per turn: You can target 1 monster in either GY; the names, Levels, and original ATK/DEF of all Reptile monsters you control become the same as that monster's.",'Gogiga Gagagigo',('mimicry','cold_blood')),
 ]
 RECIPES={key:pieces for key,_,_,_,pieces in FUSED}
 KEYS=frozenset(RECIPES)
@@ -116,7 +119,8 @@ NEW_KEYS=frozenset({'spell_counter_engine','level_up_chain','terrorking_magnus',
                     'living_traps','scorched_hourglass','guardians_armory','unstable_dna','genetic_override','chimera_sphinx','insect_swarm','final_message','eternal_garden',
                     'sun_gods_ascension','solar_covenant',
                     'grimoire_of_greed','machine_kings_coating','living_monolith','storm_conduit','eye_of_the_typhoon',
-                    'rallying_banner','overkill_streak','duelist_kingdom_rules','ocean_dominion','labyrinth_bastion','vampires_feast'})
+                    'rallying_banner','overkill_streak','duelist_kingdom_rules','ocean_dominion','labyrinth_bastion','vampires_feast',
+                    'pack_of_tyrants','perfect_adaptation'})
 CLONE_TOKEN=86871615  # Machine Duplication's token (approved_relic_effects.py)
 UMI,LEGENDARY_OCEAN=22702055,295517
 
@@ -311,6 +315,7 @@ Duel.RegisterEffect(dice,0) end'''
  if key=='attribute_mutation':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_ADD_ATTRIBUTE)
 e:SetTargetRange(LOCATION_HAND|LOCATION_DECK|LOCATION_EXTRA|LOCATION_GRAVE|LOCATION_REMOVED|LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsMonster() end) e:SetValue(ATTRIBUTE_ALL) Duel.RegisterEffect(e,0) end'''
  if key in ('bottomless_purse','grand_bazaar','overkill_streak'):return '' # shop and coin rules only (campaign_expansion, approved_relics.price/rewards)
+ if key in ('pack_of_tyrants','perfect_adaptation'):return dec8(key)
  fused=nov29(key)
  if fused is not None:return fused
  if key=='gaia_plate':return stat('EFFECT_UPDATE_DEFENSE',1500)+'''
@@ -676,4 +681,23 @@ e:SetTarget(function(e,c) return c:IsFaceup() and c:IsType(TYPE_FIELD) end) e:Se
    'eg:IsExists(function(c) return c:IsPreviousControler(1) end,1,nil)'),'EVENT_BATTLE_DESTROYED')
   echo=label(event('EVENT_RECOVER','Duel.Recover(0,200,REASON_EFFECT)','ep==0 and ev>0 and re~=nil and re:GetLabel()~=937201'),'EVENT_RECOVER')
   return feast+'\n'+echo
+ return None
+
+def dec8(key):
+ """Rex Raptor's fused relics (user, 2026-12-08). The second attack and the GY copy are Stampede's and Mimicry's own code
+ (variant_relics.py); Perfect Adaptation copies onto every Reptile you control and keeps it while they stay face-up."""
+ from approved_relic_effects import stat,event
+ from variant_relics import second_attack,gy_copy_ignition
+ if key=='pack_of_tyrants':
+  # Optional, once for each Dinosaur that destroys a monster (no once per turn in the user's text). Amber Fossil's +300
+  # covered Reptiles too; this one is Dinosaurs only (user).
+  dino='function(c,e) return c:IsMonster() and c:IsRace(RACE_DINOSAUR) and c:IsLevelBelow(4) and c:IsCanBeSpecialSummoned(e,0,0,false,false) end'
+  summon=event('EVENT_BATTLE_DESTROYING',f'--[[relic-ask]] if not Duel.SelectYesNo(0,94) then return end Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local g=Duel.SelectMatchingCard(0,{dino},0,LOCATION_HAND,0,1,1,nil,e) if #g>0 then --[[relic-hint]] Duel.SpecialSummon(g,0,0,0,false,false,POS_FACEUP) end',
+   f'eg:IsExists(function(c) return c:IsControler(0) and c:IsRace(RACE_DINOSAUR) and c:IsStatus(STATUS_OPPO_BATTLE) end,1,nil) and Duel.GetLocationCount(0,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard({dino},0,LOCATION_HAND,0,1,nil,e)')
+  return '\n'.join((stat('EFFECT_UPDATE_ATTACK',600,'c:IsRace(RACE_DINOSAUR)'),summon,second_attack()))
+ if key=='perfect_adaptation':
+  reptile='c:IsRace(RACE_REPTILE)'
+  every=''.join(f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode({code}) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() and {reptile} end) e:SetValue({value}) Duel.RegisterEffect(e,0) end\n'
+   for code,value in (('EFFECT_ADD_RACE','RACE_ALL'),('EFFECT_ADD_ATTRIBUTE','ATTRIBUTE_ALL')))
+  return '\n'.join((every+stat('EFFECT_UPDATE_ATTACK',600,reptile),gy_copy_ignition(True)))
  return None

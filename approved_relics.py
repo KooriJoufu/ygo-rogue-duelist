@@ -183,8 +183,10 @@ def drop_removed(run):
  if run.get('mirror_copy') in REMOVED:run.pop('mirror_copy',None)
  if run.get('starting_relic') in REMOVED:run['starting_relic']='none'
 
+# Game relics whose effect a mod replaced (mod_hooks.REPLACED_RELICS): the game's own code no longer sees them.
+REPLACED=set()
 def has(run,key):
- if run.get('challenge_level')==-1:return False
+ if run.get('challenge_level')==-1 or key in REPLACED:return False
  if key in run.get('artifacts',[]) or run.get('mirror_copy')==key:return True
  from relic_fusions import includes
  return includes(run,key)
@@ -213,7 +215,7 @@ def self_lp_lost(run,events):
  if not copies(run,'ring_of_defense'):return 0
  return sum(max(0,int(e.get('amount',0) or 0)) for e in events if e.get('kind')=='self_lp_loss')
 
-def copies(run,key):return 0 if run.get('challenge_level')==-1 else run.get('artifacts',[]).count(key)+int(run.get('mirror_copy')==key)
+def copies(run,key):return 0 if run.get('challenge_level')==-1 or key in REPLACED else run.get('artifacts',[]).count(key)+int(run.get('mirror_copy')==key)
 
 def minimum(run):
  from content import BOSS_EVERY, fixed_deck

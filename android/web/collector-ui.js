@@ -18,7 +18,7 @@ import {roomVersion} from './mod-loader.js';
 import {HubSocket} from './hub-socket.js';
 import {partnerSleeve} from './sleeves.js';
 import {syncOnlineChat,setChatPlace,chatSlot,receiveChatFrame} from './online-chat.js';
-import {CHAT_FRAME_MAX,CHAT_HISTORY} from './chat-core.js';
+import {CHAT_FRAME_MAX,CHAT_HISTORY,hubChatSender} from './chat-core.js';
 import {parseRemote} from './safe-json.js';
 import {deckOrder,deckToolbar,deckCardsArea,deckCardButton,wireDeckToolbar,resetDeckFilters,updateDeckSplit} from './deck-editor-view.js';
 import {savedDeckSort,savedDeckStatus} from './deck-sort-preference.js';
@@ -129,8 +129,9 @@ export class CollectorUI {
  if(!this.alive||!m||typeof m!=='object')return;
  // The sender's seat is the hub's record of that socket. Hubs from before chat never send chat:1 with their sync,
  // so the chat window says chat is not available there instead of sending into the void.
- if(m.t==='chat'){receiveChatFrame({via:'hub',room:this.room?.code,seat:m.seat,frame:m,at:m.at});return;}
- if(m.t==='sync'){this.hubChat=m.chat===1;syncOnlineChat(this);if(this.hubChat&&Array.isArray(m.chatLog))for(const x of m.chatLog.slice(-CHAT_HISTORY))receiveChatFrame({via:'hub',room:this.room?.code,seat:x?.seat,frame:x,at:x?.at,history:true});}
+ // A spectator's line carries the hub's spectator number instead of a seat; team: a 2v2 team line (user, 2026-12-08).
+ if(m.t==='chat'){receiveChatFrame({via:'hub',room:this.room?.code,seat:hubChatSender(m),frame:m,at:m.at,team:m.team===true});return;}
+ if(m.t==='sync'){this.hubChat=m.chat===1;this.hubTeamChat=m.teamChat===1;syncOnlineChat(this);if(this.hubChat&&Array.isArray(m.chatLog))for(const x of m.chatLog.slice(-CHAT_HISTORY))receiveChatFrame({via:'hub',room:this.room?.code,seat:hubChatSender(x),frame:x,at:x?.at,history:true,team:x?.team===true});}
  this.session.connected=true;
  if(m.t==='presence'){
   const before=this.paired?.();this.hubClock(m);

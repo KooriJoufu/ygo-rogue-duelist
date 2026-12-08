@@ -52,7 +52,10 @@ export class TagPeer {
   // A partner's frames pass through the hub as they were sent: parsed without prototype keys, and only objects.
   let packet;try{packet=parseRemote(text)}catch{return}
   if(!packet||typeof packet!=='object'||Array.isArray(packet))return;
-  if(packet.hub==='welcome'){if(packet.watchers)this.onWatchers?.({count:packet.watchers,need:true});if(packet.peer)this.announce();else if(!this.directUp)this.linkDown();return}
+  // chat:1: the hub carries spectator chat (user, 2026-12-08); chatLog: what spectators said before this connect.
+  if(packet.hub==='welcome'){this.hubChat=packet.chat===1;if(this.hubChat&&Array.isArray(packet.chatLog))this.onHubChat?.(packet.chatLog,true);if(packet.watchers)this.onWatchers?.({count:packet.watchers,need:true});if(packet.peer)this.announce();else if(!this.directUp)this.linkDown();return}
+  // A spectator's chat line (hub.mjs TagHub.chat). The hub drops partner frames that carry a "hub" key, so this is the hub's.
+  if(packet.hub==='chat'){this.onHubChat?.([packet],false);return}
   // Spectators on the room hub (hub.mjs TagHub): how many, and whether they need everything again (tag-session.js).
   if(packet.hub==='watchers'){this.onWatchers?.(packet);return}
   if(packet.hub==='peer'){if(packet.online)this.announce();else if(!this.directUp)this.linkDown();return}
@@ -63,6 +66,8 @@ export class TagPeer {
  // What spectators see, from the host only: the hub passes {"watch":...} frames to spectator sockets and nobody else.
  // Best effort: a spectator that misses one asks for everything again.
  watchSend(data){try{return !!this.hub?.send(JSON.stringify({watch:data}))}catch{return false}}
+ // This player's own chat line, copied to the room hub for spectators (only a hub that said chat:1 takes it).
+ chatSend(frame){try{return !!(this.hubChat&&this.hub?.send(JSON.stringify({t:'chat',id:frame.id,seq:frame.seq,text:frame.text})))}catch{return false}}
  // The host's answer to the room tool; the hub keeps it and never forwards it.
  adminReport(report){try{this.hub?.send(JSON.stringify({adminReport:report}))}catch{}}
  announce(){this.hub?.send(JSON.stringify({l:this.sid,to:this.peerSid}))}

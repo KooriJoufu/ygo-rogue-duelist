@@ -423,7 +423,7 @@ def install(g):
   copy=run.get('mirror_copy')
   if copy and copy in ART_INFO and ART_INFO[copy]['effect']==kind:total+=ART_INFO[copy]['amount']
   # Mod relics' run-wide shop blocks (mod_relic_blocks.PASSIVE_ACTIONS); 0 without mods.
-  if mod_hooks.RELIC_PASSIVES or mod_hooks.level_passives():total+=mod_hooks.relic_amount(run,kind)
+  if mod_hooks.RELIC_PASSIVES or mod_hooks.RELIC_PY or mod_hooks.level_passives():total+=mod_hooks.relic_amount(run,kind)
   return total
  def prepare_duel(run,rng=random):
   challenge_levels.suppress(run)
@@ -991,9 +991,11 @@ def install(g):
   # How rare a relic is lives in archetype_relics.RARITY (was a coin flip here before 2026-11-13).
   available=shop_relic_pool(run)
   # The chosen category favours its relics after a duel; rerolls use normal weights.
-  favored=frozenset() if general_stock else shop_rewards.category_relics(bias)
-  # Tag: both players' picked categories favour their relics, not the host's alone (user, 2026-12-07).
-  if not general_stock and run.get('history_mode')=='tag' and len(tag_rewards)==2:favored=frozenset().union(*(shop_rewards.category_relics(r.get('key','')) for r in tag_rewards))
+  # {relic: tier}: strong, medium and light category relics (shop_rewards.CATEGORY_TIERS, user 2026-12-07).
+  favored={} if general_stock else shop_rewards.category_tiers(bias)
+  # Tag: both players' picked categories favour their relics, not the host's alone (user, 2026-12-07); a relic in both takes
+  # its stronger tier.
+  if not general_stock and run.get('history_mode')=='tag' and len(tag_rewards)==2:favored=shop_rewards.category_tiers(*(r.get('key','') for r in tag_rewards))
   count=min(3+amount(run,'extra_artifact')+2*ar.copies(run,'cursed_rusted_compass')+3*ar.copies(run,'grand_bazaar'),len(available))
   # Two weighted relic slots, then random ones (archetype_relics.shop_sample).
   modifier=max(0,1-amount(run,'discount')/100)

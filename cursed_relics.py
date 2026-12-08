@@ -7,7 +7,10 @@ from content import ARTIFACTS
 
 def approved():
  path=Path(__file__).parent/'data/cursed-relics.json'
- return tuple(json.loads(path.read_text(encoding='utf8')).get('approved',[])) if path.exists() else ()
+ base=tuple(json.loads(path.read_text(encoding='utf8')).get('approved',[])) if path.exists() else ()
+ # Shadow relics a mod adds (mod_hooks.SHADOW_RELICS, user 2026-12-07) are offered with the game's.
+ import mod_hooks
+ return base+tuple(sorted(k for k in mod_hooks.SHADOW_RELICS if k not in base))
 
 def pending(run):return bool(run and run.get('cursed_offer'))
 

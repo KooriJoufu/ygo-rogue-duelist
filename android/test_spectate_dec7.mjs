@@ -13,7 +13,7 @@ const el=()=>({setAttribute:noop,append:noop,remove:noop,addEventListener:noop,r
 globalThis.document??={hidden:false,addEventListener:noop,removeEventListener:noop,getElementById:()=>null,createElement:el,querySelector:()=>null,querySelectorAll:()=>[],body:el(),documentElement:el()};
 globalThis.location??={href:'http://localhost/',search:''};globalThis.window??={addEventListener:noop,removeEventListener:noop};
 globalThis.localStorage??={getItem:()=>null,setItem:noop,removeItem:noop};
-const {TagDuel,flipPerspective}=await import('./web/tag-duel.js');const {M,R}=await import('./web/duel.js');
+const {TagDuel,flipPerspective}=await import('./web/tag-duel.js');const {M,R,L}=await import('./web/duel.js');
 const read=n=>JSON.parse(fs.readFileSync(new URL('./web/'+n+'.json',import.meta.url)));
 const meta=read('content'),engineData=read('engine-data'),scripts=read('scripts'),known=new Set(meta.cards.map(c=>c.id));
 const ydk=f=>{let z='main';const o={main:[],extra:[]};for(const l of fs.readFileSync(new URL('../data/decks/'+f+'.ydk',import.meta.url),'utf8').split(/\r?\n/)){if(l.startsWith('#extra'))z='extra';else if(l.startsWith('#main'))z='main';else if(l.startsWith('!side'))z='side';else if(/^\d+$/.test(l.trim())&&z!=='side'&&known.has(+l))o[z].push(+l)}return o};
@@ -74,15 +74,17 @@ await ui.queue;
 assert.equal(ui.log.length,log.length,'every step was replayed');
 assert.equal(ui.engine.checksum(),host.checksum(),'the spectator duel matches the host');
 assert(shown.length>0,'the duel was shown');
-const last=shown.at(-1).s;assert.equal(last.tag.spectator,true);assert(last.players.every(p=>p.hand.every(c=>!c||c.code===0)));
+// Tag spectators see the players' hands (user, 2026-12-08; test_spectate_hands_dec8.mjs): this is Tag's final 1v1.
+const last=shown.at(-1).s;assert.equal(last.tag.spectator,true);for(const p of [0,1])assert.deepEqual(last.players[p].hand.filter(Boolean).map(c=>c.code),host.query(p,L.HAND).filter(Boolean).map(c=>c.code));
 // A gap asks the host again (at most every 5 s); an old step is ignored.
 let needs=0;ui.hub.send=x=>{if(x==='need')needs++};
 await deliver({kind:'step',i:log.length+3,entry:log[0],key:config.seed});await deliver({kind:'step',i:log.length+4,entry:log[0],key:config.seed});
 assert.equal(needs,1,'one need for a gap, throttled');assert.equal(ui.log.length,log.length);
 await deliver({kind:'step',i:0,entry:log[0],key:config.seed});assert.equal(ui.log.length,log.length,'an old step changes nothing');
-// Chat, actions and seats are not a spectator's.
+// Actions and seats are not a spectator's. Chat is (user, 2026-12-08): the duel's chat button
+// (test_team_spectator_chat_dec8.mjs).
 await assert.rejects(ui.session.request('surrender'),/watching/);assert.equal(ui.session.seat,-1);
-const {chatPlace}=await import('./web/online-chat.js');assert.equal(chatPlace(ui),null,'no chat for spectators');
+const {chatPlace}=await import('./web/online-chat.js');assert.equal(chatPlace(ui),'duel','spectators chat from the duel screen');
 ui.destroy();
 // A host on another build is refused.
 const other=new SpectateUI({root:{innerHTML:''},content,backend:async()=>({cards:[]}),kind:'tag',code:'ABCDE',endpoint:'https://rooms.example',ticket:{watch:'a'.repeat(64)},onView:noop,onDuel:noop});

@@ -7,7 +7,7 @@
 //   assets/..., sound/..., textures/...   replaced or added pictures and sounds (blob: URLs)
 // With no mod on, nothing is wrapped and the game runs exactly as before.
 import {listMods,updateMod} from './mod-store.js';
-import {loadOrder,readJSON} from './mod-format.js';
+import {loadOrder,readJSON,looksOnly} from './mod-format.js';
 import {patchCampaign as patchCampaignFiles,patchContent as patchContentFile,patchEngineData as patchEngineFile,patchScripts as patchScriptFile,patchLanguage as patchLanguageFile} from './mod-merge.js';
 // Shadow Betting's standalone app (idle-bets-standalone.js isStandalone) never loads mods. Checked here without importing
 // that module, which pulls in cloud code that tests run without a browser cannot load.
@@ -130,6 +130,8 @@ function installFetch(){
 // ---- Pictures, sounds and styles -----------------------------------------------------------------------------------
 // A trusted mod's menu code (menus/<id>.js, user 2026-12-07); mod-events.js runs it when its menu opens.
 export const modMenuCodeURL=(mod,path)=>state.menuCode.get(`${mod}:${path}`);
+// A curse's icon from a mod (curses.json "icon", mod_hooks.CURSE_ICONS): a file in assets/curses/ or a game icon name.
+export const modCurseIcon=key=>state.active?state.curseIcons?.[key]:undefined;
 export const modAssetURL=path=>state.active?state.assets.get(decodeURIComponent(String(path)).replace(/^\.\//,'').split('?')[0]):undefined;
 function rewriteCSS(text){return text.replace(/url\((['"]?)([^'")]+)\1\)/g,(all,q,path)=>{const url=modAssetURL(path.replace(/^(\.\.\/)+/,''));return url?`url("${url}")`:all})}
 function installStyles(){
@@ -160,6 +162,10 @@ export const modsInfo=()=>({active:state.active,mods:state.mods.map(m=>({id:m.id
 export const roomVersion=version=>state.active?`${version}+m${state.hash.slice(0,12)}`:version;
 // Modded play uploads only global stats (developer, 2026-12-01); the rest stays on the device. A test uploads nothing.
 export const uploadAllowed=kind=>!state.test&&(!state.active||kind==='stats');
+// Results that name a duelist, an opponent or a relic (Character, CPU and relic stats) only when no mod changes play
+// (user, 2026-12-08: "anything related to specific opponents, duels, etc. should not merge with the vanilla stats",
+// except mods that don't touch duelists). Looks-only mods (mod-format.js looksOnly) keep them.
+export const resultsAllowed=()=>!state.test&&(!state.active||state.mods.every(m=>looksOnly(m.files,m.manifest)));
 
 // The separate save (a mod ticks "separateSave"): its own IndexedDB database, so the normal save is never touched.
 function saveDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('ygo-modded-save',1);r.onupgradeneeded=()=>r.result.createObjectStore('saves');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -174,11 +180,16 @@ export const modSave={
 // Python builds (packs, characters), so the interface shows what the campaign really uses.
 export async function refreshContentFromPython(py,content){
  if(!state.active)return;
- const {modProblems=[],blockCards={},relicUi={},levelTexts={},...result}=JSON.parse(await py.runPythonAsync('import mod_hooks\nmod_hooks.ui_content_json()'));
+ const {modProblems=[],blockCards={},relicUi={},levelTexts={},modCurses=null,curseIcons={},...result}=JSON.parse(await py.runPythonAsync('import mod_hooks\nmod_hooks.ui_content_json()'));
  state.problems.push(...modProblems);
  Object.assign(content,result);
  // Relics mods added (at the end, as in Python) or changed; the rest of content.artifacts stays as built.
  Object.assign(content.artifacts,relicUi.artifacts||{});Object.assign(content.artifactInfo,relicUi.artifactInfo||{});
+ // Fused relics a mod adds: their Fusion Material (shown once fused) and the fused-relic list (user 2026-12-07).
+ if(relicUi.fusions&&Object.keys(relicUi.fusions).length){content.fusionMaterials={...(content.fusionMaterials||{}),...relicUi.fusions};content.fusedRelics=[...new Set([...(content.fusedRelics||[]),...Object.keys(relicUi.fusions)])]}
+ // Curses with mods' new and changed ones (names and texts on the boss screens).
+ if(modCurses)content.curses=modCurses;
+ state.curseIcons=curseIcons;
  // Challenge Level texts a mod rewrites (challenges.json), shown by the level select and the Relics window.
  // Levels after 6 (user 2026-12-07) are added in order, a gap with a plain text, like challenge_levels.DESCRIPTIONS.
  const top=Math.max(-1,...Object.keys(levelTexts).map(Number).filter(Number.isInteger));

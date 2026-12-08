@@ -110,6 +110,8 @@ SPECIFIC_CARDS={
  'sealed_fate':(('Destiny Board',),1),
  # Herald of Heaven only works while The Sanctuary in the Sky is face-up (relic weight review, user 2026-11-29).
  'herald_of_heaven':(('The Sanctuary in the Sky',),1),
+ # Sanctuary Hymn likewise only works while The Sanctuary in the Sky is face-up (relic category audit, user 2026-12-07).
+ 'sanctuary_hymn':(('The Sanctuary in the Sky',),1),
 }
 NOT_OWNED=.3
 ARCHETYPE_NAMED=frozenset({'bond_of_egypt'})
@@ -185,6 +187,16 @@ SHOP_RELICS=frozenset({'bargain','map','receipt','stamp','faulty_printer','carbo
  'duelist_catalogue','booster_shelf','prospector_lens','relic_picker','card_picker'})
 SHOP_RELIC_WEIGHT=2.0
 
+# Shop category tiers (user, 2026-12-07): `favored` is the picked category's {relic: tier} (shop_rewards.category_tiers), or a
+# plain set of relics that are all strong (older callers). `favor` is the strong boost (CATEGORY_RELIC_BOOST); medium and light
+# relics take their share of its gain (shop_rewards.CATEGORY_TIERS_SHARE: x3 and x2 at x5).
+def favor_tiers(favored):
+ """{relic: tier} for a {relic: tier} map or a plain set of strong relics."""
+ if isinstance(favored,dict):return favored
+ return {k:'strong' for k in favored or ()}
+def tier_boost(tier,favor):
+ import shop_rewards
+ return 1+(favor-1)*shop_rewards.CATEGORY_TIERS_SHARE.get(tier,1.0)
 def offer_weights(options,run,favored=(),favor=1,prices=None,shop=False):
  """{key:(base,boost,giver)}; in Tag each player's Deck (and hidden loadout list) adds half of its boost change."""
  import relic_affinity
@@ -211,16 +223,17 @@ def _offer_weights_one(options,run,favored=(),favor=1,prices=None,shop=False):
  import relic_affinity,shop_rewards
  options=list(options);detail=relic_affinity.details(options,run)
  mapped=set().union(*shop_rewards.CATEGORY_RELICS.values())
- boost,givers={},set();loadout=loadout_relics(run)
+ boost,givers={},set();loadout=loadout_relics(run);tiers=favor_tiers(favored)
  for key in options:
   rule,matches=detail[key]
   # The Deck's themes act through theme chances (relic_affinity.theme_chances, themed_picks), not by multiplying weights,
   # so the per-roll chances the user set are not exceeded (user, 2026-11-14).
   if key in SHOP_RELICS:boost[key]=1.0;continue
+  cat=tier_boost(tiers[key],favor) if key in tiers else 1
   if key in loadout:
-   value=LOADOUT_MIN*(favor if key in favored else 1);givers.add(key)
+   value=LOADOUT_MIN*cat;givers.add(key)
    boost[key]=min(BOOST_CAP,value);continue
-  value=favor if key in favored else 1
+  value=cat
   # Family relics weigh their Deck cards in weight(), so they skip the missing-cards factor.
   if rule and not matches and key not in FAMILY:value*=DEAD_RELIC
   if rule or key in mapped:givers.add(key)
@@ -249,16 +262,20 @@ def team_theme_chances(run):
 def themed_picks(remaining,count,run,rng,w,favored=()):
  """Theme chances (relic_affinity.theme_chances): each group the Deck fits rolls its chance that one of its relics is
  offered; the chance a stock already gives a group without help is taken off, so the total stays on target. A group sharing
- a relic with the shop category picked after the Duel goes up to THEME_CATEGORY. Picks are removed from `remaining`."""
+ a strong relic with the shop category picked after the Duel goes up to THEME_CATEGORY, one sharing a medium relic to
+ THEME_CATEGORY_MEDIUM; light relics lift nothing (user, 2026-12-07). Picks are removed from `remaining`."""
  import relic_affinity as ra
  chances=team_theme_chances(run)
+ tiers=favor_tiers(favored);lifts={'strong':ra.THEME_CATEGORY,'medium':ra.THEME_CATEGORY_MEDIUM}
  picks=[];total=len(remaining);n=min(count,total)
  # Most specific themes roll first (archetypes, then gambling/burn-style themes, then Levels, then Attributes and Types).
  for gid,(p,members,x,rank) in sorted(chances.items(),key=lambda item:(item[1][3],-item[1][0],str(item[0]))):
   if len(picks)>=n:break
   candidates=[k for k in members if k in remaining]
   if not candidates:continue
-  if favored and favored.intersection(members):p=max(p,ra.THEME_CATEGORY*min(1.0,x))
+  if tiers:
+   lift=max((lifts.get(tiers[k],0.0) for k in members if k in tiers),default=0.0)
+   if lift:p=max(p,lift*min(1.0,x))
   # How often the stock offers the theme unaided, from the real weights (rarity, hold-backs, the category).
   share=sum(w[k][0]*w[k][1] for k in candidates)/max(1e-9,sum(w[k][0]*w[k][1] for k in remaining))
   # Counted at 60%: other themes' picks and the random slots make the stock offer it a little less often than this.
@@ -291,7 +308,7 @@ RANDOM_SLOT_BOOSTED=0.8
 # 2026-11-27: since v0.2.47 the guaranteed relic pushed the random slot out and every offer was weighted).
 def shop_sample(options,count,run,rng,favored=(),favor=1,prices=None,weighted_taken=0):
  remaining=list(options);result=[];w=offer_weights(remaining,run,favored,favor,prices,shop=True)
- picks=themed_picks(remaining,count,run,rng,w,frozenset(favored))
+ picks=themed_picks(remaining,count,run,rng,w,favored)
  def random_slot(k):
   base,boost,giver=w[k]
   return base*(1.0 if not giver else RANDOM_SLOT_BOOSTED if boost>1 else min(1.0,boost))
@@ -383,7 +400,9 @@ def member_test(key,run):
  elif effect in ('starting_low_level','starting_level_up'):test=lambda c:matches('evolution_tablet',c)
  elif effect=='terrorking_atk':test=lambda c:c['id']==int(info.get('filter') or 0)
  # Field of Attraction (Paradox Brothers' Magnet Warriors): Alpha, Beta, Gamma and Valkyrion share set code 0x66.
- elif effect=='variant_field_of_attraction':test=lambda c:bool(c['data']['type']&1) and _setcode(c,0x66)
+ # Since 2026-12-07 by the full set codes: "Magnet Warrior" 0x3066 and "Magna Warrior" 0x1066. The 0x66 low bits also caught
+ # Panther Warrior and Ryu Senshi (0x2066), which the relic itself ignores (variant_relics.py).
+ elif effect=='variant_field_of_attraction':test=lambda c:bool(c['data']['type']&1) and any(_in_set(code,int(x)) for code in (0x3066,0x1066) for x in c.get('data',{}).get('setcodes',[]))
  # Metal Coating (Bandit Keith's Metalmorph loadout): Metalmorph, the monsters it turns into, and what they Tribute.
  elif effect=='variant_metal_coating':test=lambda c:c['name'] in METALMORPH_CARDS
  elif key in CARD_THEMES:test=CARD_THEMES[key]

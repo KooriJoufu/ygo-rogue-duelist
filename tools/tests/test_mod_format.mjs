@@ -39,7 +39,7 @@ assert.equal(cleanPath('../x'),null);assert.equal(cleanPath('C:/x'),null);
 
 // ZIP round trip, a mod zipped inside its own folder, code detection and the summary.
 const enc=new TextEncoder();
-const files=new Map([['mod.json',enc.encode(JSON.stringify({id:'test-mod',name:'Test'}))],['cards/cards.json',enc.encode(JSON.stringify({add:[{id:200000001}],change:{}}))],['code/main.js',enc.encode('export default()=>{}'.repeat(20))],['assets/sfx/a.wav',new Uint8Array(500).fill(7)]]);
+const files=new Map([['mod.json',enc.encode(JSON.stringify({id:'test-mod',name:'Test'}))],['cards/cards.json',enc.encode(JSON.stringify({add:[{id:201000001}],change:{}}))],['code/main.js',enc.encode('export default()=>{}'.repeat(20))],['assets/sfx/a.wav',new Uint8Array(500).fill(7)]]);
 const back=await readZip(new Uint8Array(await (await writeZip(files)).arrayBuffer()));
 assert.deepEqual([...back.keys()].sort(),[...files.keys()].sort());
 for(const [k,v] of files)assert.deepEqual(back.get(k),v);

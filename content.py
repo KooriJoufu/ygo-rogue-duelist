@@ -158,7 +158,7 @@ artifact('map','Treasure Map',75,'Shops offer a fourth artifact.','Sangan','extr
 
 # Build-around relics: their effects are implemented in passives/campaign_expansion.
 artifact('last_word','Last Word',95,'While your hand is empty, your monsters gain 700 ATK.','Card Destruction','empty_hand',700,'offense')
-artifact('solo','Lone Champion',100,'While you control exactly one monster, it gains 200 ATK.','The A. Forces','solo',200,'offense')
+artifact('solo','Lone Champion',70,'While you control exactly one monster, it gains 200 ATK.','The A. Forces','solo',200,'offense')
 artifact('menagerie','Prismatic Menagerie',100,'Your monsters gain 100 ATK per different monster Type you control (max 500).','Unity','diversity',100,'offense')
 artifact('epitaph',"Commoner's Epitaph",95,'Your monsters gain 75 ATK per Normal Monster in your Graveyard (max 600).','Soul Release','normal_grave',75,'offense')
 artifact('eclipse','Eclipse Locket',100,'With both LIGHT and DARK monsters in your Graveyard, your monsters gain 350 ATK and DEF.','Chaos Sorcerer','eclipse',350,'offense')
@@ -197,6 +197,11 @@ CURSES={
  'miller':('Miller','Once per Duel, during your Standby Phase, send the top 10 cards of your Deck to the GY.'),
  # Prunk44's curse with the user's numbers (Discord, 2026-11-12/13): only the opponent heals.
  'rain_of_mercy':('Rain of Mercy',"At the start of your opponent's Standby Phase, they gain 400 LP."),
+ # UberTrainer3000's curses on Discord, the user's numbers (2026-12-08). Time Limit is rare like Relic Seal
+ # (feedback_update.RARE_CURSES); the duel rules are in approved_relic_effects (time_limit, junk, tribute_payment).
+ 'time_limit':('Time Limit','At the start of your opponent\'s first turn, they apply the effect of "Final Countdown" without paying its cost: after 20 turns have passed (counting that turn as the 1st turn), they win the Duel.'),
+ 'junk':('Junk','At the start of the Duel, shuffle 5 random cards from the Stinkers pack into your Deck. They are only in your Deck for this Duel.'),
+ 'tribute_payment':('Tribute Payment','You must Tribute 1 additional monster to Tribute Summon or Tribute Set a monster.'),
 }
 # Factual card themes from early WCT 2004 deck lists; shortened/rebalanced
 # for the 20-card format. Later acts add stronger staples and tribute threats.

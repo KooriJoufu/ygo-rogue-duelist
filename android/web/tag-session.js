@@ -8,7 +8,7 @@ import {M} from './duel.js';
 import {replayVersion} from './replay-version.js';
 import {modsInfo} from './mod-loader.js';
 import {isDuelAdmin,isRunAdmin,showAdminText} from './room-admin.js';
-import {CHAT_HISTORY,CHAT_FRAME_MAX,frameTooLarge,readChatFrame} from './chat-core.js';
+import {CHAT_HISTORY,CHAT_FRAME_MAX,frameTooLarge,readChatFrame,hubChatSender,isSpectatorSeat} from './chat-core.js';
 import {receiveChatFrame,chatHistoryFrames} from './online-chat.js';
 import {UNSAFE_KEYS} from './safe-json.js';
 const isChatKind=m=>!!m&&typeof m==='object'&&(m.kind==='chat'||m.kind==='chat-history');
@@ -68,7 +68,7 @@ export class TagSession {
   this.onChat=receiveChatFrame;
   this.peer=new TagPeer(endpoint,{onState:(s,detail)=>this.status(s,detail),onMessage:m=>{if(isChatKind(m)){this.chat(m);return}this.enqueue(()=>this.receive(decode(m)))}});
   this.peer.onAdmin=action=>this.enqueue(()=>this.admin(action));
-  this.watchers=0;this.peer.onWatchers=w=>this.onWatchers(w);
+  this.watchers=0;this.peer.onWatchers=w=>this.onWatchers(w);this.peer.onHubChat=(lines,history)=>this.spectatorChat(lines,history);
   // The CPU never stops to think, so a quiet link during its turn means something is wrong. A partner's turn can be
   // silent for minutes, and pinging through those would spend requests.
   this.peer.expecting=()=>{const e=this.engine;return !!e&&!e.pvp&&!e.finished&&e.player===1&&e.respondingSeat!==this.seat};
@@ -138,6 +138,13 @@ export class TagSession {
  }
  watchStep(i,entry){if(this.seat===0&&this.watchers)this.peer.watchSend({kind:'step',i,entry,key:this.duelKey})}
  sendChatHistory(){const items=chatHistoryFrames('tag',this.code);if(items.length)this.tell({kind:'chat-history',items})}
+ // Spectator chat (user, 2026-12-08). Spectators' lines come from the room hub, which names the spectator; a player
+ // takes only spectator lines from the hub (the partner's come over the partner link). Own lines go to the hub too.
+ spectatorChat(lines,history=false){
+  if(!Array.isArray(lines)||lines.length>CHAT_HISTORY)return;
+  for(const m of lines){try{const seat=hubChatSender(m);if(!isSpectatorSeat(seat)||frameTooLarge(m))continue;const frame=readChatFrame(m);if(frame)this.onChat({via:'tag',room:this.code,seat,frame,at:Number(m.at),history})}catch(error){console.warn('Chat frame dropped:',error?.message)}}
+ }
+ chatToSpectators(frame){return this.peer?.chatSend?.(frame)}
  async receive(message){
   if(isChatKind(message))return;
   if(message.kind==='partner-left-ack'){if(message.id===this.exitNotice?.id)this.exitNotice.resolve();return}

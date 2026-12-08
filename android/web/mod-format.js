@@ -90,6 +90,14 @@ export function applyPatch(target,patch,key='id'){
 }
 
 // What the Mod Manager lists for a mod, from its files alone.
+// Results upload (user, 2026-12-08): per-duelist, per-opponent and relic results from modded play stay out of the
+// vanilla stats unless every mod only changes looks or words, never a duelist, deck, card, relic, rule or code. Only
+// these parts count as that; anything else (or a code file anywhere) makes the mod one that changes play.
+const LOOKS_ONLY=/^(cards\/art\/|assets\/|sound\/|textures\/|ui\/|i18n\/)/,NOTES=/\.(md|txt)$/i;
+export function looksOnly(files,manifest){
+ const icon=String(manifest?.icon||'').replace(/^\.?\//,'');
+ return [...files.keys()].every(p=>!CODE_FILE.test(p)&&(p==='mod.json'||p===icon||NOTES.test(p)&&!p.includes('/')||LOOKS_ONLY.test(p)));
+}
 export function describeMod(files){
  const has=prefix=>[...files.keys()].filter(p=>p.startsWith(prefix));
  const count=(n,one,many)=>`${n} ${n===1?one:many}`,join=(...parts)=>parts.filter(p=>!p.startsWith('0 ')).join(', ');
@@ -102,6 +110,7 @@ export function describeMod(files){
  const run=readJSON(files,'run.json');if(run)out.push(join(count((run.rules||[]).length,'run rule','run rules'),count(Object.keys(run.duels||{}).length,'duel setup','duel setups'))||'run changes');
  const bosses=readJSON(files,'bosses.json');if(bosses)out.push(count(Object.keys(bosses).filter(k=>!k.startsWith('_')).length,'boss rule','boss rules'));
  const levels=readJSON(files,'challenges.json');if(levels)out.push(count(Object.keys(levels.levels||{}).length,'Challenge Level change','Challenge Level changes'));
+ const curses=readJSON(files,'curses.json');if(curses)out.push(join(count((curses.add||[]).length,'new curse','new curses'),count(Object.keys(curses.change||{}).length,'changed curse','changed curses'),count((curses.remove||[]).length,'removed curse','removed curses'))||'curses');
  const achievements=readJSON(files,'achievements.json');if(achievements)out.push(count((achievements.add||[]).length,'new achievement','new achievements'));
  const events=readJSON(files,'events.json');if(events)out.push(join(count((events.events||[]).length,'event','events'),count((events.emotes||[]).length,'emote','emotes'))||'events');
  const menus=readJSON(files,'menus.json');if(menus)out.push(join(count(Object.keys(menus.menus||{}).filter(k=>!k.startsWith('_')).length,'menu','menus'),count((menus.main||[]).length,'main-menu entry','main-menu entries'))||'menus');

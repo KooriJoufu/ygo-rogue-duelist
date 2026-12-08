@@ -6,7 +6,8 @@ The Mod Maker draws the same blocks in Blockly from CATALOGUE (tools/export_mod_
 
 The relic's owner is player 0, as in every relic script (passives.py). Challenge Levels of mods use the same blocks for
 the player (owner 0) or for the opponent as if it owned a relic (owner 1): lua(effects, owner). Blocks whose "when" is
-a campaign moment (CAMPAIGN_WHENS: after a duel) have no Lua; mod_hooks.py applies them to the run.
+a campaign moment (CAMPAIGN_WHENS: after a duel) have no Lua; mod_hooks.py applies them to the run. An effect with no
+"when" block is always active ("always": during every duel, and its shop blocks for the whole run; user, 2026-12-07).
 """
 RACE_CONST = {'Warrior': 'RACE_WARRIOR', 'Spellcaster': 'RACE_SPELLCASTER', 'Fairy': 'RACE_FAIRY', 'Fiend': 'RACE_FIEND',
               'Zombie': 'RACE_ZOMBIE', 'Machine': 'RACE_MACHINE', 'Aqua': 'RACE_AQUA', 'Pyro': 'RACE_PYRO', 'Rock': 'RACE_ROCK',
@@ -40,6 +41,13 @@ CATALOGUE = {
         'lp_gained': dict(text='When you gain LP', params={}),
         'spell_activated': dict(text='When {side} Spell Card resolves', params={'side': 'side'}),
         'trap_activated': dict(text='When {side} Trap Card resolves', params={'side': 'side'}),
+        # More moments (user 2026-12-07: "more blocks that would make sense for a relic").
+        'special_summon': dict(text='When {side} {monster} monster is Special Summoned', params={'side': 'side', 'monster': 'monster'}),
+        'fusion_summon': dict(text='When {side} monster is Fusion Summoned', params={'side': 'side'}),
+        'ritual_summon': dict(text='When {side} monster is Ritual Summoned', params={'side': 'side'}),
+        'card_set': dict(text='When a card is Set on {side} field', params={'side': 'side'}),
+        'banished': dict(text='When {side} card is banished', params={'side': 'side'}),
+        'monster_effect': dict(text='When {side} monster effect resolves', params={'side': 'side'}),
         'always': dict(text='While you own this relic', params={}),
         # Campaign moments (no Lua): mod_hooks.py applies their "do" to the run.
         'duel_won': dict(text='After you win a duel', params={}),
@@ -73,6 +81,16 @@ CATALOGUE = {
         'turn_at_least': dict(text='it is turn {n} or later', params={'n': N(1, 99)}),
         'your_turn': dict(text='it is your turn', params={}),
         'opponent_turn': dict(text="it is your opponent's turn", params={}),
+        'lp_higher': dict(text="your LP are higher than your opponent's", params={}),
+        'opponent_hand_at_most': dict(text='your opponent has {n} or fewer cards in their hand', params={'n': N(0, 60)}),
+        'opponent_hand_at_least': dict(text='your opponent has {n} or more cards in their hand', params={'n': N(0, 60)}),
+        'spell_trap_at_least': dict(text='you control {n} or more Spells and Traps', params={'n': N(0, 6)}),
+        'opponent_spell_trap_at_least': dict(text='your opponent controls {n} or more Spells and Traps', params={'n': N(0, 6)}),
+        'opponent_gy_at_least': dict(text="your opponent has {n} or more cards in their Graveyard", params={'n': N(0, 60)}),
+        'banished_at_least': dict(text='you have {n} or more banished cards', params={'n': N(0, 60)}),
+        'control_atk_at_least': dict(text='you control a face-up monster with {n} or more ATK', params={'n': N(0, 100000)}),
+        'opponent_control_atk_at_least': dict(text='your opponent controls a face-up monster with {n} or more ATK', params={'n': N(0, 100000)}),
+        'turn_at_most': dict(text='it is turn {n} or earlier', params={'n': N(1, 99)}),
         'chance': dict(text='{n}% of the time', params={'n': N(1, 100)}),
         'once_per_turn': dict(text='once per turn', params={}),
         'once_per_duel': dict(text='once per duel', params={}),
@@ -107,14 +125,31 @@ CATALOGUE = {
         'opponent_defense': dict(text="change all monsters your opponent controls to Defense Position", params={}),
         'mill_opponent': dict(text="send the top {n} card{s} of your opponent's Deck to the GY", params={'n': N(1, 10)}),
         'mill_self': dict(text="send the top {n} card{s} of your Deck to the GY", params={'n': N(1, 10)}),
+        'banish_opponent_gy': dict(text="banish 1 random card from your opponent's Graveyard", params={}),
+        'recover_spell': dict(text='add 1 random Spell from your Graveyard to your hand', params={}),
+        'gy_to_deck': dict(text='shuffle {n} random card{s} from your Graveyard into your Deck', params={'n': N(1, 10)}),
+        'set_spell_trap': dict(text='Set 1 random Spell or Trap from your Deck', params={}),
+        'summon_from_deck': dict(text='Special Summon 1 random Level 4 or lower {monster} monster from your Deck', params={'monster': 'monster'}),
+        'opponent_attack_position': dict(text='change all monsters your opponent controls to face-up Attack Position', params={}),
+        'destroy_opponent_spell_traps': dict(text='destroy all Spells and Traps your opponent controls', params={}),
+        'damage_both': dict(text='inflict {n} damage to each player', params={'n': N(1, 100000)}),
         # Continuous ("While you own this relic") only.
         'pierce': dict(text='{monster} monsters you control inflict piercing battle damage', params={'monster': 'monster'}),
         'halve_battle_damage': dict(text='battle damage you take is halved', params={}),
         'no_battle_damage': dict(text='you take no battle damage', params={}),
+        'double_battle_damage': dict(text='battle damage your opponent takes is doubled', params={}),
+        'no_effect_damage': dict(text='you take no effect damage', params={}),
+        'extra_attack': dict(text='{monster} monsters you control can make a second attack during each Battle Phase', params={'monster': 'monster'}),
+        'indestructible_battle': dict(text='{monster} monsters you control cannot be destroyed by battle', params={'monster': 'monster'}),
+        'indestructible_effect': dict(text='{monster} monsters you control cannot be destroyed by card effects', params={'monster': 'monster'}),
+        'extra_normal_summon': dict(text='you can Normal Summon 1 {monster} monster in addition to your Normal Summon each turn', params={'monster': 'monster'}),
         # Campaign moments (After you win a duel...) only.
         'gain_coins': dict(text='gain {n} coins', params={'n': N(1, 100000)}),
         'lose_coins': dict(text='lose {n} coins', params={'n': N(1, 100000)}),
         'heal_run': dict(text='heal {n} LP', params={'n': N(1, 100000)}),
+        'gain_coins_percent': dict(text='gain coins equal to {n}% of your coins', params={'n': N(1, 100)}),
+        'lose_lp_run': dict(text='lose {n} LP (not below 1)', params={'n': N(1, 100000)}),
+        'reset_reroll': dict(text='the next shop reroll costs as little as the first', params={}),
         # Run-wide ("While you own this relic") only: they add to the same totals as the game's own shop relics
         # (campaign_expansion.amount), so they stack with Bargain, Treasure Map, Golden Urn and the rest.
         'shop_discount': dict(text='shop prices are {n}% lower', params={'n': N(1, 90)}),
@@ -125,19 +160,21 @@ CATALOGUE = {
         'extra_reward_card': dict(text="after each victory, add {n} additional random card{s} from your opponent's decklist to your card pool", params={'n': N(1, 5)}),
         'pack_refund': dict(text='after buying a booster pack, receive a refund of {n} coins (up to the price paid minus 1)', params={'n': N(1, 1000)}),
         'purchase_copy': dict(text='each card you buy in a shop has a {n}% chance to come with a second copy', params={'n': N(1, 100)}),
+        'coin_heal': dict(text='after each victory, gain {n} LP for every 10 coins you hold, up to your healing limit', params={'n': N(1, 1000)}),
     },
 }
 STAT_ACTIONS = {'boost_atk', 'boost_def', 'lower_atk', 'weaken_atk', 'weaken_def', 'opponent_boost_atk', 'opponent_boost_def'}
-CONTINUOUS_ONLY = {'pierce', 'halve_battle_damage', 'no_battle_damage'}
+CONTINUOUS_ONLY = {'pierce', 'halve_battle_damage', 'no_battle_damage', 'double_battle_damage', 'no_effect_damage', 'extra_attack',
+                   'indestructible_battle', 'indestructible_effect', 'extra_normal_summon'}
 # Run-wide block -> the effect kind whose amount it adds to (campaign_expansion.amount via mod_hooks.relic_amount).
 PASSIVE_ACTIONS = {'shop_discount': 'discount', 'extra_relic_slot': 'extra_artifact', 'duel_coins': 'gold', 'interest': 'interest',
                    'victory_heal': 'victory_heal', 'extra_reward_card': 'reward_card', 'pack_refund': 'pack_refund',
-                   'purchase_copy': 'purchase_clone'}
+                   'purchase_copy': 'purchase_clone', 'coin_heal': 'coin_heal'}
 ALWAYS_ACTIONS = STAT_ACTIONS | CONTINUOUS_ONLY | set(PASSIVE_ACTIONS)
 # Moments outside duels: no Lua, mod_hooks.relic_moment applies their "do" to the run.
 CAMPAIGN_WHENS = {'duel_won', 'boss_won', 'duel_lost', 'acquired', 'shop_opened', 'shop_rerolled', 'item_bought',
                   'relic_bought', 'pack_bought', 'single_bought'}
-CAMPAIGN_ACTIONS = {'gain_coins', 'lose_coins', 'heal_run'}
+CAMPAIGN_ACTIONS = {'gain_coins', 'lose_coins', 'heal_run', 'gain_coins_percent', 'lose_lp_run', 'reset_reroll'}
 LIMITS = ('once_per_turn', 'once_per_duel', 'chance')
 USES_PER_TURN = 20
 
@@ -148,6 +185,13 @@ def _number(block, key, spec):
     if not isinstance(value, (int, float)) or isinstance(value, bool) or not lo <= value <= hi:
         raise ValueError(f'"{block["k"]}" needs {key} between {lo} and {hi}')
     return int(value)
+
+
+def normalize(effects):
+    """The effects with an empty "when" filled in as "always" (an effect without one is always active)."""
+    if not isinstance(effects, list):
+        return effects
+    return [dict(e, when=e.get('when') or {'k': 'always'}) if isinstance(e, dict) else e for e in effects]
 
 
 def _check(block, part):
@@ -195,6 +239,7 @@ def _fill(text, block):
 
 def text(effects):
     """English text of a relic's block effects."""
+    effects = normalize(effects)
     sentences = []
     for e in effects:
         when = _fill(CATALOGUE['when'][e['when']['k']]['text'], e['when'])
@@ -230,7 +275,13 @@ def _condition(block, me, op):
             'no_spell_trap': f'{count(me, "LOCATION_SZONE")}==0',
             'hand_at_most': f'{count(me, "LOCATION_HAND")}<={n}', 'hand_at_least': f'{count(me, "LOCATION_HAND")}>={n}',
             'gy_at_least': f'{count(me, "LOCATION_GRAVE")}>={n}', 'deck_at_most': f'{count(me, "LOCATION_DECK")}<={n}',
-            'turn_at_least': f'Duel.GetTurnCount()>={n}', 'your_turn': f'Duel.GetTurnPlayer()=={me}',
+            'turn_at_least': f'Duel.GetTurnCount()>={n}', 'turn_at_most': f'Duel.GetTurnCount()<={n}',
+            'your_turn': f'Duel.GetTurnPlayer()=={me}', 'lp_higher': f'Duel.GetLP({me})>Duel.GetLP({op})',
+            'opponent_hand_at_most': f'{count(op, "LOCATION_HAND")}<={n}', 'opponent_hand_at_least': f'{count(op, "LOCATION_HAND")}>={n}',
+            'spell_trap_at_least': f'{count(me, "LOCATION_SZONE")}>={n}', 'opponent_spell_trap_at_least': f'{count(op, "LOCATION_SZONE")}>={n}',
+            'opponent_gy_at_least': f'{count(op, "LOCATION_GRAVE")}>={n}', 'banished_at_least': f'{count(me, "LOCATION_REMOVED")}>={n}',
+            'control_atk_at_least': f'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsAttackAbove({n}) end,{me},LOCATION_MZONE,0,1,nil)',
+            'opponent_control_atk_at_least': f'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsAttackAbove({n}) end,{op},LOCATION_MZONE,0,1,nil)',
             'opponent_turn': f'Duel.GetTurnPlayer()=={op}',
             'once_per_turn': 'last_turn~=Duel.GetTurnCount()', 'once_per_duel': 'not used'}.get(k)
 
@@ -302,6 +353,27 @@ def _action(block, me, op):
         return f'Duel.DiscardDeck({op},{n},REASON_EFFECT)'
     if k == 'mill_self':
         return f'Duel.DiscardDeck({me},{n},REASON_EFFECT)'
+    if k == 'banish_opponent_gy':
+        return _random('LOCATION_GRAVE', op, 'c:IsAbleToRemove()', 'Duel.Remove(sel,POS_FACEUP,REASON_EFFECT)')
+    if k == 'recover_spell':
+        return _random('LOCATION_GRAVE', me, 'c:IsType(TYPE_SPELL) and c:IsAbleToHand()', f'Duel.SendtoHand(sel,nil,REASON_EFFECT) Duel.ConfirmCards({op},sel)')
+    if k == 'gy_to_deck':
+        return (f'local g=Duel.GetMatchingGroup(Card.IsAbleToDeck,{me},LOCATION_GRAVE,0,nil) '
+                f'if #g>0 then Duel.SendtoDeck(g:RandomSelect({me},math.min({n},#g)),nil,SEQ_DECKSHUFFLE,REASON_EFFECT) end')
+    if k == 'set_spell_trap':
+        return (f'if Duel.GetLocationCount({me},LOCATION_SZONE)>0 then '
+                + _random('LOCATION_DECK', me, 'c:IsType(TYPE_SPELL+TYPE_TRAP) and not c:IsType(TYPE_FIELD) and c:IsSSetable()', f'Duel.SSet({me},sel)') + ' end')
+    if k == 'summon_from_deck':
+        return (f'if Duel.GetLocationCount({me},LOCATION_MZONE)>0 then '
+                + _random('LOCATION_DECK', me, f'c:IsType(TYPE_MONSTER) and c:IsLevelBelow(4) and {flt} and c:IsCanBeSpecialSummoned(e,0,{me},false,false)',
+                          f'Duel.SpecialSummon(sel,0,{me},{me},false,false,POS_FACEUP_ATTACK)') + ' end')
+    if k == 'opponent_attack_position':
+        return (f'local g=Duel.GetMatchingGroup(function(c) return c:IsDefensePos() and c:IsCanChangePosition() end,{op},LOCATION_MZONE,0,nil) '
+                f'if #g>0 then Duel.ChangePosition(g,POS_FACEUP_ATTACK) end')
+    if k == 'destroy_opponent_spell_traps':
+        return f'local g=Duel.GetFieldGroup({op},LOCATION_SZONE,0) if #g>0 then Duel.Destroy(g,REASON_EFFECT) end'
+    if k == 'damage_both':
+        return f'Duel.Damage({me},{n},REASON_EFFECT,true) Duel.Damage({op},{n},REASON_EFFECT,true) Duel.RDComplete()'
     raise ValueError(f'"{k}" only works in a "While you own this relic" or "After a duel" effect')
 
 
@@ -350,11 +422,22 @@ def _event_lines(when, me, op):
         return ['EVENT_CHAIN_SOLVED'], f're and re:IsActiveType(TYPE_SPELL) and rp=={p}'
     if k == 'trap_activated':
         return ['EVENT_CHAIN_SOLVED'], f're and re:IsActiveType(TYPE_TRAP) and rp=={p}'
+    if k == 'monster_effect':
+        return ['EVENT_CHAIN_SOLVED'], f're and re:IsActiveType(TYPE_MONSTER) and rp=={p}'
+    if k in ('special_summon', 'fusion_summon', 'ritual_summon'):
+        kind = {'special_summon': _monster_filter(when.get('monster')), 'fusion_summon': 'c:IsSummonType(SUMMON_TYPE_FUSION)',
+                'ritual_summon': 'c:IsSummonType(SUMMON_TYPE_RITUAL)'}[k]
+        return ['EVENT_SPSUMMON_SUCCESS'], f'eg:IsExists(function(c) return c:IsControler({p}) and {kind} end,1,nil)'
+    if k == 'card_set':
+        return ['EVENT_MSET', 'EVENT_SSET'], f'eg:IsExists(function(c) return c:IsControler({p}) end,1,nil)'
+    if k == 'banished':
+        return ['EVENT_REMOVE'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) end,1,nil)'
     raise ValueError(f'unknown trigger {k}')
 
 
 def check(effects):
     """Raises ValueError on a block that does not exist or has a wrong parameter."""
+    effects = normalize(effects)
     if not isinstance(effects, list) or not effects:
         raise ValueError('"blocks" needs at least one effect')
     for e in effects:
@@ -377,7 +460,7 @@ def check(effects):
                 raise ValueError('"While you own this relic" cannot be once per turn, once per duel or random')
         elif k in CAMPAIGN_WHENS:
             if acts - CAMPAIGN_ACTIONS:
-                raise ValueError('effects outside duels (after a duel, in the shop) only take coins and healing')
+                raise ValueError('effects outside duels (after a duel, in the shop) only take coins, LP and shop reroll blocks')
             if any(b['k'] != 'chance' for b in e.get('if', [])):
                 raise ValueError('effects outside duels (after a duel, in the shop) only take a chance condition')
         else:
@@ -405,6 +488,22 @@ def _always(b, conds, me, op):
     if k == 'no_battle_damage':
         return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_AVOID_BATTLE_DAMAGE) '
                 f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) {cond}e:SetValue(1) Duel.RegisterEffect(e,{me}) end')
+    if k == 'double_battle_damage':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CHANGE_BATTLE_DAMAGE) '
+                f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(0,1) {cond}e:SetValue(DOUBLE_DAMAGE) Duel.RegisterEffect(e,{me}) end')
+    if k == 'no_effect_damage':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CHANGE_DAMAGE) '
+                f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) {cond}'
+                f'e:SetValue(function(e,re,val,r) if r&REASON_EFFECT~=0 then return 0 end return val end) Duel.RegisterEffect(e,{me}) '
+                f'local e2=e:Clone() e2:SetCode(EFFECT_NO_EFFECT_DAMAGE) e2:SetValue(1) Duel.RegisterEffect(e2,{me}) end')
+    single = {'extra_attack': 'EFFECT_EXTRA_ATTACK', 'indestructible_battle': 'EFFECT_INDESTRUCTABLE_BATTLE',
+              'indestructible_effect': 'EFFECT_INDESTRUCTABLE_EFFECT'}
+    if k in single:
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode({single[k]}) e:SetTargetRange(LOCATION_MZONE,0) '
+                f'e:SetTarget(function(e,c) return {flt} end) {cond}e:SetValue(1) Duel.RegisterEffect(e,{me}) end')
+    if k == 'extra_normal_summon':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_EXTRA_SUMMON_COUNT) '
+                f'e:SetTargetRange(LOCATION_HAND+LOCATION_MZONE,0) e:SetTarget(function(e,c) return {flt} end) {cond}Duel.RegisterEffect(e,{me}) end')
     raise ValueError(f'unknown continuous action {k}')
 
 
@@ -412,6 +511,7 @@ def lua(effects, owner=0):
     """The Lua (the game's own code, written from the blocks), run in every duel for `owner` (0: the player, 1: the
     opponent, for Challenge Levels). Effects at campaign moments have none (campaign_effects)."""
     check(effects)
+    effects = normalize(effects)
     me, op = owner, 1 - owner
     out = []
     for e in effects:
@@ -444,8 +544,8 @@ def lua(effects, owner=0):
 def passives(effects):
     """{effect kind: amount} of a relic's run-wide shop blocks (campaign_expansion.amount adds them)."""
     out = {}
-    for e in effects or []:
-        if e.get('when', {}).get('k') == 'always':
+    for e in normalize(effects or []):
+        if e['when']['k'] == 'always':
             for b in e.get('do', []):
                 if b['k'] in PASSIVE_ACTIONS:
                     out[PASSIVE_ACTIONS[b['k']]] = out.get(PASSIVE_ACTIONS[b['k']], 0) + int(b['n'])
@@ -454,7 +554,7 @@ def passives(effects):
 
 def campaign_effects(effects, when):
     """The effects at a moment outside duels (CAMPAIGN_WHENS), for mod_hooks.py."""
-    return [e for e in effects or [] if e.get('when', {}).get('k') == when]
+    return [e for e in normalize(effects or []) if e['when']['k'] == when]
 
 
 def apply_campaign(effects, when, run, rng):
@@ -470,6 +570,12 @@ def apply_campaign(effects, when, run, rng):
                 run['gold'] = max(0, int(run.get('gold', 0)) - b['n'])
             elif b['k'] == 'heal_run':
                 run['lp'] = int(run.get('lp', 0)) + b['n']
+            elif b['k'] == 'gain_coins_percent':
+                run['gold'] = int(run.get('gold', 0)) + int(run.get('gold', 0)) * b['n'] // 100
+            elif b['k'] == 'lose_lp_run':
+                run['lp'] = max(1, int(run.get('lp', 0)) - b['n'])
+            elif b['k'] == 'reset_reroll':
+                run['shop_rerolls'] = 0
 
 
 def catalogue():

@@ -110,7 +110,8 @@ export class CollectorRegistry {
  deckErrors(deck,p){return this.validate(deck,p.pool,cards)}
  hubKind(){return this.draftMode?'draft':'collector'}
  hubStub(code){const hub=this.env?.MATCH_HUB;return hub?.get(hub.idFromName(this.hubKind()+':'+code))}
- hubSummary(room){return {kind:this.hubKind(),code:room.code,phase:room.phase,game:room.game||0,players:room.players.length,size:roomSize(room),actor:room.actor??null}}
+ // A 2v2 room also tells its hub the teams (seat -> team), for team chat (hub.mjs MatchHub.chat, user 2026-12-08).
+ hubSummary(room){const size=roomSize(room);return {kind:this.hubKind(),code:room.code,phase:room.phase,game:room.game||0,players:room.players.length,size,actor:room.actor??null,...(size===4?{teams:[0,1,2,3].map(seat=>teamOf(room,seat))}:{})}}
  hubState(room){return room?.hub?JSON.stringify([this.hubSummary(room),room.ready,room.chooser,room.nextFirst,room.score,room.winner]):null}
  // A missed nudge only delays a player until their next slow poll, so nothing here waits on the hub.
  notifyHub(room){const stub=this.hubStub(room.code);if(!stub)return;const sent=stub.fetch('https://internal/sync',{method:'POST',headers:{'X-Hub-Sync':'1'},body:JSON.stringify({...this.hubSummary(room),nudge:this.hubState(room)})}).catch(()=>{});this.ctx.waitUntil?.(sent);}

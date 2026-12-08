@@ -17,6 +17,8 @@ const characters={change:{0:{loadouts:{0:{name:'Magic Show',cards:['Dark Magicia
  1:{loadouts:{0:{cards:['A card that does not exist']}}}}};
 const relics={change:{seal:{blocks:[{when:{k:'duel_start'},do:[{k:'gain_lp',n:500}]}]},mage:{},urn:{replace:true}}};
 const files=new Map([['characters.json',enc.encode(JSON.stringify(characters))],['relics.json',enc.encode(JSON.stringify(relics))],
+ // A changed game deck (user 2026-12-07): decks/<game deck file>.ydk replaces that opponent's deck.
+ ['decks/yami-yugi-tier-1.ydk',fs.readFileSync(path.join(ROOT,'data/decks/joey-wheeler-tier-1.ydk'))],
  ['relics/mage.lua',enc.encode('-- extra mage code\n')],['relics/urn.lua',enc.encode('-- urn replaced\n')]]);
 const mod={id:'changes',manifest:{id:'changes',name:'Changes',version:'1'},trusted:true,files};
 const problems=[];
@@ -39,4 +41,9 @@ assert.notEqual(out.effects.mage,'mod_lua','extra code keeps the relic effect');
 assert.match(out.script,/extra mage code/);
 assert.match(out.script,/urn replaced/);
 assert.match(out.script,/Recover\(0,500/,'relic blocks on a game relic');
+const joey=fs.readFileSync(path.join(ROOT,'data/decks/joey-wheeler-tier-1.ydk'),'utf8').split(/\r?\n/).map(l=>l.trim());
+const joeyMain=joey.slice(joey.indexOf('#main')+1,joey.indexOf('#extra')).filter(l=>/^\d+$/.test(l)).map(Number);
+assert.deepEqual(out.deck,joeyMain,"the changed game deck is played, with the mod's cards");
+assert.ok(out.other.length>=20,'other decks still load');
+assert.notDeepEqual(out.other,joeyMain,"other decks stay the game's");
 console.log('mod changes: ok');

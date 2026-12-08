@@ -1,5 +1,5 @@
 // Before anything else: the enabled mods are read and merged into the game's files as they load (mod-loader.js).
-import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,refreshContentFromPython,startCodeMods,bootFinished,modEvents,modTestScenario} from './mod-loader.js';
+import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,bootFinished,modEvents,modTestScenario} from './mod-loader.js';
 import {openModManager} from './mod-manager.js';
 // First: every request to the online servers carries the signed build ID (servers.js).
 import './servers.js';
@@ -55,10 +55,11 @@ import {renderDuelDOM,clearDuelDOM} from './duel-dom.js';
 import {installVectorBackgrounds} from './vector-backgrounds.js';
 import {installAmbientClock} from './ambient-clock.js';
 
-import {play3DToss} from './toss-3d.js';
+import {play3DToss,tossPair,diceOwners} from './toss-3d.js';
 import {playWheelSpin,coinCallLabel,isCoinCall} from './time-wizard-wheel.js';
 
-import {deviceBackup,validateRecovery,restoreRecovery,recoveryFromFile,noteLocalSave} from './device-backup.js';
+import {deviceBackup,validateRecovery,restoreRecovery,recoveryFromFile,noteLocalSave,storeWithRoom} from './device-backup.js';
+import {startRunPlaytime,runPlayId,pendingRunSeconds,clearRunSeconds} from './run-playtime.js';
 // Shadow Betting's standalone app and site run this game in Shadow Betting mode (user, 2026-11-30 hotfix): straight into the
 // minigame, no main menu; Destiny Duels and the secret Free Duels use the game's own duel screen (idle-bets-standalone.js).
 import {isStandalone,standaloneOptions} from './idle-bets-standalone.js';
@@ -181,9 +182,12 @@ import {createDuelSounds,duelSoundPath} from './duel-sfx.js';
 
 import {VISUAL_EFFECTS,effectOn,effectChosen,applyEffectOptions,PERFORMANCE_OFF,setForcedEffectsOff} from './effect-options.js';
 import {uploadReplays,replayRows,saveRecording,captureBehaviour,uploadBehaviour,sendUnsentFlags,runReplayIndex,loadReplay} from './replays.js';
+import {SLOW_MS,promptKind,decisionCard,noteSlowDecision} from './cpu-slow-report.js';
 import {ReplayViewer} from './duel-replay-viewer.js';
 
-import {recordStat,recordRunResult,recordCpuResult,fetchCpuStats,startStats,fetchStats,observeTagStats,personalPlaySeconds,statsEnabled,setStatsEnabled,winLossText,winLossAttrs} from './global-stats.js';
+import {setUploadRules,recordStat,recordRunResult,recordCpuResult,fetchCpuStats,startStats,fetchStats,observeTagStats,personalPlaySeconds,statsEnabled,setStatsEnabled,winLossText,winLossAttrs} from './global-stats.js';
+// Modded play sends only the worldwide counters; results that name duelists need looks-only mods (user, 2026-12-08).
+setUploadRules({counts:()=>uploadAllowed('stats'),results:resultsAllowed});
 
 import {isShopUltra,announceShopUltra} from './shop-ultra.js';
 import {playRelicFusion} from './relic-fusion-fx.js';
@@ -210,6 +214,7 @@ import {shuffleCPUMainDecks} from './cpu-deck-model.js';
 
 import {relicImage,relicArtwork,activeTagCharacters} from './ui-art.js';
 import {relicCard,relicLedger,permanentCurseEntries,fusionHint,setFusionState} from './relic-inspect.js';
+import {usableRelicsCached} from './relic-usable.js';
 import {deckKindsMarkup,extraDeckMarkup,deckTraitsMarkup} from './deck-counts.js';
 import {markAllMarkup,handleMarkAllClick,closeMarkAllMenus} from './mark-all.js';
 import {levelText,levelBadge,relicFreeText} from './challenge-level.js';
@@ -363,8 +368,19 @@ function showToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;cons
 
 let lastPersistedData=null;
 
-// A refused write (device storage full, or the browser's storage quota) says so; showToast keeps it up 8 seconds.
-async function persist(cloudCheckpoint=false){const SAVE_FAILED='Could not save the game on this device, so your latest changes will be lost when you close it. Free up some storage space, then try again.';const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint&&uploadAllowed('backup'))deviceBackup.queue(data);return;}if(modSave.active()){await modSave.store(data)}else if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;noteLocalSave();if(cloudCheckpoint&&uploadAllowed('backup'))deviceBackup.queue(data)}
+// A refused write (device storage full, or the browser's storage quota) says so; showToast keeps it up 8 seconds. On the
+// web a kept replaced cloud save is dropped first to make room (device-backup.js storeWithRoom, 2026-12-08).
+// Every changed save also queues a cloud upload (Discord 2026-12-08, Stylish Alastor: only finished duels did, so the
+// cloud copy missed everything since the last duel). device-backup.js keeps the 30-second gap and the content check.
+const SAVE_FAILED='Could not save the game on this device, so your latest changes will be lost when you close it. Free up some storage space, then try again.';
+// A save that fails during a duel never stops the duel (Windows app, 2026-12-08: "Selection could not resolve: Local save
+// timed out", then a freeze: the response was applied but the CPU was never scheduled). The answer, the checkpoint on
+// pause and the duel's finish are already applied in Python; only the device copy is behind. It warns once per duel,
+// and the next save tries again (lastPersistedData only moves on a successful write). A rules error from Python is
+// thrown before persist and still reaches the caller.
+const DUEL_SAVE_ACTIONS=new Set(['response','duel-checkpoint','finish']);let duelSaveWarned=null;
+function duelSaveFailed(error){console.warn('Duel save failed:',error?.message||error);const key=state?.run?.duel?.id??engine??'duel';if(duelSaveWarned===key)return;duelSaveWarned=key;toast(SAVE_FAILED)}
+async function persist(cloudCheckpoint=false){const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint&&uploadAllowed('backup'))deviceBackup.queue(data);return;}if(modSave.active()){await modSave.store(data)}else if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{storeWithRoom(localStorage,'shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;noteLocalSave();if(uploadAllowed('backup'))deviceBackup.queue(data)}
 
 let commandQueue=Promise.resolve();
 
@@ -373,7 +389,11 @@ async function fetchRandomCards(){py.globals.set('request_json',JSON.stringify({
 
 function command(action,value){const payload=JSON.stringify({action,value});const job=commandQueue.then(()=>executeCommand(payload));commandQueue=job.catch(()=>{});return job}
 
-async function executeCommand(payload){const statsRequest=JSON.parse(payload),statsDuel=state?.run?.duel?.id,cpuDuel=!lesson&&state?.run?.duel,cpuCharacter=state?.run?.character;py.globals.set('request_json',payload);const result=JSON.parse(await py.runPythonAsync('mobile_backend.dispatch(request_json)'));if(['reward-progress','pack-inspect','card-sources','cpu-catalog','draft-duel-setup','draft-random-cards','sandbox-setup','sandbox-relics'].includes(statsRequest.action))return result.result;const sleevesBefore=state?.profile?new Set(state.profile.sleeves_earned||[]):null;state=applyCommandUpdate(state,result,statsRequest.action);if(await syncRandomCards(state?.randomCards,fetchRandomCards))drawInBackground(state?.run?.pool||[]);warmLocalizedCards(state?.run?.pool);announceSleeves(sleevesBefore,statsRequest.action);if(lesson){lesson.saved={...state,run:lesson.saved.run};state={...state,run:lesson.run}}if(sandbox){sandbox.saved={...state,run:sandbox.saved.run};state={...state,run:sandbox.run}}loadActiveFavourites();noteDeviceSyncChange(statsRequest.action);if(result.persist!==false&&statsRequest.action!=='device-sync-read')await persist(statsRequest.action==='finish');if(statsRequest.action==='finish')void deviceBackup.saveNow();if(['new','secret-champion','secret-relicless'].includes(statsRequest.action))recordStat('runs',result.run?.started_at||result.run?.history_id);if(statsRequest.action==='begin')recordStat('duels',result.run?.duel?.id);if(statsRequest.action==='finish')resetDraftFilters(false);if(statsRequest.action==='finish'&&statsDuel){recordStat('duels',statsDuel);recordStat(statsRequest.value.winner===0?'wins':'losses',statsDuel);recordCpuResult(cpuDuel,cpuCharacter,statsRequest.value.winner===0);recordRunResult(result.run);}return result.result}
+async function executeCommand(payload){const statsRequest=JSON.parse(payload),statsDuel=state?.run?.duel?.id,cpuDuel=!lesson&&state?.run?.duel,cpuCharacter=state?.run?.character;
+ // A finished duel hands the run's active playtime to the campaign (Discord 2026-12-08, thewildlink; run-playtime.js).
+ const playId=statsRequest.action==='finish'&&!lesson&&!sandbox&&statsRequest.value&&typeof statsRequest.value==='object'?runPlayId(state?.run):null,playSeconds=pendingRunSeconds(playId);
+ if(playSeconds>0){statsRequest.value.active_seconds=playSeconds;payload=JSON.stringify(statsRequest)}
+ py.globals.set('request_json',payload);const result=JSON.parse(await py.runPythonAsync('mobile_backend.dispatch(request_json)'));if(playSeconds>0)clearRunSeconds(playId,playSeconds);if(['reward-progress','pack-inspect','card-sources','cpu-catalog','draft-duel-setup','draft-random-cards','sandbox-setup','sandbox-relics'].includes(statsRequest.action))return result.result;const sleevesBefore=state?.profile?new Set(state.profile.sleeves_earned||[]):null;state=applyCommandUpdate(state,result,statsRequest.action);if(await syncRandomCards(state?.randomCards,fetchRandomCards))drawInBackground(state?.run?.pool||[]);warmLocalizedCards(state?.run?.pool);announceSleeves(sleevesBefore,statsRequest.action);if(lesson){lesson.saved={...state,run:lesson.saved.run};state={...state,run:lesson.run}}if(sandbox){sandbox.saved={...state,run:sandbox.saved.run};state={...state,run:sandbox.run}}loadActiveFavourites();noteDeviceSyncChange(statsRequest.action);if(result.persist!==false&&statsRequest.action!=='device-sync-read'){if(DUEL_SAVE_ACTIONS.has(statsRequest.action))await persist(statsRequest.action==='finish').catch(duelSaveFailed);else await persist(statsRequest.action==='finish')}if(statsRequest.action==='finish')void deviceBackup.saveNow();if(['new','secret-champion','secret-relicless'].includes(statsRequest.action))recordStat('runs',result.run?.started_at||result.run?.history_id);if(statsRequest.action==='begin')recordStat('duels',result.run?.duel?.id);if(statsRequest.action==='finish')resetDraftFilters(false);if(statsRequest.action==='finish'&&statsDuel){recordStat('duels',statsDuel);recordStat(statsRequest.value.winner===0?'wins':'losses',statsDuel);recordCpuResult(cpuDuel,cpuCharacter,statsRequest.value.winner===0);recordRunResult(result.run);}return result.result}
 
 // Mods (mod-loader.js): what failed to load is shown once the title screen is up, then code mods start with the
 // game's mod API (docs/modding/DESIGN.md).
@@ -844,7 +864,7 @@ function previewMarkup(){let c=card(preview);
  if(c&&snapshot&&screen==='duel'&&previewLocation){const [p,loc,seq]=previewLocation;const zone={[L.HAND]:'hand',[L.MZONE]:'monsters',[L.GRAVE]:'grave',[L.REMOVED]:'banished'}[loc]||'spells';const live=loc===L.EXTRA||loc===L.DECK?(()=>{const x=engine?.query?.(p,loc)||[];return x.find(e=>e?.sequence===seq)||x[seq]})():snapshot.players[p]?.[zone]?.[seq];if(live?.code===c.id&&(p===0||live.position&5)){c=liveCardFacts(c,live,content.cards);if(p===0&&[L.HAND,L.GRAVE,L.EXTRA,L.DECK].includes(loc))c.summoned=summonedStats(live,seq);
   // Your own Set monster: relic and Field Spell bonuses only reach it face-up, so show what it will have once flipped
   // (Discord, 2026-11-16: the bonus chips showed under printed stats).
-  if(p===0&&loc===L.MZONE&&!(live.position&5)){c.summoned=summonedStats(live,seq);if(c.summoned)c.summoned.faceUp=true}
+  if(p===0&&loc===L.MZONE&&!(live.position&5)){c.summoned=summonedStats(live,seq);if(c.summoned){c.summoned.faceUp=true;/* itch 2026-12-07 (Squirrel_cassadea): a Set monster shows the Attribute an Attribute relic gives it face-up, like its Face-up stats. */if(c.summoned.attribute)c={...c,attribute:c.summoned.attribute}}}
   c.activeEffects=activeEffects(live,p,loc)}}
 
 if(!c)return '<p>Tap a card to inspect it. Tap it again or choose an action to play.</p>';return `<img src="${image(c.id)}"><h3>${esc(c.name)}</h3><div class="badges">${cardBadges(c)}</div>${c.data.type&1?`<div class="stats"><img class="genre-icon" src="assets/icons/level-star.png" alt="Level"> ${c.level}<br>ATK ${c.atk<0?'?':statText(c.atk)} / DEF ${c.defense<0?'?':statText(c.defense)}${c.summoned&&(c.summoned.atk!==c.atk||c.summoned.defense!==c.defense)?`<br><span class="summoned-stats">${c.summoned.faceUp?`Face-up: ATK ${statText(c.summoned.atk)} / DEF ${statText(c.summoned.defense)}`:`On the field: ATK ${statText(c.summoned.atk)} / DEF ${statText(c.summoned.defense)}`}</span>`:''}${c.activeEffects||''}</div>`:''}${genreIcons(c)}<div class="card-text">${esc(displayCardText(c.desc))}</div>`}
@@ -867,7 +887,7 @@ function activeEffects(live,p,loc){
 }
 
 // Tag's stand-in engine gets the team's relic and curse numbers from TagDuel.statModifiers; PvP gets none, so no forecast.
-function summonedStats(live,seq){if((tagUI&&!engine?.aiModifiers)||typeof engine?.query!=='function')return null;try{const smart=smartContext(engine,0,L),c={...live,controller:0,location:L.HAND,sequence:seq};return {atk:smart.projectedAttack(c,{equips:false}),defense:smart.projectedDefense(c,{equips:false})}}catch{return null}}
+function summonedStats(live,seq){if((tagUI&&!engine?.aiModifiers)||typeof engine?.query!=='function')return null;try{const smart=smartContext(engine,0,L),c={...live,controller:0,location:L.HAND,sequence:seq};return {atk:smart.projectedAttack(c,{equips:false}),defense:smart.projectedDefense(c,{equips:false}),attribute:smart.projectedAttributes?.(c)?.join(' / ')}}catch{return null}}
 
 let titleMotion=null;
 
@@ -883,9 +903,23 @@ menuIndex=baseMenu.findIndex(item=>item[4]==='continue');
 
 // Close button (CITYDRIVER, user 2026-11-16): top right of the main menu beside the language flag, in every build. The
 // Windows app and Android close; a browser tab closes only if the browser allows it, otherwise the player is told how.
+let closingGame=false;
 function closeGame(){
  if(window.ShadowDesktop?.quit){window.ShadowDesktop.quit();return}
  if(typeof window.ShadowNative?.quit==='function'){window.ShadowNative.quit();return}
+ // Discord 2026-12-08 (Stylish Alastor, iOS Safari on itch.io): "Your progress is saved" was only true on the device, and
+ // iOS later deleted itch.io's local data, so his cloud save was 3 duels behind. With cloud save on, the save goes up first
+ // (device-backup.js uploadNow, which waits out the server's 20-second gap), and the message says if it did not.
+ if(deviceBackup.isEnabled()&&uploadAllowed('backup')){
+  if(closingGame)return;closingGame=true;toast('Saving your progress to the cloud…');
+  void persist().catch(()=>{}).then(()=>deviceBackup.uploadNow()).catch(error=>({enabled:true,ok:false,error:error?.message})).then(sent=>{
+   closingGame=false;
+   if(sent?.enabled&&!sent.ok){toast('Your progress is saved on this device, but cloud save could not upload it yet. Stay online and press ✕ again before you close this tab.',{replace:true});return}
+   try{window.close()}catch{}
+   setTimeout(()=>{if(!window.closed)toast('Your progress is saved. Close this tab or window to quit.',{replace:true})},300);
+  });
+  return;
+ }
  try{window.close()}catch{}
  setTimeout(()=>{if(!window.closed)toast('Your progress is saved. Close this tab or window to quit.')},300);
 }
@@ -1729,7 +1763,7 @@ async function openSandbox(){
 // (mod-test-duel.js): turn 3, the chosen hands, fields, relics and LP, Decks of random Level 4 Normal Monsters.
 async function startTestDuel(scenario){
  const {testDuelSetup}=await import('./mod-test-duel.js');
- const seed=(crypto.getRandomValues(new Uint32Array(1))[0]%2147483646)+1,s=testDuelSetup(scenario,content.cards,seed);
+ const seed=(crypto.getRandomValues(new Uint32Array(1))[0]%2147483646)+1,s=testDuelSetup(scenario,[...content.cards,...(content.tokenCards||[])],seed);
  const ids=(Array.isArray(scenario.characters)?scenario.characters:[]).map(Number),seat=(i,d)=>content.characters[ids[i]]?ids[i]:d;
  await startSandbox({characters:[seat(0,0),seat(1,1)],decks:[s.you.deck,s.opponent.deck],relics:[s.you.relics,s.opponent.relics],allowed:[...new Set([...s.you.relics,...s.opponent.relics])],first:0,lp:[s.you.lp,s.opponent.lp],draw:[0,0],extraPassives:s.lua,modTest:true});
 }
@@ -2344,9 +2378,12 @@ async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendarySh
   // Nothing competes with a toss: the prompt that called it, other prompts, banners and the
   // chain panel stay hidden until it lands (mobile.css: body.toss-animating).
   retireChainPanel();document.body.classList.add('toss-animating');
+  // flag Dec 8: Dice Jar-style effects roll one die per player as two tosses; they land together, each captioned with
+  // whose die it is, so a reroll relic is used knowing who rolled what.
+  const pair=tossPair(cue,next);if(pair)merged.add(pair);cue=diceOwners(cue,pair);
   // A relic's own toss (Jester's Coin) plays at once; only solo card tosses wait for your tap,
   // because in Tag a tap nobody knows they owe leaves one player's screen stuck.
-  try{if(cue.player===0&&!cue.relic&&!tagUI&&!await waitForTossStart(field,cue.wheel?'wheel':cue.kind,()=>screen==='duel'&&engine===owner))return false;const options={wait:duelDelay,active:()=>screen==='duel'&&engine===owner,sound:duelSound};await(cue.wheel?playWheelSpin(field,cue.results,options):play3DToss(field,cue.kind,cue.results,options))}
+  try{if((cue.player===0||pair?.player===0)&&!cue.relic&&!tagUI&&!await waitForTossStart(field,cue.wheel?'wheel':cue.kind,()=>screen==='duel'&&engine===owner))return false;const options={wait:duelDelay,active:()=>screen==='duel'&&engine===owner,sound:duelSound,owners:cue.owners};await(cue.wheel?playWheelSpin(field,cue.results,options):play3DToss(field,cue.kind,cue.results,options))}
   finally{document.body.classList.remove('toss-animating')}
   return true;
  }
@@ -2648,7 +2685,8 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
 
  const confirmation=[M.SELECT_YESNO,M.SELECT_EFFECTYN].includes(m.type);
  // Time Wizard's call shows the wheel's tower (heads) and skull (tails) on its two buttons.
- const wizardCall=m.type===M.SELECT_OPTION&&engine.name(engine.effect?.code)==='Time Wizard'&&isCoinCall(m.options.map(v=>engine.description(v)));
+ // Any Heads/Tails call is marked coin-call, so the controller lands on it (padControl snap).
+ const coinCall=m.type===M.SELECT_OPTION&&isCoinCall(m.options.map(v=>engine.description(v))),wizardCall=coinCall&&engine.name(engine.effect?.code)==='Time Wizard';
 
  let body='',controls='';
 
@@ -2661,7 +2699,7 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
  else if([M.ANNOUNCE_RACE,M.ANNOUNCE_ATTRIB,M.SELECT_COUNTER].includes(m.type)){body=`<p>${m.type===M.SELECT_COUNTER?'Select a legal response.':`Choose ${m.count} ${m.type===M.ANNOUNCE_RACE?'Type':'Attribute'}${m.count>1?'s':''}.`}</p>${advancedMarkup(m)}`;controls=m.type===M.SELECT_COUNTER?duelConfirm('Confirm counters','counters'):duelConfirm('Confirm announcement','announce');}
 
  // Summoning procedures name their source and conditions (procedureOptions, 2026-11-29).
- else{const procs=procedureOptions(m);body=`${m.type===M.ANNOUNCE_CARD?'<input id="announce-search" placeholder="Search card name">':''}<div class="choices${wizardCall?' tw-calls':''}${procs?' effect-chooser procedure-choices':''}">${engine.choices(m).map((a,i)=>confirmation&&typeof a.response.yes==='boolean'?duelDecision(a.label,'response',`data-response="${i}"`,!a.response.yes):btn(wizardCall?coinCallLabel(engine.description(m.options[i])):(a.code&&!confirmation?`<img class="choice-art" src="${image(a.code)}" alt="" loading="lazy" decoding="async">`:'')+(procs?.[i]?procedureLabel(procs[i]):esc(a.label)),'response',`data-response="${i}" aria-pressed="${!!(stagedChoice&&a.response.index===stagedChoice.response.index)}"`,(stagedChoice&&a.response.index===stagedChoice.response.index?'selected':'')+(procs?' effect-choice':''))).join('')}</div>`}
+ else{const procs=procedureOptions(m);body=`${m.type===M.ANNOUNCE_CARD?'<input id="announce-search" placeholder="Search card name">':''}<div class="choices${coinCall?' coin-call':''}${wizardCall?' tw-calls':''}${procs?' effect-chooser procedure-choices':''}">${engine.choices(m).map((a,i)=>confirmation&&typeof a.response.yes==='boolean'?duelDecision(a.label,'response',`data-response="${i}"`,!a.response.yes):btn(wizardCall?coinCallLabel(engine.description(m.options[i])):(a.code&&!confirmation?`<img class="choice-art" src="${image(a.code)}" alt="" loading="lazy" decoding="async">`:'')+(procs?.[i]?procedureLabel(procs[i]):esc(a.label)),'response',`data-response="${i}" aria-pressed="${!!(stagedChoice&&a.response.index===stagedChoice.response.index)}"`,(stagedChoice&&a.response.index===stagedChoice.response.index?'selected':'')+(procs?' effect-choice':''))).join('')}</div>`}
 
  if([M.SELECT_CARD,M.SELECT_TRIBUTE,M.SELECT_SUM,M.SELECT_UNSELECT_CARD].includes(m.type))controls=selectionControls(m);
 
@@ -2787,7 +2825,7 @@ function releaseHeldAlwaysChain(e){
  if(screen==='duel'&&!busy&&!heldChainPrompt){renderDuel();scheduleAI();}
 }
 
-function scheduleAI(){clearTimeout(aiTimer);if(duelEnding)return;if(lesson)return scheduleLesson();if(inspectionPaused())return;const pending=engine?.pending;const manualWindow=pending?.type===M.SELECT_CHAIN&&pending.player===0&&engine.player!==0&&!pending.forced&&relicTriggerIndex(pending)<0&&!offerChain(pending)&&pending.selects?.some(c=>(c.controller??c.player)===0&&[L.HAND,L.MZONE,L.SZONE,L.GRAVE,L.REMOVED].includes(c.location));if(manualWindow){if(manualChainPrompt!==pending){clearTimeout(manualChainTimer);manualChainPrompt=pending;manualChainTimer=setTimeout(()=>{if(engine?.pending===pending&&!heldChainPrompt){manualChainPrompt=null;manualChainTimer=0;respond({type:R.SELECT_CHAIN,index:null})}},Math.max(0,Math.min(2000,Number(state?.settings?.manualResponseWindow??200)||0)))}return;}clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;const automatic=automaticChainResponse(engine?.pending,!offerChain(engine?.pending),M,R);if(screen==='duel'&&automatic&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel'){const current=automaticChainResponse(pending,!offerChain(pending),M,R);if(current)respond(current)}},50);return;}const placed=screen==='duel'&&(handDrag.placeFor(engine?.pending)||autoPlacement(engine?.pending)||autoSingle(engine?.pending));if(placed&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel')respond(placed)},50);return;}if(tagUI){if(screen==='duel'&&engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending)&&tagUI.session.duelReady)aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(screen!=='duel'||!engine?.pending)return;if(engine.pending.player===0&&engine.pending.type===M.SELECT_CHAIN&&!offerChain(engine.pending)){aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(engine.pending.player===1){const pending=engine.pending;markCpuDue(pending);aiTimer=setTimeout(()=>{try{const response=engine.auto();const pass=pending.type===M.SELECT_CHAIN&&response.index==null;if(pass)respond(response);else aiTimer=setTimeout(()=>{if(engine.pending===pending&&screen==='duel')respond(response)},(engine.inDamageStep?50:120)+cpuDelay())}catch(e){toast('Opponent paused: '+e.message)}},0)}}
+function scheduleAI(){clearTimeout(aiTimer);if(duelEnding)return;if(lesson)return scheduleLesson();if(inspectionPaused())return;const pending=engine?.pending;const manualWindow=pending?.type===M.SELECT_CHAIN&&pending.player===0&&engine.player!==0&&!pending.forced&&relicTriggerIndex(pending)<0&&!offerChain(pending)&&pending.selects?.some(c=>(c.controller??c.player)===0&&[L.HAND,L.MZONE,L.SZONE,L.GRAVE,L.REMOVED].includes(c.location));if(manualWindow){if(manualChainPrompt!==pending){clearTimeout(manualChainTimer);manualChainPrompt=pending;manualChainTimer=setTimeout(()=>{if(engine?.pending===pending&&!heldChainPrompt){manualChainPrompt=null;manualChainTimer=0;respond({type:R.SELECT_CHAIN,index:null})}},Math.max(0,Math.min(2000,Number(state?.settings?.manualResponseWindow??200)||0)))}return;}clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;const automatic=automaticChainResponse(engine?.pending,!offerChain(engine?.pending),M,R);if(screen==='duel'&&automatic&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel'){const current=automaticChainResponse(pending,!offerChain(pending),M,R);if(current)respond(current)}},50);return;}const placed=screen==='duel'&&(handDrag.placeFor(engine?.pending)||autoPlacement(engine?.pending)||autoSingle(engine?.pending));if(placed&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel')respond(placed)},50);return;}if(tagUI){if(screen==='duel'&&engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending)&&tagUI.session.duelReady)aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(screen!=='duel'||!engine?.pending)return;if(engine.pending.player===0&&engine.pending.type===M.SELECT_CHAIN&&!offerChain(engine.pending)){aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(engine.pending.player===1){const pending=engine.pending;markCpuDue(pending);aiTimer=setTimeout(()=>{try{const started=performance.now(),response=engine.auto(),took=performance.now()-started;if(took>SLOW_MS)cpuDecisionSlow(pending,response,took);const pass=pending.type===M.SELECT_CHAIN&&response.index==null;if(pass)respond(response);else aiTimer=setTimeout(()=>{if(engine.pending===pending&&screen==='duel')respond(response)},(engine.inDamageStep?50:120)+cpuDelay())}catch(e){toast('Opponent paused: '+e.message)}},0)}}
 
 // Stall watch (2026-11-03): in a solo duel, once the CPU has been handed a prompt (scheduleAI), it answers within a
 // fraction of a second. If it still hasn't after 10 seconds of unpaused play, offer a behaviour flag with the replay,
@@ -2807,6 +2845,15 @@ setInterval(()=>{
  dialog('The duel seems stuck',`<p>The CPU hasn't moved for 10 seconds. You can flag it with the replay attached, so it can be fixed, or keep waiting.</p>${btn('Flag behaviour','stall-flag','','primary')}${btn('Keep waiting','close')}`);
 },1000);
 let stallNote='';
+// Slow CPU decision report (2026-12-08, cpu-slow-report.js): scheduleAI times engine.auto() and calls this only for a
+// decision over 500 ms. It only notes it on the duel's replay (record.cpuSlow), which rides along with the replays and
+// behaviour flags the player sends. Nothing is uploaded on its own (user, 2026-12-08: "No flag, replay only").
+function cpuDecisionSlow(pending,response,ms){
+ try{
+  const record=engine?.replayRecord;if(!record)return;const code=decisionCard(pending,response,{M,I,B});
+  noteSlowDecision(record,ms,{kind:promptKind(M,pending?.type),card:code?(engine.name?.(code)||card(code)?.name||'Card '+code):null,step:record.responses?.length??null,turn:snapshot?.turn??engine?.turn??null});
+ }catch(e){console.warn('Slow CPU report:',e.message)}
+}
 // Hidden chain window watch (flag bcdb8b38, 2026-11-29: "freezing" in the opponent's Draw Phase with the player's own Set
 // Jar of Greed window pending; the engine and the CPU were fine). A window the Chain setting does not show is answered by
 // scheduleAI, at once or after the Response Window. If one is still pending 3 seconds later with nothing on screen, it is
@@ -3815,7 +3862,11 @@ const onceRelic=id=>/\bonce per duel\b/i.test(content.artifacts?.[id]?.[2]||'');
 function relicUsedSet(){const key=engine?`${engine.presentationDuel}`:null;if(usedRelics.duel!==key||usedRelics.engine!==engine){usedRelics.duel=key;usedRelics.engine=engine;usedRelics.keys=new Set()}return usedRelics.keys}
 const relicUsed=id=>screen==='duel'&&relicUsedSet().has(id);
 function markRelicUsed(id){relicUsedSet().add(id);for(const el of document.querySelectorAll(`.active-relic-strip [data-relic="${CSS.escape(id)}"]`)){el.classList.add('used');el.setAttribute('aria-label',`${content.artifacts[id]?.[0]||id}: Used this duel. ${content.artifacts[id]?.[2]||''}`)}}
-function relicIndicatorMarkup(){return `<div class="active-relic-strip" aria-label="Run relics">${ownedRelics().map(id=>`<button data-do="relic-detail" data-relic="${id}" class="${relicNegated(id)?'negated':''}${relicUsed(id)?' used':''}" aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated(id)?'Negated this duel. ':''}${relicUsed(id)?'Used this duel. ':''}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}</button>`).join('')}</div>`}
+// A relic the player can activate right now glows pastel blue with a small badge and says so (user, 2026-12-08, after a
+// Portuguese player on Discord). relic-usable.js reads the core's pending prompt; the glow changes only when it does.
+const NO_RELICS=new Set();
+function relicsUsableNow(){if(screen!=='duel'||!engine||cpuViewer||lesson||tagUI?.spectating)return NO_RELICS;return usableRelicsCached(engine.pending,{owned:ownedRelics(),mirrorCopy:state.run?.mirror_copy||null,card,M,L})}
+function relicIndicatorMarkup(){const usable=relicsUsableNow();return `<div class="active-relic-strip" aria-label="Run relics">${ownedRelics().map(id=>{const live=usable.has(id)&&!relicNegated(id)&&!relicUsed(id);return `<button data-do="relic-detail" data-relic="${id}" class="${relicNegated(id)?'negated':''}${relicUsed(id)?' used':''}${live?' usable':''}"${live?' title="Can be activated now"':''} aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated(id)?'Negated this duel. ':''}${relicUsed(id)?'Used this duel. ':''}${live?`${esc(tr('Can be activated now'))}. `:''}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}${live?'<span class="relic-usable-badge" aria-hidden="true"></span>':''}</button>`}).join('')}</div>`}
 
 function clockStatus(){const turns=state.run?.clock_turns||0,amount=600-100*Math.floor(turns/10);return `<p class="muted">Now: ${amount>0?`${amount} damage`:amount<0?`heals ${-amount} LP`:'no effect'} · changes in ${10-turns%10} turns</p>`}
 // A fused relic's pieces, shown only once the player has fused it (user, 2026-11-05); until then "???".
@@ -3933,6 +3984,8 @@ document.addEventListener('shop-ultra',()=>{if(state?.settings.sound){packSound(
 
 
 startStats(()=>!cpuViewer&&!duelBets&&!lesson&&!sandbox&&!['loading','title','settings','cosmetics','collection','achievements','tutorial','gallery'].includes(screen));
+// Run card "Run time" counts active playtime (Discord 2026-12-08, thewildlink; run-playtime.js): the solo run being played.
+startRunPlaytime(()=>!cpuViewer&&!duelBets&&!lesson&&!sandbox&&!tagUI&&state?.run&&!['complete','gameover'].includes(state.run.stage)&&!['loading','title','settings','cosmetics','collection','achievements','tutorial','gallery','characters','ending','stats','tag'].includes(screen)?runPlayId(state.run):null);
 
 const statsSince=date=>date?`<p>Since ${esc(new Date(date).toLocaleDateString())}</p>`:'';
 
@@ -3984,7 +4037,7 @@ function renderCharacterDetail(id){
 async function renderCharacterTough(id){
  const target=document.querySelector('#character-tough');if(!target)return;
  try{const s=await cachedCpuStats(null,id);if(!target.isConnected||document.querySelector('#character-detail')?.dataset.duelist!==String(id))return;
-  const tally=new Map();for(const group of Object.values(s.tiers||{}))for(const r of cpuRows(group)){const t=tally.get(r.id)||{...r,w:0,l:0};t.w+=r.w;t.l+=r.l;tally.set(r.id,t)}
+  const tally=new Map();for(const [tier,group] of Object.entries(s.tiers||{}))for(const r of cpuRows(group,tier)){const t=tally.get(r.id)||{...r,w:0,l:0};t.w+=r.w;t.l+=r.l;tally.set(r.id,t)}
   const all=[...tally.values()].map(t=>({...t,n:t.w+t.l,rate:t.l/(t.w+t.l)})),enough=all.filter(t=>t.n>=15),list=(enough.length?enough:all.filter(t=>t.n>=5)).sort((a,b)=>b.rate-a.rate||b.n-a.n).slice(0,5);
   if(!list.length){target.innerHTML='<p>No CPU duels for this duelist yet.</p>';return}const most=Math.max(.01,list[0].rate);
   target.innerHTML=list.map(t=>`<div class="cpu-vs-row" ${winLossAttrs(t.l,t.w,true)}><span class="cpu-vs-who"><img loading="lazy" decoding="async" src="assets/${esc(t.sprite)}" alt=""><span>${esc(t.name)}</span></span><span class="cpu-vs-track"><i style="width:${Math.max(2,100*t.rate/most).toFixed(1)}%;background:${cpuRateColor(t.rate)}"></i></span><b>${Math.round(100*t.rate)}%</b><small>${`{0} duels`.replace('{0}',t.n.toLocaleString())}</small></div>`).join('');
@@ -4009,7 +4062,7 @@ function cpuStatsTable(first,list,player=false){
   return `<tr data-name="${name}"><th scope="row">${t.open?`<button type="button" class="relic-stats-name" data-do="cpu-stats-opponent" data-opponent="${t.id}">${portrait}${name}</button>`:`<span class="cpu-stats-name">${portrait}${name}</span>`}</th><td data-v="${n}" data-n="${n}">${n}</td><td class="cs-w" data-v="${cw}" data-n="${n}">${cw}</td><td class="cs-l" data-v="${n-cw}" data-n="${n}">${n-cw}</td><td class="cs-rate" data-v="${rate}" data-n="${n}" style="${shade(cw,n)}">${Math.round(100*rate)}%</td></tr>`}).join('')}</tbody></table></div>`;
 }
 // Tier groups for tabs: Opening duel, Tier 1-4, and Tier 4's Ultimate Collector decks apart.
-function cpuGroups(tiers,open){const groups=[];for(const t of ['0','1','2','3','4']){const rows=cpuRows(tiers[t]).map(r=>({...r,open}));if(t==='4'){const uc=rows.filter(r=>content.characters[r.id].ultimate_collector);groups.push(['4','Tier 4',rows.filter(r=>!uc.includes(r))],['uc','Ultimate Collectors',uc])}else groups.push([t,cpuTierLabel(t),rows])}return groups.filter(([,,rows])=>rows.length)}
+function cpuGroups(tiers,open){const groups=[];for(const t of ['0','1','2','3','4']){const rows=cpuRows(tiers[t],t).map(r=>({...r,open}));if(t==='4'){const uc=rows.filter(r=>content.characters[r.id].ultimate_collector);groups.push(['4','Tier 4',rows.filter(r=>!uc.includes(r))],['uc','Ultimate Collectors',uc])}else groups.push([t,cpuTierLabel(t),rows])}return groups.filter(([,,rows])=>rows.length)}
 async function renderCharacterCpu(character){
  const c=content.characters[character];
  shell('Stats',`${statsNavigation('characters')}<div class="scroll character-stats cpu-stats" id="character-cpu-panel"><p>Loading CPU results…</p></div>`);
@@ -4020,7 +4073,10 @@ async function renderCharacterCpu(character){
   if(pick)sortableStats(panel,'character-cpu');
  }catch(error){const reason=await explainOnlineError(error);if(panel.isConnected)panel.innerHTML=`${head}<p>${esc(reason)}</p>${btn('Retry','cpu-stats-retry')}`}
 }
-const cpuRows=group=>Object.entries(group||{}).map(([id,[w,l]])=>({id:Number(id),w:Number(w)||0,l:Number(l)||0})).filter(t=>t.w+t.l>0&&content.characters[t.id]).map(t=>({...t,name:content.characters[t.id].name,sprite:content.characters[t.id].sprite})).sort((a,b)=>b.w+b.l-(a.w+a.l)||b.l-a.l);
+// Each opponent only in the tiers this game can field it (content.json cpuTiers, user 2026-12-08): rows a client with
+// another roster sent under the same numbers stay hidden. tier=null for rows of player characters.
+const cpuTierSets=new Map(),cpuTierHas=(tier,id)=>{const list=content.cpuTiers?.[tier];if(!list)return true;if(!cpuTierSets.has(tier))cpuTierSets.set(tier,new Set(list));return cpuTierSets.get(tier).has(Number(id))};
+const cpuRows=(group,tier=null)=>Object.entries(group||{}).map(([id,[w,l]])=>({id:Number(id),w:Number(w)||0,l:Number(l)||0})).filter(t=>t.w+t.l>0&&content.characters[t.id]&&(tier===null||cpuTierHas(tier,t.id))).map(t=>({...t,name:content.characters[t.id].name,sprite:content.characters[t.id].sprite})).sort((a,b)=>b.w+b.l-(a.w+a.l)||b.l-a.l);
 // Layout C (user, 2026-11-25): the tier's opponents in a sortable, searchable list beside the picked one's record
 // against each duelist. Narrow screens show one at a time (Back returns to the list). Picking an opponent updates the
 // detail in place, so the list keeps its scroll; each opponent's record is one cached request.
@@ -4062,7 +4118,7 @@ async function renderCpuDetail(id){
  const tier=cpuStatsTier==='uc'?'4':cpuStatsTier,label=cpuStatsTier==='uc'?'Ultimate Collectors':cpuTierLabel(tier),back=btn('Back','cpu-stats-back','','cpu-back');
  target.innerHTML=`${back}<p>Loading CPU results…</p>`;
  try{const s=await cachedCpuStats(id);if(!target.isConnected||target.dataset.opponent!==String(id))return;
-  const vs=cpuRows((s.tiers||{})[tier]),w=vs.reduce((n,r)=>n+r.w,0),l=vs.reduce((n,r)=>n+r.l,0),n=w+l,top=Math.max(.01,...vs.map(r=>r.l/(r.w+r.l)));
+  const vs=cpuTierHas(tier,id)?cpuRows((s.tiers||{})[tier]):[],w=vs.reduce((n,r)=>n+r.w,0),l=vs.reduce((n,r)=>n+r.l,0),n=w+l,top=Math.max(.01,...vs.map(r=>r.l/(r.w+r.l)));
   if(!n){target.innerHTML=`${back}<p>No duels against this CPU yet.</p>`;return}
   const row=r=>{const rate=r.l/(r.w+r.l);return `<div class="cpu-vs-row" data-name="${esc(r.name)}" ${winLossAttrs(r.l,r.w,true)}><span class="cpu-vs-who"><img loading="lazy" decoding="async" src="assets/${esc(r.sprite)}" alt=""><span>${esc(r.name)}</span></span><span class="cpu-vs-track"><i style="width:${Math.max(2,100*rate/top).toFixed(1)}%;background:${cpuRateColor(rate)}"></i></span><b>${Math.round(100*rate)}%</b><small>${`{0} duels`.replace('{0}',(r.w+r.l).toLocaleString())}</small></div>`};
   target.innerHTML=`${back}<div class="cpu-detail-body"><div class="cpu-hero"><div class="cpu-hero-pic"><img src="assets/${esc(c.sprite)}" alt=""></div><h2>${esc(c.name)}</h2><strong style="color:${cpuRateColor(l/n)}" title="${esc(winLossText(l,w,true))}">${Math.round(100*l/n)}%</strong><small><span>CPU win rate</span> · <span>${label}</span></small><div class="cpu-facts"><div><b>${n.toLocaleString()}</b><span>Duels</span></div><div><b>${l.toLocaleString()}</b><span>CPU wins</span></div><div><b>${w.toLocaleString()}</b><span>CPU losses</span></div></div></div><div class="cpu-vs"><h3>Against each duelist</h3>${vs.map(row).join('')}</div></div>`;
@@ -4379,6 +4435,7 @@ installHandHover(app);
 function inspectElement(el){const id=Number(el.dataset.inspect||el.dataset.preview||el.dataset.code||el.dataset.id);if(!id||!card(id))return false;if(screen==='duel')setPreview(id,el);noteCardNavSource(el);inspect(id);return true}
 // Controller buttons replay existing inputs; these hooks cover what has no pointer equivalent.
 const padUsable=el=>!!el&&!el.disabled&&el.checkVisibility();
+const padTossStart=()=>screen==='duel'?document.querySelector('.toss-start'):null;
 // Y in the deck editor hides or shows the controller's hover details (this session only).
 let padDetailsHidden=false;
 // Stable ids for engine prompt objects, so the controller snap can tell prompts apart.
@@ -4404,6 +4461,8 @@ const padControl=installGamepad({
   const inWindow=modal.open,area=inWindow?modal:app;
   let list=[...area.querySelectorAll(inWindow?'[data-target]':'.reaction-available:not(.reaction-orb),.zone.selectable,.hand [data-field-target]')].filter(padUsable);
   if(!list.length&&inWindow)list=[...modal.querySelectorAll('[data-response]')].filter(padUsable).slice(0,1);
+  // A Heads/Tails call (Time Wizard and other coin calls) sits in the prompt over the board: start on its first choice.
+  if(!list.length&&!inWindow)list=[...app.querySelectorAll('.duel .prompt .coin-call [data-response]')].filter(padUsable).slice(0,1);
   if(!list.length)return null;
   const forced=list.find(el=>el.dataset.reactionForced!==undefined),box=(inWindow?modal:app.querySelector('.mat'))?.getBoundingClientRect(),cx=box?box.left+box.width/2:innerWidth/2,cy=box?box.top+box.height/2:innerHeight/2,d=el=>{const r=el.getBoundingClientRect();return Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy)};
   // One engine prompt can hold several picks (Change of Heart: its zone, then its target), so the choices are part of the key.
@@ -4413,7 +4472,10 @@ const padControl=installGamepad({
  // A duel prompt covers the board under it (the opponent's Deck sat under the Attribute choices).
  covers:()=>screen==='duel'?[...app.querySelectorAll('.duel .prompt')].filter(padUsable):[],
  settingsButton:()=>[...(modal.open?modal:app).querySelectorAll('[data-do="settings"]')].find(padUsable)||null,
- confirm:()=>[...(modal.open?modal:app).querySelectorAll('button.duel-confirm,button.reaction-confirm')].find(padUsable)||null,
+ // Start also starts a coin toss or dice roll that waits for its tap.
+ confirm:()=>(!modal.open&&padTossStart())||[...(modal.open?modal:app).querySelectorAll('button.duel-confirm,button.reaction-confirm')].find(padUsable)||null,
+ // The "Press to start" toss overlay covers the board; the controller stays on it until it is pressed (duel-presentation.js waitForTossStart).
+ hold:()=>padTossStart(),
  // What each button does on this screen, for the controller legend; null hides it.
  legend:top=>{
   if(!padLegendOn())return null;

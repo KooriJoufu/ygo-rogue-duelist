@@ -32,7 +32,7 @@ ROOT = Path(__file__).parent
 TUNING = {
     'relic_affinity': ('BROAD', 'COMMON', 'NARROW', 'CEILING_MIN', 'CEILING_MAX', 'ARCHETYPE_CEILING', 'NARROW_HALF',
                        'NARROW_FULL', 'MARK_YES_COPIES', 'NEUTRAL_CARD_CAP', 'DEAD_CARD', 'CARD_BOOST_CAP', 'RELATED_BOOST',
-                       'THEME_START', 'THEME_TOP', 'THEME_CATEGORY'),
+                       'THEME_START', 'THEME_TOP', 'THEME_CATEGORY', 'THEME_CATEGORY_MEDIUM'),
     'archetype_relics': ('BOOST_CAP', 'NOT_OWNED', 'DEAD_RELIC', 'LOW_LP_SLOPE', 'SKIPPED', 'SKIP_VISITS', 'PRICEY',
                          'EARLY_SHOPS', 'EARLY_SLACK', 'LOADOUT_MIN', 'SHOP_RELIC_WEIGHT', 'FAMILY_BASE',
                          'FAMILY_PER_CARD', 'FAMILY_CAP', 'FUSED_STOCK_BOOST', 'FUSED_STOCK_CAP',

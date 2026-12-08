@@ -41,7 +41,8 @@ def build(root,out,templates,bundle_artwork=False):
  # Every save and load must go through webStorage (IndexedDB). v0.2.44 shipped a persist() reworded to
  # "else try{localStorage.setItem(...)}catch{...}", which the old single pattern missed, so web saves went to
  # localStorage while loads read IndexedDB (progress lost on reload, Discord 2026-11-25). Fail the build instead.
- old="else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}";assert text.count(old)==1;text=text.replace(old,'else await webStorage.saveGame(data);')
+ # Dec 8: persist() frees room in localStorage before a big save (storeWithRoom); the web build still saves to IndexedDB.
+ old=next((o for o in ("else try{storeWithRoom(localStorage,'shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}","else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}") if text.count(o)==1),None);assert old,'persist() web save not found';text=text.replace(old,'else await webStorage.saveGame(data);')
  old="else localStorage.setItem('shadow-run-mobile',data)";assert old in text;text=text.replace(old,'else await webStorage.saveGame(data)')
  old="localStorage.getItem('shadow-run-mobile')||'{}'";assert old in text;text=text.replace(old,'await webStorage.load()')
  assert "'shadow-run-mobile'" not in text,'mobile.js still reads or writes the web save outside webStorage'

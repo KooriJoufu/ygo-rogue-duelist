@@ -38,7 +38,9 @@ export function storeReplay(record){if(!globalThis.indexedDB)return Promise.reso
 // The kept duels (newest 100) that belong to a run, for Run History.
 export async function runReplayIndex(){if(!globalThis.indexedDB)return [];await saveQueue;return (await replayRows()).filter(r=>r.meta).map(r=>({id:r.id,meta:r.meta,ended:r.ended}))}
 export async function loadReplay(id){const d=await db(),row=await new Promise((resolve,reject)=>{const q=d.transaction('duels').objectStore('duels').get(id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});return row?unpackReplay(row.bytes):null}
-export function startRecording(engine,args){engine.replayRecord={format:'ygo-replay',version:1,core:'ocgcore-wasm-0.1.2',build:replayVersion,at:Date.now(),start:clone(args),responses:[],ended:false};}
+// players (user, 2026-12-08, new replays only): 'pvp' when humans sit on both sides (PvP, 2v2 Draft; TagDuel sets
+// humanSeats before start), else 'pve'. The replay downloader marks PvP files with it.
+export function startRecording(engine,args){engine.replayRecord={format:'ygo-replay',version:1,core:'ocgcore-wasm-0.1.2',build:replayVersion,at:Date.now(),players:engine.humanSeats?.includes(1)?'pvp':'pve',start:clone(args),responses:[],ended:false};}
 export function recordResponse(engine,response){if(!engine.replayRecord)return;engine.replayRecord.responses.push(clone(response));if(engine.finished)engine.replayRecord.ended=true;clearTimeout(engine.replaySaveTimer);engine.replaySaveTimer=setTimeout(()=>{void saveRecording(engine)},500)}
 export function saveRecording(engine){clearTimeout(engine.replaySaveTimer);if(!engine.replayRecord||engine.replayRecord.noStore)return Promise.resolve();return storeReplay(engine.replayRecord).catch(e=>console.warn('Replay storage:',e.message))}
 // Bounded bundles reduce network round trips; each replay receives its own acknowledgement.

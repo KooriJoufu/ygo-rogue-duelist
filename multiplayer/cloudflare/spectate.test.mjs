@@ -41,7 +41,7 @@ test('Tag hub: spectators hear only the host\'s spectator frames, never act, and
  const ctx=new FakeContext(),hub=new TagHub(ctx,{});
  const host=await socketOf(hub,{'X-Seat':'0'}),guest=await socketOf(hub,{'X-Seat':'1'});host.inbox.length=0;guest.inbox.length=0;
  const watcher=await socketOf(hub,{'X-Watch':'1'});
- assert.deepEqual(watcher.json()[0],{hub:'welcome',watch:true,host:true});
+ assert.deepEqual(watcher.json()[0],{hub:'welcome',watch:true,host:true,chat:1,me:1,chatLog:[]},'spectator chat (2026-12-08): the hub numbers each spectator');
  assert.deepEqual(host.json().at(-1),{hub:'watchers',count:1,need:true},'the host is asked for everything');
  assert.equal(guest.inbox.length,0,'the guest hears nothing about spectators');
  hub.webSocketMessage(host.server,'{"watch":{"kind":"step","i":0}}');
@@ -62,19 +62,20 @@ test('Tag hub: spectators hear only the host\'s spectator frames, never act, and
  assert.equal(hub.online(0)||hub.online(1),false,'a spectator never holds a seat');
 });
 
-test('Match hub: spectators replay the log and hear events, never chat, and cannot answer or drop a seat',async()=>{
+test('Match hub: spectators replay the log, hear events and chat (user, 2026-12-08), and cannot answer, emote or drop a seat',async()=>{
  const ctx=new FakeContext(),hub=new MatchHub(ctx,{DRAFT:{idFromName:n=>n,get:()=>({fetch:async()=>({ok:true})})}});
  const summary=JSON.stringify({kind:'draft',code:'ROOM1',phase:'duel',game:1,players:2,actor:0});
  const a=await socketOf(hub,{'X-Seat':'0','X-Hub-Summary':summary}),b=await socketOf(hub,{'X-Seat':'1','X-Hub-Summary':summary});
  await hub.webSocketMessage(a.server,JSON.stringify({t:'r',game:1,n:0,response:{type:1},nextActor:1,turn:1}));
  const w=await socketOf(hub,{'X-Watch':'1','X-Hub-Summary':summary});
  await hub.webSocketMessage(w.server,JSON.stringify({t:'hello',game:1,after:0}));
- const sync=w.json().find(m=>m.t==='sync');assert.equal(sync.count,1);assert.deepEqual(sync.events.map(e=>e.seat),[0]);assert.equal(sync.watch,true);assert.equal(sync.chat,undefined);assert.equal(sync.chatLog,undefined);
+ const sync=w.json().find(m=>m.t==='sync');assert.equal(sync.count,1);assert.deepEqual(sync.events.map(e=>e.seat),[0]);assert.equal(sync.watch,true);assert.equal(sync.chat,1);assert.equal(sync.me,1);assert.deepEqual(sync.chatLog,[]);
  await hub.webSocketMessage(w.server,JSON.stringify({t:'r',game:1,n:1,response:{type:1},nextActor:0,turn:1}));assert.equal(hub.meta.count,1,'a spectator cannot answer');
  await hub.webSocketMessage(w.server,JSON.stringify({t:'chat',id:'x',seq:0,text:'hi'}));await hub.webSocketMessage(w.server,JSON.stringify({t:'emote',game:1,emoji:'❤️'}));
- assert.equal(a.json().filter(m=>m.t==='chat'||m.t==='emote').length,0,'nor chat or emote');
+ assert.equal(a.json().filter(m=>m.t==='emote').length,0,'nor emote');
+ assert.deepEqual(a.json().filter(m=>m.t==='chat').map(m=>[m.seat,m.watch,m.text]),[[undefined,1,'hi']],'a spectator line reaches the players, marked with its spectator number');
  await hub.webSocketMessage(b.server,JSON.stringify({t:'r',game:1,n:1,response:{type:2},nextActor:0,turn:1}));assert.equal(w.json().findLast(m=>m.t==='ev').n,1,'events reach spectators');
- await hub.webSocketMessage(a.server,JSON.stringify({t:'chat',id:'abc',seq:1,text:'gg'}));assert.equal(b.json().findLast(m=>m.t==='chat').text,'gg');assert.equal(w.json().some(m=>m.t==='chat'),false,'chat stays between the players');
+ await hub.webSocketMessage(a.server,JSON.stringify({t:'chat',id:'abc',seq:1,text:'gg'}));assert.equal(b.json().findLast(m=>m.t==='chat').text,'gg');assert.equal(w.json().findLast(m=>m.t==='chat').text,'gg','spectators read the players');
  await hub.webSocketMessage(a.server,JSON.stringify({t:'emote',game:1,emoji:'❤️'}));assert.equal(w.json().findLast(m=>m.t==='emote').emoji,'❤️','emotes are part of the show');
  await hub.webSocketClose(w.server,1000,'');w.server.readyState=3;assert.deepEqual(hub.meta.offlineAt,[null,null],'a spectator leaving drops no seat');
 });

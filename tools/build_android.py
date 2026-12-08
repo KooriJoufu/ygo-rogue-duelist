@@ -71,6 +71,9 @@ def sync():
  meta['cardSleeves']=[{k:s[k] for k in ('id','art','text','tier') if k in s} for s in json.loads((ROOT/'data/card-sleeves.json').read_text(encoding='utf8'))['sleeves']]
  voices=ROOT/'assets/sfx/boss'
  meta['ultimateCollectors']=sorted(content.UC_OPPONENTS)
+ # CPU Stats tabs (user, 2026-12-08): who this game can meet in each tab's tier (campaign_expansion.py cpu_tier: 0 the
+ # opening duel, 1-3 the run tiers, 4 any loop), so rows sent under the same numbers by another roster stay hidden.
+ meta['cpuTiers']={'0':sorted(content.eligible_opponents(0)),**{str(t):sorted(content.eligible_opponents(t*3-2)) for t in (1,2,3)},'4':sorted(content.eligible_opponents(3,loop=1))}
  # boss-19.mp3 is not Duke Devlin (19): Duke joined after the names were recorded and that file says "Noah Kaiba"
  # (dev, Discord 2026-11-27), so Duke plays no name line and the Gallery leaves it out.
  UNMAPPED_VOICES={'boss-19.mp3'}
