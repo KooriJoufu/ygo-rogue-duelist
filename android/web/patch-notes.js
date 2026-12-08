@@ -45,7 +45,11 @@ async function show(dialog,entries,title,onClosed=null,{survey=false}={}){
 
 export async function openPatchNotes(dialog){
  const {versions}=await loadIndex();
- await show(dialog,versions,'Patch notes',null,{survey:true});
+ // The Arabic edition translates the sheets it has; older sheets stay English upstream, and the
+ // survey card is English-only, so Arabic shows just the translated release notes.
+ const arabic=currentLanguage()==='ar';
+ const entries=arabic?versions.filter(v=>v.languages?.includes('ar')):[];
+ await show(dialog,entries.length?entries:versions,'Patch notes',null,{survey:!arabic});
 }
 
 // On the main menu, when this version has notes and nothing else is open. It counts as seen only once the player

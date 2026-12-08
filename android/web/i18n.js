@@ -5,7 +5,7 @@
 // English installs no observer and costs nothing.
 export const LANGUAGES=[
  ['en','English','en-US'],['de','Deutsch','de-DE'],['es','Español','es-ES'],['fr','Français','fr-FR'],['it','Italiano','it-IT'],
- ['pt','Português','pt-BR'],['ja','日本語','ja-JP'],['ko','한국어','ko-KR'],['zh','简体中文','zh-CN']];
+ ['pt','Português','pt-BR'],['ja','日本語','ja-JP'],['ko','한국어','ko-KR'],['zh','简体中文','zh-CN'],['ar','العربية','ar']];
 const KEY='ygo-language',codes=new Set(LANGUAGES.map(l=>l[0]));
 // Languages a mod adds (user 2026-12-07; mod-loader.js, i18n/<code>.json with "language": {"name", "locale", "flag"}).
 // They have no official card database: cards stay English unless the mod translates them. Their flag is the mod's
@@ -24,6 +24,17 @@ export function browserLanguage(){
 }
 let lang='en',locale='en-US',ui=new Map(),patterns=[],cards=null,cardMaps=null,memo=new Map(),observer=null,content=null,cleanText=s=>s;
 export const currentLanguage=()=>lang;
+let arabicStylesheet=null;
+function setDocumentLanguage(code){
+ document.documentElement.lang=LANGUAGES.find(l=>l[0]===code)[2];
+ // The layout stays left-to-right in every language, including Arabic; arabic.css turns the text itself RTL.
+ document.documentElement.dir='ltr';
+ if(code==='ar'&&!arabicStylesheet&&typeof document.createElement==='function'&&document.head?.appendChild){
+  arabicStylesheet=document.createElement('link');arabicStylesheet.rel='stylesheet';arabicStylesheet.href='arabic.css';
+  arabicStylesheet.id='i18n-arabic-stylesheet';document.head.appendChild(arabicStylesheet);
+ }
+ if(arabicStylesheet)arabicStylesheet.disabled=code!=='ar';
+}
 // Original Japanese duelist names (character-names.js): checked before the dictionary while the setting is on. In
 // English the observer then runs for them alone; with the setting off English still installs nothing.
 let japanese=false,names=new Map(),namesFor=()=>new Map();
@@ -247,7 +258,7 @@ export function attachContent(c,displayCardText){content=c;if(displayCardText)cl
 export async function setLanguage(code,{remember=true}={}){
  if(!codes.has(code))code='en';
  if(remember){try{localStorage.setItem(KEY,code)}catch{}}
- document.documentElement.lang=LANGUAGES.find(l=>l[0]===code)[2];
+ setDocumentLanguage(code);
  randomTable=null;randomLoading=null;
  if(code==='en'){lang='en';locale='en-US';ui=new Map();patterns=[];cards=null;cardMaps=null;names=japanese?namesFor('en'):new Map();memo.clear();searchMemo.clear();observe();randomChanged();return}
  const bundle=await fetch(`i18n/${code}.json`).then(r=>{if(!r.ok)throw Error(`Language file missing (${r.status})`);return r.json()});
