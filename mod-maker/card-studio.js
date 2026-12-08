@@ -26,7 +26,7 @@ const madeHere=id=>project.assets[`cards/art/${id}.jpg`]?.made;
 export async function storeCardImage(card){
  if(!card.id||!card.name)return;
  if(!artSourcePath(card.id)&&artPath(card.id)&&!madeHere(card.id))return;
- const blob=await renderCardJPEG(card,{art:artSourcePath(card.id)?assetURL(artSourcePath(card.id)):null,text:card.desc||effectText(card.effects)});
+ const blob=await renderCardJPEG(card,{art:artSourcePath(card.id)?assetURL(artSourcePath(card.id)):null,text:card.desc||effectText(card.effects,card)});
  project.assets[`cards/art/${card.id}.jpg`]={bytes:new Uint8Array(await blob.arrayBuffer()),type:'image/jpeg',made:true};delete project.assets[`cards/art/${card.id}.png`];
 }
 export async function storeAllCardImages(){for(const c of cards().add||[])await storeCardImage(c)}
@@ -42,10 +42,24 @@ const LUA_TEMPLATE=(id,name)=>`-- ${name||'My card'}\nlocal s,id=GetID()\nfuncti
 
 // The text the game writes from blocks (a preview: the game's own wording can differ a little).
 // Block texts with their values put in, close to randomizer.py's _fmt (the preview only; the game writes the real text).
-const TO_VERB={destroy:'destroy',banish:'banish',hand:'return to the hand',gy:'send to the GY',grave:'send to the GY',deck:'shuffle into the Deck',decktop:'place on top of the Deck',field:'Special Summon',summon:'Special Summon',set:'Set'};
+// The verb, and where the card goes after "it" (randomizer._fmt and _act_text: "return it to the hand").
+const TO_VERB={destroy:'destroy',banish:'banish',hand:'return',gy:'send',grave:'send',deck:'shuffle',decktop:'place',facedown:'turn face-down',defense:'change to Defense Position',attack:'change to Attack Position',field:'Special Summon',summon:'Special Summon',set:'Set'};
+const TO_DEST={hand:' to the hand',gy:' to the GY',grave:' to the GY',deck:' into the Deck',decktop:' on top of the Deck'};
+const FROM_PILE=p=>p.to==='hand'&&['gy','deck','banished'].includes(p.zone);   // a card from the GY is added, not returned
 const orList=a=>a.length>1?a.slice(0,-1).join(', ')+' or '+a[a.length-1]:a[0]||'';
 const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+// A chosen (not targeted) move, as randomizer._move_select_text writes it ("destroy 1 monster your opponent controls").
+function moveSelectText(p){
+ const n=p.n||1;let f=String(p.filter||'monster').trim().replace(/\s+(?:to (?:your|the|its owner's) hand|to the GY|into (?:your|the) Deck(?: and shuffle)?|to the top of (?:your|the) Deck|on top of (?:your|the) Deck)$/,'').replace(/\bGraveyard\b/gi,'GY');
+ if(!/^(up to |any number of |all |\d|"[^"]+"$)/i.test(f))f=(p.up_to?`up to ${n} `:`${n} `)+f;else if(/^"[^"]+"$/.test(f))f=`${n} ${f}`;
+ const oppHand=p.zone==='hand'&&p.side==='opp';if(oppHand)f=f.replace(/ in your opponent's hand$/,' from it');
+ const body={hand:['gy','deck','banished'].includes(p.zone)?`add ${f} to your hand`:`return ${f} to the hand`,grave:`send ${f} to the GY`,banish:`banish ${f}`,deck:`shuffle ${f} into the Deck`,
+  decktop:`place ${f} on top of the Deck`,destroy:`destroy ${f}`,facedown:`change ${f} to face-down Defense Position`,defense:`change ${f} to Defense Position`,attack:`change ${f} to Attack Position`,
+  toggle:`change the battle position of ${f}`}[p.to||'destroy']||`destroy ${f}`;
+ return oppHand?"look at your opponent's hand and "+body:body;
+}
 function fillBlock(text,p){
+ if(p.k==='move_select')return moveSelectText(p);
  text=String(text||'').replace('{position}',{attack:' in face-up Attack Position',defense:' in Defense Position'}[p.position]||'');
  const n=p.n??1,v={n,s:n===1?'':'s',def_n:p.def_n??n,race:p.race||'',attr:p.attr||'',level:p.level??2,six:n*12,nth:ordinal(n),name:p.name||'',
   names:orList((p.names||[]).map(x=>`"${x}"`)),names_or:orList((p.names||[]).map(x=>`"${x}"`)),races_or:orList(p.races||[]),
@@ -53,9 +67,14 @@ function fillBlock(text,p){
   deck_owner:p.side==='you'?'your':"your opponent's",summon_side:{opp:'your opponent',any:'either player',both:'either player',you:'you'}[p.side]||'your opponent',
   methods:orList((p.methods||[]).map(m=>({normal:'Normal',flip:'Flip',special:'Special'})[m]||m)),stats:(p.stats||[]).join(' and '),
   filter:p.filter||[p.attr,p.race].filter(Boolean).join(' ')+(p.kind==='st'?'Spell/Trap Cards':' monster'+(n>1?'s':'')),
-  verb:TO_VERB[p.to]||'move',stat:p.stat||'ATK',extreme:{high:'highest',low:'lowest'}[p.extreme]||p.extreme||'highest',
-  deck_dest:p.to==='decktop'?'on top of your Deck':'into your Deck',card_type_name:p.card_type||p.kind||'Spell/Trap'};
- return String(text||'').replace(/\{(\w+)\}/g,(all,k)=>v[k]!==undefined&&v[k]!==''?String(v[k]).trim():p[k]!==undefined&&typeof p[k]!=='object'?String(p[k]):'…');
+  verb:FROM_PILE(p)?'add':TO_VERB[p.to]||'destroy',stat:p.stat||'ATK',extreme:{high:'highest',low:'lowest'}[p.extreme]||p.extreme||'highest',
+  deck_dest:p.to==='decktop'?'on top of your Deck':'into your Deck',card_type_name:p.card_type||p.kind||'Spell/Trap',
+  // randomizer._fmt's zone names and "increase"/"gain" words ("from your GY", "Increase the ATK of ...").
+  zone:{deck:'Deck',hand:'hand',gy:'GY',banished:'banished cards',deck_gy:'Deck or GY',deck_hand:'hand or Deck',deck_hand_gy:'hand, Deck, or GY'}[p.zone]||'Deck',
+  change_verb:{minus:'decrease',plus:'increase'}[p.sign]||'change',attr_change_verb:{minus:'lose',plus:'gain'}[p.sign]||'change',
+  // how long an ATK/DEF change lasts (randomizer.STAT_DURATIONS): the End Phase unless the block's duration says otherwise
+  duration_text:game.statDurations?.[p.duration]??game.statDurations?.end_phase??' until the End Phase'};
+ return String(text||'').replace(/\{(\w+)\}/g,(all,k)=>k==='duration_text'?v[k]:v[k]!==undefined&&(v[k]!==''||k==='s')?String(v[k]).trim():p[k]!==undefined&&typeof p[k]!=='object'?String(p[k]):'…');
 }
 // An always-on block among an activated effect's actions becomes its own always-on effect, first, as the game does
 // (mod_hooks.split_always_on): "This card's effects cannot be negated. When this card is Summoned: draw ...".
@@ -65,14 +84,87 @@ export function splitAlwaysOn(effects){
   if((e.kind||'activated')!=='activated'||!always.length||always.length===acts.length)return [e];
   return [{...e,acts:acts.filter(b=>!isAlways(b))},{kind:'continuous',acts:always}]});
 }
-export function effectText(effects){
- const part=(cat,list)=>(list||[]).map(b=>tokenText(fillBlock(game.blocks[cat]?.find(x=>x.key===b.k)?.text||b.k,b),b)).filter(Boolean);
+// Coin tosses and die rolls (randomizer._wrap_text and _dice_text): Heads or a right call runs the effect's actions,
+// Tails or a wrong call runs "tails_acts", and each range of a die ("bands") runs its own actions.
+const WRAPS=['coin','call','dice_mult','dice_branch'];
+// A die result's own costs and limits (randomizer._band_text): "1 (once per turn): Pay 500 LP, and if you do, draw 2 cards,
+// and you cannot conduct your Battle Phase this turn".
+const joinAnd=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+function bandText(b,what,costsText){
+ const dr=game.dieResults||{once:{},locks:{}},lim=(b.limits||[]).map(p=>p.k);
+ const locks=Object.entries(dr.locks).filter(([k])=>lim.includes(k)).map(([,t])=>t);
+ if(locks.length)what+=', and '+joinAnd(locks);
+ if(b.costs?.length)what=joinAnd(costsText(b.costs))+', and if you do, '+what;
+ const once=Object.entries(dr.once).find(([k])=>lim.includes(k))?.[1];
+ return [what,once?` (${once})`:''];
+}
+function wrapText(w,acts,effects,actsText,costsText=()=>[]){
+ const cap=t=>t?t[0].toUpperCase()+t.slice(1):t,lose=w.tails_acts?.length?actsText(w.tails_acts):'';
+ const tails=lose||'nothing happens';
+ if(w.k==='coin'&&(w.coins||1)>1){const c=w.coins,need=w.heads||c,when=c===2&&need===2?'both are Heads':need===c?`all ${c} are Heads`:`at least ${need} are Heads`;
+  return `toss ${c} coins. If ${when}: ${cap(effects)}. Otherwise: ${cap(tails)}`}
+ if(w.k==='coin')return `toss a coin. Heads: ${cap(effects)}. Tails: ${cap(tails)}`;
+ if(w.k==='call')return `toss a coin and call it. If you call it right, ${effects}${lose?`. If you call it wrong, ${lose}`:''}`;
+ if(w.k==='dice_mult'){let t=effects;for(const a of acts)if(a.n!=null)t=t.replace(String(a.n),`${a.n} × the result`);return `roll a six-sided die and ${t}`}
+ if(w.k==='dice_branch'){
+  const bands=w.bands?.length?w.bands:[{lo:1,hi:3,acts:acts.slice(0,1)},{lo:4,hi:6,acts:acts.slice(1,2)}];
+  return 'roll a six-sided die. '+bands.map(b=>{const [what,once]=bandText(b,actsText(b.acts)||'nothing happens',costsText);return `${b.lo}${b.lo===b.hi?'':'-'+b.hi}${once}: ${cap(what)}`}).join('. ');
+ }
+ return effects;
+}
+// The first letter of an effect after "You can": lower case unless it starts a name the game keeps capitalised
+// (randomizer._deal_text's low: FLIP, Spell, Trap, Special, Tribute, Normal, Ritual, Fusion, the Types, all-caps words).
+const KEEP_CAPITAL=new Set(['FLIP','Spell','Trap','Special','Tribute','Normal','Ritual','Fusion','Aqua','Beast','Beast-Warrior','Dinosaur','Dragon','Fairy','Fiend','Fish','Insect','Machine','Plant','Pyro','Reptile','Rock','Sea','Spellcaster','Thunder','Warrior','Winged','Zombie']);
+const lowFirst=t=>{const w=t.split(' ')[0];return KEEP_CAPITAL.has(w)||w===w.toUpperCase()&&/[A-Z]/.test(w)?t:t.charAt(0).toLowerCase()+t.slice(1)};
+// Normal and Quick-Play Spells, Ritual Spells, Normal and Counter Traps: used once ("You can only activate 1 ... per turn").
+const oneShot=card=>/Spell/.test(card?.type||'')&&/^(Normal|Quick-Play|Ritual)$/.test(card?.race||'Normal')||/Trap/.test(card?.type||'')&&/^(Normal|Counter)$/.test(card?.race||'Normal');
+export function effectText(effects,card){
+ const blk=(cat,k)=>game.blocks[cat]?.find(x=>x.key===k);
+ const fill=(cat,b,field='text')=>{const meta=blk(cat,b.k);let t=fillBlock(meta?.[field]||(field==='text'?b.k:''),b).replace(/\b(\d+) \1\b/g,'$1');
+  // Movement blocks name only the verb ("return it"): where the card goes comes from the block's own setting.
+  if(cat==='acts'&&field==='text'&&meta?.example&&b.to&&!/ to (the|your|its owner's) (hand|GY)| into (the|your|its owner's) Deck| on top of/.test(t))t+=FROM_PILE(b)?' to your hand':TO_DEST[b.to]||'';
+  return tokenText(t,b)};
+ const part=(cat,list)=>(list||[]).map(b=>fill(cat,b)).filter(Boolean);
+ // As the game writes it (randomizer._deal_text): costs and the first action's target before the semicolon ("Target 1
+ // monster on the field; return it to the hand"); a later targeting action keeps its own target ("..., then target 1
+ // card; destroy it"). The Maker wrote "return to the hand it" without the target (example mod, 2026-12-08).
+ const actText=list=>{const first=(list||[]).find(b=>blk('acts',b.k)?.tclause);
+  return {target:first?fill('acts',first,'tclause'):'',acts:(list||[]).map(b=>b!==first&&blk('acts',b.k)?.tclause?fill('acts',b,'tclause')+'; '+fill('acts',b):fill('acts',b)).filter(Boolean)}};
  const order={rule:0,continuous:1,activated:2};
  return splitAlwaysOn(effects).map((e,i)=>[e,i]).sort(([a,i],[b,j])=>(order[a.kind||'activated']??3)-(order[b.kind||'activated']??3)||i-j).map(([e])=>e).map(e=>{
-  const conds=part('conds',e.conds),costs=part('costs',e.costs),acts=part('acts',e.acts),limits=part('limits',e.limits),others=part('others',e.others);
-  let t=(conds.length?conds.join(', ')+': ':'')+(costs.length?costs.join(', ')+'; ':'')+[...acts,...others].join(', then ');
+  // A coin toss or die roll (mod_hooks.WRAPS) wraps the actions; upkeep and curse damage are sentences of their own.
+  const wrap=(e.others||[]).find(b=>WRAPS.includes(b.k)),standby=(e.others||[]).filter(b=>['upkeep','curse_damage'].includes(b.k));
+  const rest=(e.others||[]).filter(b=>b!==wrap&&!standby.includes(b));
+  // A die with ranges and no actions of its own takes its target from the ranges' actions (mod_hooks.band_acts).
+  const ownActs=wrap?.k==='dice_branch'&&wrap.bands?.length&&!e.acts?.length?wrap.bands.flatMap(b=>b.acts||[]):e.acts;
+  // Limits as the game writes them (randomizer._deal_text): "Once per turn: ..." before the effect, the by-name limits
+  // as a sentence with the card's name, and "the turn you activate this card/effect". They read "Opt." (Dec 8).
+  const lim=(e.limits||[]).map(b=>b.k),what=oneShot(card)?'card':'effect',name=card?.name||'this card';
+  const per=w=>oneShot(card)?`You can only activate 1 "${name}" per ${w}`:`You can only use this effect of "${name}" once per ${w}`;
+  const limits=(e.limits||[]).filter(b=>b.k!=='opt').map(b=>b.k==='hopt'?per('turn'):b.k==='once_duel'?per('Duel'):tokenText(fillBlock(String(blk('limits',b.k)?.text||'').replace('{what}',what),b),b).replace(/\.$/,'')).filter(Boolean);
+  const conds=part('conds',e.conds),costs=part('costs',e.costs),{target,acts}=actText(ownActs),others=part('others',rest);
+  const pre=costs.join(', ')+(costs.length&&target?', then ':'')+target;
+  let effects=[...acts,...others].join(', then ');
+  if(wrap)effects=wrapText(wrap,e.acts||[],effects,list=>(list||[]).map(b=>fill('acts',b)).filter(Boolean).join(', then '),list=>part('costs',list));
+  // After "When ...:" the effect starts with a capital, as on real cards ("FLIP: Target 1 monster ...").
+  // "You can ..." as the game writes it (randomizer._deal_text): every activated effect but a Normal/Quick-Play/Ritual
+  // Spell's or Normal/Counter Trap's and a forced trigger's; "You can" needs a verb, so an effect starting "this card
+  // gains ..." reads "You can activate this effect; this card gains ..."; "during the End Phase, ..." goes in front.
+  const leads=[...(lim.includes('opt')?['Once per turn']:[]),...(conds.length?[conds.join(', ')]:[])];
+  let body=(pre?pre+'; ':'')+effects,lead=leads.length?leads.map((x,i)=>i?lowFirst(x):x).join(', ')+': ':'';
+  if((e.kind||'activated')==='activated'&&body.trim()){
+   const once=oneShot(card),ev=(e.conds||[]).find(b=>blk('conds',b.k)?.event),forced=!!ev&&!!(blk('conds',ev.k)?.forced||ev.mandatory);
+   const first=effects.split(' ')[0].toLowerCase();
+   if(!once&&!pre&&!forced&&(['this','your','you','it','monsters','all','both','each','the','at'].includes(first)||/^\d/.test(first)))body='activate this effect; '+effects;
+   const when=!pre&&!once?/^(during [^,;:]+?),\s*(.*)$/i.exec(body):null;
+   if(when&&!lead){lead=when[1].charAt(0).toUpperCase()+when[1].slice(1)+': ';body=when[2]}
+   else if(when){lead=lead.slice(0,-2)+', '+when[1].charAt(0).toLowerCase()+when[1].slice(1)+': ';body=when[2]}
+   if(!once&&!forced)body='You can '+lowFirst(body);
+  }
+  let t=lead+body.charAt(0).toUpperCase()+body.slice(1);
   t=t.charAt(0).toUpperCase()+t.slice(1);if(t&&!/[.!]$/.test(t))t+='.';
-  return t+(limits.length?' '+limits.join('. ').replace(/^./,c=>c.toUpperCase())+'.':'');
+  if(!body.trim())t='';
+  return [t+(limits.length?' '+limits.join('. ').replace(/^./,c=>c.toUpperCase())+'.':''),...standby.map(b=>fill('others',b))].filter(Boolean).join(' ');
  }).filter(Boolean).join('\n');
 }
 
@@ -157,7 +249,7 @@ function effectBox(card,rerender){
  const box=el('section',{class:'panel'},el('h4',{class:'section'},icon('event'),el('span',{text:'Effect'})),seg);
  if(card.type==='Normal Monster'){box.append(el('p',{class:'hint',text:'A Normal Monster has no effect: its text is flavour text.'}));return box}
  if(mode==='blocks'){
-  const text=effectText(card.effects);
+  const text=effectText(card.effects,card);
   box.append(el('div',{class:'effect-preview'+(text?'':' empty'),text:text||'No effect yet.'}),
    el('div',{class:'row wrap'},
     el('button',{type:'button',class:'primary',onclick:()=>openBlocks('card',card,effects=>{if(effects.length)card.effects=effects;else delete card.effects;changed();rerender()})},icon('blocks'),el('span',{text:card.effects?.length?'Edit the blocks…':'Build the effect from blocks…'}))),
@@ -202,7 +294,7 @@ function liveRedraw(c,art,text,store){
 }
 function editNew(card,rerender){
  if(card.packs?.some(p=>typeof p==='string'))card.packs=card.packs.map(p=>typeof p==='string'?{pack:p}:p);   // "MOD-SKY" = {"pack": "MOD-SKY"}
- const art=()=>artSourcePath(card.id)?assetURL(artSourcePath(card.id)):null,text=()=>card.desc||effectText(card.effects);
+ const art=()=>artSourcePath(card.id)?assetURL(artSourcePath(card.id)):null,text=()=>card.desc||effectText(card.effects,card);
  const whole=!artSourcePath(card.id)&&artPath(card.id)&&!madeHere(card.id)?assetURL(artPath(card.id)):null;
  const live=()=>liveRedraw(()=>card,art,text,whole?null:()=>storeCardImage(card));
  const fields=CARD_FIELDS({renamed:(old)=>{

@@ -96,6 +96,20 @@ Every JSON file a mod ships uses the same shape:
   the blocks, and translates it into every language. A block the game does not know is reported and the card has no
   effect. The Mod Maker edits these as drag-and-drop blocks ("Edit effects as blocks…" on a card), and can start from
   any of the game's real cards.
+- **Coin tosses and die rolls:** one of these in an effect's `others` wraps its actions. `{"k": "coin"}` runs the
+  actions on Heads and its `tails_acts` (a list of action blocks) on Tails; `coins` (1-5) and `heads` (how many must be
+  Heads, all when left out) toss several coins. `{"k": "call"}` is a called toss: a right call runs the actions, a
+  wrong one runs `tails_acts`. `{"k": "dice_mult"}` multiplies the actions' amounts by a six-sided die. `{"k":
+  "dice_branch", "bands": [{"lo": 1, "hi": 2, "acts": [...]}, {"lo": 3, "hi": 6, "acts": [...]}]}` runs the actions of
+  the range the die lands in (ranges may not share a result; a result no range covers does nothing). A range may also
+  have its own `costs` and `limits`: the costs are paid when that result comes up ("1-2: Pay 500 LP, and if you do,
+  draw 2 cards"; nothing happens if they cannot be), and only paying LP, discarding, sending from the hand,
+  banishing, milling and Tributing work there. Its limits are `opt`/`hopt` (once per turn) or `once_duel`, counted per
+  card name, and the locks `no_bp`, `no_ss` and `self_no_attack` for the rest of the turn. Only activated effects
+  toss or roll, once per effect. In the Mod Maker these are the blocks under "Others", with slots for the Tails
+  actions and for each range's actions, costs and limits.
+- **How long an ATK/DEF change lasts:** `stat_mod_all` takes a `duration`: `end_phase` (when left out),
+  `opp_turn` (until the end of your opponent's turn), `battle_phase` or `permanent`.
 - **Effects with code:** `cards/scripts/c<id>.lua`, an EDOPro card script. Lua is code: players are asked to trust
   the mod. A script also replaces an official card's script.
 - **packs:** pack ids, or `{"pack": id, "rarity": "Common" | "Rare" | "Super Rare" | ...}`. Common goes in the common

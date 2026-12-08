@@ -67,7 +67,11 @@ function find(t){
  for(const p of Object.keys(project.assets))add(p.split('/').pop(),p,isAudio(p)?'sound':'image',()=>go('assets'));
  return out;
 }
-function go(id){page=id;render();main.focus({preventScroll:true});scrollTo(0,0)}
+// Each page is a browser history entry (#cards, #relics...), so Back and Forward move between pages (Discord feedback,
+// 2026-12-08: "you can't go back and forth in pages").
+function go(id,{push=true}={}){if(push&&id!==page)history.pushState({page:id},'','#'+id);page=id;render();main.focus({preventScroll:true});scrollTo(0,0)}
+const hashPage=()=>{const id=decodeURIComponent(location.hash.slice(1));return id==='home'||pageOf(id)?id:'home'};
+addEventListener('popstate',e=>go(e.state?.page||hashPage(),{push:false}));
 
 // ---- Pages -------------------------------------------------------------------------------------------------------------
 const INTROS={
@@ -151,7 +155,7 @@ function renderHome(){
    el('button',{type:'button',onclick:()=>test()},icon('play'),el('span',{text:'Test in game'})),
    el('button',{type:'button',class:'primary',onclick:download},icon('export'),el('span',{text:'Export ZIP'}))));
  if(cards.length)main.append(el('section',{class:'shelf'},el('div',{class:'shelf-head'},icon('card'),el('strong',{text:'Your cards'})),
-  el('div',{class:'shelf-cards'},...cards.slice(0,8).map((c,i)=>el('button',{type:'button',class:'shelf-card',title:c.name||'',onclick:()=>{selectCard({kind:'add',index:i});go('cards')}},project.assets[`cards/art/${c.id}.jpg`]?el('img',{class:'card-canvas',src:assetURL(`cards/art/${c.id}.jpg`),alt:c.name||''}):cardCanvas(c,{text:c.desc||effectText(c.effects)}))))));
+  el('div',{class:'shelf-cards'},...cards.slice(0,8).map((c,i)=>el('button',{type:'button',class:'shelf-card',title:c.name||'',onclick:()=>{selectCard({kind:'add',index:i});go('cards')}},project.assets[`cards/art/${c.id}.jpg`]?el('img',{class:'card-canvas',src:assetURL(`cards/art/${c.id}.jpg`),alt:c.name||''}):cardCanvas(c,{text:c.desc||effectText(c.effects,c)}))))));
  const tile=(pageId,lines,actions)=>{const p=pageOf(pageId);return el('section',{class:'tile'},el('button',{type:'button',class:'tile-head',onclick:()=>go(pageId)},icon(p.icon,'tile-icon'),el('span',{},el('strong',{text:p.title}),el('small',{text:lines.filter(Boolean).join(' · ')||'Nothing yet'}))),
   actions?.length?el('div',{class:'tile-actions'},...actions.map(([label,run])=>el('button',{type:'button',class:'add',onclick:run},icon('plus'),el('span',{text:label})))):null)};
  const n=(path,key)=>{const v=project.files[path]?.[key];return Array.isArray(v)?v.length:v?Object.keys(v).length:0},say=(k,one,many)=>k?`${k} ${k===1?one:many}`:'';
@@ -168,7 +172,7 @@ function renderHome(){
   tile('menus',[say(n('menus.json','menus'),'menu','menus'),say(n('menus.json','main'),'main menu card','main menu cards')]),
   tile('assets',[say(Object.keys(project.assets).filter(isImage).length,'picture','pictures'),say(Object.keys(project.assets).filter(isAudio).length,'sound','sounds')]),
   tile('code',[say(Object.keys(project.text).filter(p=>project.text[p]?.trim()).length,'file','files')])),
-  el('div',{class:'row wrap home-foot'},el('button',{type:'button',onclick:openMod},icon('open'),el('span',{text:'Open a mod ZIP…'})),el('button',{type:'button',class:'danger',onclick:newMod},icon('new'),el('span',{text:'Start a new mod'}))));
+  el('div',{class:'row wrap home-foot'},el('button',{type:'button',class:'primary',onclick:openExample},icon('open'),el('span',{text:'Open an example mod…'})),el('button',{type:'button',onclick:openMod},icon('open'),el('span',{text:'Open a mod ZIP…'})),el('button',{type:'button',class:'danger',onclick:newMod},icon('new'),el('span',{text:'Start a new mod'}))));
 }
 
 // ---- Pictures & sounds ---------------------------------------------------------------------------------------------------
@@ -268,7 +272,7 @@ function renderTexts(rerender){
  }
  main.append(form([{key:'ui',label:'Screen texts (English → translation)',icon:'text',type:'map',keyLabel:'English',newKey:'Text',addLabel:'Translate a text',value:{type:'text',label:'Translation'}}],data,rerender));
  // The mod's own cards, as a table: name and text per card.
- const cards=[...(project.files['cards/cards.json']?.add||[]).filter(c=>c.id).map(c=>[String(c.id),c.name,c.desc||effectText(c.effects)]),...Object.entries(project.files['cards/cards.json']?.change||{}).map(([id,c])=>[id,c.name||game.cards.find(x=>x[0]===Number(id))?.[1],c.desc||''])];
+ const cards=[...(project.files['cards/cards.json']?.add||[]).filter(c=>c.id).map(c=>[String(c.id),c.name,c.desc||effectText(c.effects,c)]),...Object.entries(project.files['cards/cards.json']?.change||{}).map(([id,c])=>[id,c.name||game.cards.find(x=>x[0]===Number(id))?.[1],c.desc||''])];
  const box=el('fieldset',{class:'list'},el('div',{class:'list-head'},icon('card'),el('strong',{text:'Cards'}),el('span',{class:'count',text:String(cards.length||'')})));
  if(!cards.length)box.append(el('p',{class:'muted',text:'The mod has no cards yet.'}));
  for(const [id,name,text] of cards){
@@ -348,6 +352,19 @@ document.querySelector('#test').onclick=()=>test();
 document.querySelector('#export').onclick=download;
 document.querySelector('#import').onclick=openMod;
 document.querySelector('#new').onclick=newMod;
+// Example mods (docs/modding/examples, zipped into examples/ by tools/export_mod_maker_data.py): a finished mod of each
+// kind to look at and change (Discord feedback, 2026-12-08: "giving folks an example mod would make it easier").
+async function openExample(){
+ let list=[];try{list=await fetch('examples/index.json').then(r=>r.json())}catch{}
+ if(!list.length){toast('The example mods could not be loaded.',{level:'error'});return}
+ const id=await ask({title:'Open an example mod',icon:'open',text:['Each example is a small finished mod: open one, look through its pages, change it and try it in the game. It replaces the mod you are making, so export that one first to keep a copy.',
+  el('ul',{},...list.map(x=>el('li',{},el('b',{text:x.name}),' — '+x.what)))],
+  buttons:[...list.map(x=>({label:x.name,value:x.id})),{label:'Cancel',value:null}]});
+ const x=list.find(e=>e.id===id);if(!x)return;
+ try{const blob=await fetch(`examples/${x.id}.zip`).then(r=>{if(!r.ok)throw Error('The example could not be loaded.');return r.blob()});
+  await importZip(new File([blob],x.id+'.zip'));forgetURLs();selectCard(null);changed();go('home');toast(`Opened the example ${x.name}.`,{level:'ok'})}
+ catch(error){toast(error.message,{level:'error'})}
+}
 document.querySelector('#import-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const v=await ask({title:`Open ${f.name}?`,icon:'open',text:'It replaces the mod you are making. Export that one first to keep a copy.',buttons:[{label:'Open it',value:true,kind:'primary'},{label:'Cancel',value:null}]});if(!v)return;
  try{await importZip(f);forgetURLs();selectCard(null);changed();go('home');toast(renumbered.length?`Opened ${f.name}. Card IDs moved to 201,000,000 and up: ${renumbered.map(([a,b])=>a+' → '+b).join(', ')}. Export it again for the game.`:`Opened ${f.name}.`,{level:'ok',seconds:renumbered.length?12:3.5})}catch(error){toast(error.message,{level:'error'})}};
@@ -358,7 +375,7 @@ addEventListener('keydown',e=>{
 
 // ---- Start -------------------------------------------------------------------------------------------------------------
 const data=await (await fetch('data/game-data.json')).json();
-setGame(data);setupBlocks(data);setBlockEditor(openBlockEditor,relicText);await load();header();render();
+setGame(data);setupBlocks(data);setBlockEditor(openBlockEditor,relicText);await load();header();page=hashPage();history.replaceState({page},'',page==='home'?location.pathname+location.search:'#'+page);render();
 if(renumbered.length)toast(`Card IDs moved to 201,000,000 and up (the old ones belong to the game's randomized cards): ${renumbered.map(([a,b])=>a+' → '+b).join(', ')}.`,{seconds:12});
 saveState.replaceChildren(icon('check'),el('span',{text:'Saved on this device'}));saveState.className='save-state saved';
 globalThis.modMaker={project,game:()=>game,render,cardId,go};

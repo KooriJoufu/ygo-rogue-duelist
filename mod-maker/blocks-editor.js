@@ -43,16 +43,50 @@ function paramsOf(b){
 // never adds a value the effect did not have. Numbers are typed as text for the same reason.
 function fieldFor(k){
  const info=paramInfo[k],name='P_'+k;
+ // How long an ATK/DEF change lasts (randomizer.STAT_DURATIONS), in words; empty is the game's default, the End Phase.
+ if(k==='duration'&&game.statDurations)return {type:'field_dropdown',name,options:Object.entries(game.statDurations).map(([v,t])=>[t.trim()||'permanently',v==='end_phase'?'':v])};
  if(info?.types.has('boolean'))return {type:'field_checkbox',name,checked:false};
  if(!NUMBER.test(k)&&!info?.types.has('number')&&info&&info.values.size&&info.values.size<=24&&k!=='filter')return {type:'field_dropdown',name,options:[['—',''],...[...info.values].sort().map(v=>[v,v])]};
  return {type:'field_input',name,text:''};
 }
+// Coin tosses and die rolls (user 2026-12-08: "blocks for dice rolls and coin tosses that then trigger a new effect
+// block"): the game's wrap pieces (mod_hooks.WRAPS) as blocks that hold more actions. The effect's own actions are what
+// Heads or a right call does; the coin's "Tails" slot holds what Tails or a wrong call does (tails_acts); a die holds
+// ranges of results, each with its own actions (bands).
+const WRAP_DEFS=()=>[
+ {type:blockType('others','coin'),message0:'Toss %1 coin(s) · Heads needed %2',args0:[{type:'field_input',name:'P_coins',text:''},{type:'field_input',name:'P_heads',text:''}],
+  message1:'Heads runs the actions. Tails (or too few Heads) does %1',args1:[{type:'input_statement',name:'TAILS',check:'ygo_acts'}],
+  previousStatement:'ygo_others',nextStatement:'ygo_others',colour:60,
+  tooltip:'Toss a coin. The effect\'s actions run on Heads; the actions in this block run on Tails (leave it empty for nothing). Coins: 1 to 5 (empty = 1). Heads needed: how many must land on Heads (empty = all of them).'},
+ {type:blockType('others','call'),message0:'Toss a coin and call it',message1:'a right call runs the actions. A wrong call does %1',args1:[{type:'input_statement',name:'TAILS',check:'ygo_acts'}],
+  previousStatement:'ygo_others',nextStatement:'ygo_others',colour:60,tooltip:'Like Time Wizard: you call Heads or Tails. The effect\'s actions run on a right call; the actions in this block run on a wrong one.'},
+ {type:blockType('others','dice_mult'),message0:'Roll a six-sided die and multiply the actions\' amounts by the result',previousStatement:'ygo_others',nextStatement:'ygo_others',colour:60,
+  tooltip:'Every action with an amount (damage, LP, ATK...) uses that amount times the die result.'},
+ {type:blockType('others','dice_branch'),message0:'Roll a six-sided die',message1:'results %1',args1:[{type:'input_statement',name:'BANDS',check:'ygo_band'}],
+  previousStatement:'ygo_others',nextStatement:'ygo_others',colour:60,
+  tooltip:'Put "On a roll of" blocks inside: each range of results runs its own actions (the effect\'s own actions are then not needed). A result no range covers does nothing. Without ranges, 1-3 runs the first action and 4-6 the second.'},
+ {type:'ygo_band',message0:'On a roll of %1 to %2',args0:[{type:'field_dropdown',name:'LO',options:[1,2,3,4,5,6].map(n=>[String(n),String(n)])},{type:'field_dropdown',name:'HI',options:[1,2,3,4,5,6].map(n=>[String(n),String(n)])}],
+  message1:'do %1',args1:[{type:'input_statement',name:'ACTS',check:'ygo_acts'}],
+  message2:'costs %1',args2:[{type:'input_statement',name:'COSTS',check:'ygo_costs'}],
+  message3:'limits %1',args3:[{type:'input_statement',name:'LIMITS',check:'ygo_limits'}],
+  previousStatement:'ygo_band',nextStatement:'ygo_band',colour:60,
+  tooltip:'The actions that run when the die lands in this range. Ranges must not share a result.\n\nCosts (optional) are paid when this result comes up ("Pay 500 LP, and if you do, ..."): if they cannot be paid, nothing happens. Only some costs work here: paying LP, discarding, sending from the hand, banishing, milling and Tributing.\n\nLimits (optional): once per turn or once per Duel (counted per card name; a result already used does nothing), and the locks "no Battle Phase", "no Special Summons" and "this card cannot attack", which last for the rest of the turn.'},
+];
+const WRAP_KEYS=['coin','call','dice_mult','dice_branch'];
+// A die from the toolbox starts with two ranges, 1-3 and 4-6.
+const band=(lo,hi,next)=>({type:'ygo_band',fields:{LO:String(lo),HI:String(hi)},...(next?{next:{block:next}}:{})});
+function toolboxBlock(cat,b){
+ const out={kind:'block',type:blockType(cat,b.key),fields:exampleFields(b)};
+ if(cat==='others'&&b.key==='dice_branch')out.inputs={BANDS:{block:band(1,3,band(4,6))}};
+ return out;
+}
 function defineCardBlocks(){
  const defs=[];
  for(const [cat,label,colour] of CATS)for(const b of game.blocks[cat]){
+  if(cat==='others'&&WRAP_KEYS.includes(b.key))continue;
   // The block reads as its effect text (shortened), with each setting where the text names it; the rest follow it.
   const params=paramsOf(b),args=[],placed=new Set();
-  let text=String(b.text||'').trim()||b.label||b.key.replace(/_/g,' ');
+  let text=(String(b.text||'').trim()||b.label||b.key.replace(/_/g,' ')).replace('{duration_text}',' {duration}');
   if(text.length>72)text=text.slice(0,72).replace(/\s+\S*$/,'')+'…';
   let msg=text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(params.includes(k)&&!placed.has(k)){placed.add(k);args.push(fieldFor(k));return `%${args.length}`}return k==='s'?'':`[${k.replace(/_/g,' ')}]`});
   for(const p of params)if(!placed.has(p)){args.push(fieldFor(p));msg+=` · ${p.replace(/_/g,' ')} %${args.length}`}
@@ -63,6 +97,7 @@ function defineCardBlocks(){
 Extra settings (optional) are JSON, for example ${JSON.stringify(extras)}. Leave the box empty for the usual behaviour.`}
   defs.push({type:blockType(cat,b.key),message0:msg,args0:args,previousStatement:'ygo_'+cat,nextStatement:'ygo_'+cat,colour,tooltip:tip});
  }
+ defs.push(...WRAP_DEFS());
  defs.push({type:'ygo_effect',message0:'Effect %1',args0:[{type:'field_dropdown',name:'KIND',options:[['activated (or a trigger)','activated'],['always on','continuous'],['a rule of the card','rule']]}],
   message1:'conditions %1',args1:[{type:'input_statement',name:'conds',check:'ygo_conds'}],message2:'costs %1',args2:[{type:'input_statement',name:'costs',check:'ygo_costs'}],
   message3:'actions %1',args3:[{type:'input_statement',name:'acts',check:'ygo_acts'}],message4:'limits %1',args4:[{type:'input_statement',name:'limits',check:'ygo_limits'}],
@@ -107,11 +142,24 @@ function exampleFields(b){
 
 // ---- JSON <-> workspace ----------------------------------------------------------------------------------------------
 const parse=v=>{if(v===''||v==null)return undefined;if(/^-?\d+(\.\d+)?$/.test(v))return Number(v);if(v==='true'||v==='false')return v==='true';return v};
-function chain(items,typeOf,fieldsOf){
+function chain(items,typeOf,fieldsOf,inputsOf=()=>null){
  let head=null,tail=null;
- for(const item of items){const type=typeOf(item);if(!type||!B().Blocks[type])continue;const {_data,...fields}=fieldsOf(item,type),block={type,fields};if(_data)block.data=_data;if(tail)tail.next={block};else head=block;tail=block}
+ for(const item of items){const type=typeOf(item);if(!type||!B().Blocks[type])continue;const {_data,...fields}=fieldsOf(item,type),block={type,fields};if(_data)block.data=_data;
+  const inputs=inputsOf(item,type);if(inputs&&Object.keys(inputs).length)block.inputs=inputs;
+  if(tail)tail.next={block};else head=block;tail=block}
  return head?{block:head}:undefined;
 }
+// The actions a coin or die block holds, as nested chains (Tails; each range of the die).
+const actChain=list=>chain(list||[],x=>blockType('acts',x.k),cardFields);
+const bandInputs=b=>{const out={},a=actChain(b.acts),c=chain(b.costs||[],x=>blockType('costs',x.k),cardFields),l=chain(b.limits||[],x=>blockType('limits',x.k),cardFields);
+ if(a)out.ACTS=a;if(c)out.COSTS=c;if(l)out.LIMITS=l;return out};
+function wrapInputs(item){
+ const out={};
+ if(['coin','call'].includes(item.k)&&item.tails_acts?.length){const c=actChain(item.tails_acts);if(c)out.TAILS=c}
+ if(item.k==='dice_branch'&&item.bands?.length){const c=chain(item.bands,()=>'ygo_band',b=>({LO:String(b.lo),HI:String(b.hi)}),bandInputs);if(c)out.BANDS=c}
+ return out;
+}
+const NESTED=['tails_acts','bands'];
 function cardFields(item,type){
  const fields={},known=new Set(),tok=tokenOf(item),picked=new Set(tok?tokenKeys(item.k):[]);
  if(tok){fields.TOKEN=String(tok.id);picked.forEach(k=>known.add(k))}
@@ -121,7 +169,9 @@ function cardFields(item,type){
   // A value a dropdown does not offer stays in "extra settings" (or the hidden data), so nothing is lost on save.
   if(v===undefined||v===false||v===''||typeof v==='object'||options&&!options.includes(String(v)))continue;
   known.add(k);fields[input]=typeof v==='boolean'?(v?'TRUE':'FALSE'):v}
- const more=Object.fromEntries(Object.entries(item).filter(([k])=>k!=='k'&&!known.has(k))),json=Object.keys(more).length?JSON.stringify(more):'';
+ // A coin's Tails and a die's ranges are blocks inside the coin or die block, not settings.
+ const nested=WRAP_KEYS.includes(item.k)&&type===blockType('others',item.k);
+ const more=Object.fromEntries(Object.entries(item).filter(([k])=>k!=='k'&&!known.has(k)&&!(nested&&NESTED.includes(k)))),json=Object.keys(more).length?JSON.stringify(more):'';
  // Blocks without an "extra settings" box keep such values in the block's hidden data.
  if(blockArgs(type).includes('MORE'))fields.MORE=json;else if(json)fields._data=json;
  return fields;
@@ -150,6 +200,21 @@ function readChain(block,prefix){
     const v=typeof raw==='string'?parse(raw):raw;if(v!==undefined)item[f.name.slice(2)]=v}
   }
   const token=b.getField('TOKEN')?.getValue();if(token)applyToken(item,token);
+  if(b.getInput('TAILS')){const t=readChain(b.getInputTargetBlock('TAILS'));if(t.length)item.tails_acts=t;else delete item.tails_acts}
+  if(b.getInput('BANDS')){const bands=[];for(let r=b.getInputTargetBlock('BANDS');r;r=r.getNextBlock()){
+    const x={lo:Number(r.getFieldValue('LO')),hi:Number(r.getFieldValue('HI')),acts:readChain(r.getInputTargetBlock('ACTS'))};
+    const costs=readChain(r.getInputTargetBlock('COSTS')),limits=readChain(r.getInputTargetBlock('LIMITS'));
+    if(costs.length)x.costs=costs;if(limits.length)x.limits=limits;bands.push(x)}
+   // A die result's own costs and limits (mod_hooks.band_extras_problem): only what works while the effect resolves.
+   const dr=game.dieResults||{costs:[],once:{},locks:{}},okLimits=[...Object.keys(dr.once),...Object.keys(dr.locks)];
+   for(const x of bands){
+    const where=`The die's ${x.lo}${x.lo===x.hi?'':'-'+x.hi}`,label=(cat,k)=>game.blocks[cat].find(g=>g.key===k)?.text||k;
+    const cost=(x.costs||[]).find(c=>!dr.costs.includes(c.k));if(cost)throw Error(`${where} cannot pay "${label('costs',cost.k)}" when it comes up. It can pay LP, discard, send from the hand, banish, mill or Tribute.`);
+    const lim=(x.limits||[]).find(c=>!okLimits.includes(c.k));if(lim)throw Error(`${where} cannot use the limit "${label('limits',lim.k)}". It can use once per turn, once per Duel, no Battle Phase, no Special Summons or "this card cannot attack".`);
+    if((x.limits||[]).filter(c=>c.k in dr.once).length>1)throw Error(`${where} has both once per turn and once per Duel.`)}
+   for(const x of bands)if(x.lo>x.hi)throw Error(`A die range reads ${x.lo} to ${x.hi}: put the lower result first.`);
+   const seen=bands.flatMap(x=>Array.from({length:x.hi-x.lo+1},(_,i)=>x.lo+i));if(new Set(seen).size!==seen.length)throw Error('Two ranges of the die share a result.');
+   if(bands.length)item.bands=bands;else delete item.bands}
   out.push(item);
  }
  return out;
@@ -158,7 +223,7 @@ function readChain(block,prefix){
 // A workspace state for a card's effects or a relic's block effects.
 function buildState(kind,owner){
  const state={blocks:{languageVersion:0,blocks:[]}};
- if(kind==='card')(owner.effects||[]).forEach((e,i)=>{const inputs={};for(const [cat] of CATS){const c=chain(e[cat]||[],x=>blockType(cat,x.k),cardFields);if(c)inputs[cat]=c}state.blocks.blocks.push({type:'ygo_effect',x:20,y:20+i*260,fields:{KIND:e.kind||'activated'},inputs})});
+ if(kind==='card')(owner.effects||[]).forEach((e,i)=>{const inputs={};for(const [cat] of CATS){const c=chain(e[cat]||[],x=>blockType(cat,x.k),cardFields,cat==='others'?wrapInputs:undefined);if(c)inputs[cat]=c}state.blocks.blocks.push({type:'ygo_effect',x:20,y:20+i*260,fields:{KIND:e.kind||'activated'},inputs})});
  else (owner.blocks||[]).forEach((e,i)=>{const inputs={};const rf=x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='k').map(([k,v])=>['P_'+k,v]));
   const w=chain(e.when?[e.when]:[],x=>`ygo_relic_when__${x.k}`,rf),c=chain(e.if||[],x=>`ygo_relic_if__${x.k}`,rf),d=chain(e.do||[],x=>`ygo_relic_do__${x.k}`,rf);if(w)inputs.when=w;if(c)inputs.if=c;if(d)inputs.do=d;state.blocks.blocks.push({type:'ygo_relic_effect',x:20,y:20+i*220,inputs})});
  return state;
@@ -195,16 +260,16 @@ export function openBlockEditor(kind,owner,onSave){
  const toolbox={kind:'categoryToolbox',contents:kind==='card'
   ?[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_effect'}]},...CATS.map(([cat,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'YGO_'+cat}))]
   :[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_relic_effect'}]},...RELIC_PARTS.map(([part,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'RELIC_'+part}))]};
- const ws=B().inject(area,{toolbox,media:'vendor/blockly/media/',trashcan:true,zoom:{controls:true,wheel:true,startScale:0.85},move:{scrollbars:true,drag:true,wheel:false},grid:{spacing:24,length:2,colour:'#24414e',snap:false}});
+ const ws=B().inject(area,{toolbox,sounds:false,media:'vendor/blockly/media/',trashcan:true,zoom:{controls:true,wheel:true,startScale:0.85},move:{scrollbars:true,drag:true,wheel:false},grid:{spacing:24,length:2,colour:'#24414e',snap:false}});
  // Category contents follow the search box; card blocks show only those that fit the card (at most 80 at a time).
- for(const [cat] of CATS)ws.registerToolboxCategoryCallback('YGO_'+cat,()=>{const q=search.value.trim().toLowerCase();const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,80);return list.length?list.map(b=>({kind:'block',type:blockType(cat,b.key),fields:exampleFields(b)})):[{kind:'label',text:'No block matches the search.'}]});
+ for(const [cat] of CATS)ws.registerToolboxCategoryCallback('YGO_'+cat,()=>{const q=search.value.trim().toLowerCase();const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,80);const blocks=list.map(b=>toolboxBlock(cat,b));if(cat==='others'&&list.some(b=>b.key==='dice_branch'))blocks.push({kind:'block',type:'ygo_band',fields:{LO:'1',HI:'6'}});return blocks.length?blocks:[{kind:'label',text:'No block matches the search.'}]});
  for(const [part] of RELIC_PARTS)ws.registerToolboxCategoryCallback('RELIC_'+part,()=>{const q=search.value.trim().toLowerCase();return RB(part).filter(b=>match(b,q)).map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`}))});
  // "Found": the blocks of every category that match the search, with a label per category (user 2026-12-07: the
  // search bar did nothing until a category was open).
  ws.registerToolboxCategoryCallback('YGO_FOUND',()=>{
   const q=search.value.trim().toLowerCase();if(!q)return [{kind:'label',text:'Type in the search box to find blocks.'}];
   const out=[];
-  if(kind==='card')for(const [cat,label] of CATS){const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,40);if(list.length)out.push({kind:'label',text:label},...list.map(b=>({kind:'block',type:blockType(cat,b.key),fields:exampleFields(b)})))}
+  if(kind==='card')for(const [cat,label] of CATS){const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,40);if(list.length)out.push({kind:'label',text:label},...list.map(b=>toolboxBlock(cat,b)))}
   else for(const [part,label] of RELIC_PARTS){const list=RB(part).filter(b=>match(b,q));if(list.length)out.push({kind:'label',text:label},...list.map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`})))}
   return out.length?out:[{kind:'label',text:'No block matches the search.'}];
  });

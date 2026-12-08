@@ -34,10 +34,19 @@ const opponents=()=>[...game.opponents.map(c=>[String(c.id),`${c.name} (${c.id})
 const relics=()=>relicOptions();
 // Opponent decks by name (data/decks/index.json keys): "Tea Gardner · Tier 1", grouped by tier; tutorial-N are the
 // Opening Duel decks (main deck only).
+// Decks the game reads by file name (Tier 4, WCT 2004...) are named from game.gameDecks: "Aknadin · Tier 2".
+const gameDeckOf=key=>(game.gameDecks||[]).find(d=>d.name===key||d.file===key);
 export const deckLabel=key=>{let m=/^opponent-(\d+)-tier-(\d+)$/.exec(key);if(m)return `${game.opponents.find(o=>String(o.id)===m[1])?.name||'Opponent '+m[1]} · Tier ${m[2]}`;
- m=/^tutorial-(\d+)$/.exec(key);return m?`Opening Duel deck ${m[1]}`:key};
-const deckGroup=key=>{const m=/-tier-(\d+)$/.exec(key);return m?`Tier ${m[1]}`:/^tutorial-/.test(key)?'Opening Duel (first duel of a run)':'Other decks'};
-const decks=()=>game.decks.map(k=>[k,deckLabel(k),deckGroup(k)]).sort((a,b)=>a[2].localeCompare(b[2])||a[1].localeCompare(b[1]));
+ m=/^tutorial-(\d+)$/.exec(key);if(m)return `Opening Duel deck ${m[1]}`;const d=gameDeckOf(key);return d?`${d.opponent} · Tier ${d.tier}`:key};
+const deckGroup=key=>{const m=/-tier-(\d+)$/.exec(key);if(m)return `Tier ${m[1]}`;if(/^tutorial-/.test(key))return 'Opening Duel (first duel of a run)';const d=gameDeckOf(key);return d?`Tier ${d.tier}`:'Other decks'};
+const decks=()=>game.decks.map(k=>[k,deckLabel(k),deckGroup(k)]).sort((a,b)=>a[2].localeCompare(b[2])||a[1].localeCompare(b[1],undefined,{numeric:true}));
+// The Opening Duel picks 1 of these decks at random, so a card meant for it goes in all of them.
+const openingDecks=()=>game.decks.filter(k=>/^tutorial-\d+$/.test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+const openingField={key:'_opening',type:'custom',show:c=>c.type!=='Token',render:(card,rerender)=>{
+ const all=openingDecks(),have=new Set((card.decks||[]).map(d=>d.deck)),missing=all.filter(k=>!have.has(k));
+ return el('div',{class:'row'},el('button',{type:'button',class:'add',disabled:!missing.length,onclick:()=>{(card.decks??=[]).push(...missing.map(deck=>({deck,copies:1})));changed();rerender()}},icon('plus'),
+   el('span',{text:missing.length?`Put it in every Opening Duel deck (${missing.length} more)`:'In every Opening Duel deck'})),
+  el('small',{class:'hint',text:`The first duel of a run uses 1 of ${all.length} decks at random.`}))}};
 const effectKinds=()=>game.effectKinds.map(k=>[k.kind,`${k.kind}${k.sample?' — '+k.sample:''}`]);
 const relicEffects=()=>[...effectKinds(),...[...new Set(game.relics.map(r=>r.effect).filter(e=>e&&!game.effectKinds.some(k=>k.kind===e)))].sort().map(e=>[e,`${e} (a game relic's effect)`])];
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'file';
@@ -216,7 +225,7 @@ export const CARD_FIELDS=({renamed})=>({
  where:[
   {key:'_token',type:'custom',show:c=>c.type==='Token',render:c=>el('p',{class:'hint wide',text:`A token is in no pack or deck: card effects make it, e.g. Duel.CreateToken(tp,${c.id||'<its ID>'}) in a card's Lua script. Give it the name, Type, Attribute, Level, ATK and DEF the token should have.`})},
   {key:'packs',show:c=>c.type!=='Token',label:'In packs',icon:'pack',type:'list',itemLabel:'Pack',addLabel:'Put it in a pack',fields:[{key:'pack',label:'Pack',type:'select',options:packs},{key:'rarity',label:'Rarity',type:'select',options:RARITIES}],title:p=>p.pack?`${p.pack} · ${p.rarity||'Common'}`:'Pack',copy:false},
-  {key:'decks',show:c=>c.type!=='Token',label:'In opponent decks',icon:'deck',type:'list',itemLabel:'Deck',addLabel:'Put it in a deck',fields:[{key:'deck',label:'Deck',type:'select',options:decks},{key:'copies',label:'Copies',type:'number',min:1,max:3},{key:'section',label:'Section',type:'select',empty:'Main Deck',options:[['extra','Extra Deck (Fusion Monsters only)']]}],title:d=>d.deck?`${deckLabel(d.deck)} × ${d.copies||1}${d.section==='extra'?' (Extra Deck)':''}`:'Deck',copy:false}],
+  {key:'decks',show:c=>c.type!=='Token',label:'In opponent decks',icon:'deck',type:'list',itemLabel:'Deck',addLabel:'Put it in a deck',fields:[{key:'deck',label:'Deck',type:'select',options:decks},{key:'copies',label:'Copies',type:'number',min:1,max:3},{key:'section',label:'Section',type:'select',empty:'Main Deck',options:[['extra','Extra Deck (Fusion Monsters only)']]}],title:d=>d.deck?`${deckLabel(d.deck)} × ${d.copies||1}${d.section==='extra'?' (Extra Deck)':''}`:'Deck',copy:false},openingField],
 });
 export const CHANGE_FIELDS=(base,id)=>[
  {key:'name',label:'Name',type:'text',placeholder:base.name||''},
