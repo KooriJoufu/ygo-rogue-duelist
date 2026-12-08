@@ -4,6 +4,7 @@ import {toast} from './ui.js';
 //   Relic effects: the relic blocks (game-data.json "relicBlocks", mod_relic_blocks.py in the game), saved as relic.blocks.
 // Nothing here makes code: the game turns these blocks into its own Lua.
 import {el} from './form.js';
+import {setTokenGame,tokenSpec,tokenList,tokenOf,applyToken,tokenKeys} from './tokens.js';
 const B=()=>globalThis.Blockly;
 const CATS=[['conds','Conditions',200],['costs','Costs',20],['acts','Actions',120],['limits','Limits',290],['others','Others',60]];
 const SLOTS_BY_TYPE=c=>c.type==='Spell Card'?({Normal:'s_normal','Quick-Play':'s_quick',Continuous:'s_cont',Equip:'s_equip',Field:'s_field',Ritual:'s_ritual'}[c.race]||'s_normal'):c.type==='Trap Card'?({Normal:'t_normal',Continuous:'t_cont',Counter:'t_counter'}[c.race]||'t_normal'):/Fusion/.test(c.type)?'m_fusion':/Ritual/.test(c.type)?'m_ritual':'m_main';
@@ -12,7 +13,9 @@ let defined=false,game=null,paramInfo=null;
 
 // ---- Card effect blocks: one Blockly type per randomizer block ----------------------------------------------------
 // Each parameter seen in the catalogue's examples becomes a field: numbers, true/false, a choice when the catalogue only
-// ever uses a few values, text otherwise. Anything else a block holds stays in its "more" field as JSON.
+// ever uses a few values, text otherwise. Settings that are lists (which Summons a trigger counts, card names...) go in
+// an "extra settings" box as JSON, shown only on blocks that take such settings (Deds on Discord, 2026-12-07: "what
+// goes in the more part?"). Anything else a loaded block holds is kept in the block's hidden data, so nothing is lost.
 function collectParams(){
  const seen={};
  const add=(k,v)=>{const s=seen[k]??={values:new Set(),types:new Set()};s.types.add(Array.isArray(v)?'list':typeof v);if(typeof v==='string')s.values.add(v);if(Array.isArray(v)&&v.every(x=>typeof x==='string'))v.forEach(x=>s.values.add(x))};
@@ -23,10 +26,17 @@ function collectParams(){
  return seen;
 }
 const blockType=(cat,key)=>`ygo_${cat}__${key}`;
+// The list or object settings a block takes, with one example value each (for the "extra settings" tooltip).
+function extrasOf(b){
+ const out={};
+ for(const [k,v] of Object.entries(b.example||{}))if(v&&typeof v==='object')out[k]=v;
+ for(const [k,v] of Object.entries(b.params||{}))if(!(k in out)&&paramInfo[k]&&(paramInfo[k].types.has('list')||paramInfo[k].types.has('object')))out[k]=Array.isArray(v)?v[0]:v;
+ return out;
+}
 function paramsOf(b){
  const keys=new Set([...Object.keys(b.params||{}),...Object.keys(b.example||{})]);
  for(const m of String(b.text||'').matchAll(/\{(\w+)\}/g))if(!['s','verb','summon_side'].includes(m[1])&&paramInfo[m[1]])keys.add(m[1]);
- // Lists and objects (names, codes, methods...) stay in the "more" box as JSON.
+ // Lists and objects (names, codes, methods...) go in the "extra settings" box as JSON.
  return [...keys].filter(k=>paramInfo[k]&&!paramInfo[k].types.has('list')&&!paramInfo[k].types.has('object'));
 }
 // Fields start empty: an empty field (or an unticked box, or "—") means the parameter is not set, so loading and saving
@@ -46,8 +56,12 @@ function defineCardBlocks(){
   if(text.length>72)text=text.slice(0,72).replace(/\s+\S*$/,'')+'…';
   let msg=text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(params.includes(k)&&!placed.has(k)){placed.add(k);args.push(fieldFor(k));return `%${args.length}`}return k==='s'?'':`[${k.replace(/_/g,' ')}]`});
   for(const p of params)if(!placed.has(p)){args.push(fieldFor(p));msg+=` · ${p.replace(/_/g,' ')} %${args.length}`}
-  args.push({type:'field_input',name:'MORE',text:''});msg+=` · more %${args.length}`;
-  defs.push({type:blockType(cat,b.key),message0:msg,args0:args,previousStatement:'ygo_'+cat,nextStatement:'ygo_'+cat,colour,tooltip:`${b.label?b.label+' ('+b.key+')':b.key}: ${b.text||''}`});
+  const extras=extrasOf(b);let tip=`${b.label?b.label+' ('+b.key+')':b.key}: ${b.text||''}`;
+  if(Object.keys(extras).length){args.push({type:'field_input',name:'MORE',text:''});msg+=` · extra settings %${args.length}`;
+   tip+=`
+
+Extra settings (optional) are JSON, for example ${JSON.stringify(extras)}. Leave the box empty for the usual behaviour.`}
+  defs.push({type:blockType(cat,b.key),message0:msg,args0:args,previousStatement:'ygo_'+cat,nextStatement:'ygo_'+cat,colour,tooltip:tip});
  }
  defs.push({type:'ygo_effect',message0:'Effect %1',args0:[{type:'field_dropdown',name:'KIND',options:[['activated (or a trigger)','activated'],['always on','continuous'],['a rule of the card','rule']]}],
   message1:'conditions %1',args1:[{type:'input_statement',name:'conds',check:'ygo_conds'}],message2:'costs %1',args2:[{type:'input_statement',name:'costs',check:'ygo_costs'}],
@@ -72,12 +86,16 @@ function defineRelicBlocks(){
   const msg=b.text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(k==='s')return '';const spec=b.params[k];if(!spec)return '';args.push(relicField(k,spec));return `%${args.length}`});
   defs.push({type:`ygo_relic_${part}__${b.key}`,message0:msg,args0:args,previousStatement:'relic_'+part,nextStatement:part==='when'?null:'relic_'+part,colour,tooltip:b.text});
  }
- defs.push({type:'ygo_relic_effect',message0:'Relic effect',message1:'when %1',args1:[{type:'input_statement',name:'when',check:'relic_when'}],
-  message2:'if %1',args2:[{type:'input_statement',name:'if',check:'relic_if'}],message3:'do %1',args3:[{type:'input_statement',name:'do',check:'relic_do'}],colour:230,tooltip:'One effect of the relic.'});
+ defs.push({type:'ygo_relic_effect',message0:'Effect',message1:'when %1',args1:[{type:'input_statement',name:'when',check:'relic_when'}],
+  message2:'if %1',args2:[{type:'input_statement',name:'if',check:'relic_if'}],message3:'do %1',args3:[{type:'input_statement',name:'do',check:'relic_do'}],colour:230,tooltip:'One effect. Leave "when" empty for an effect that is always active during duels.'});
  B().defineBlocksWithJsonArray(defs);
+ // Blocks that make a token get a token picker (tokens.js): the mod's Token cards, then the game's.
+ const options=()=>[['— its own token','']].concat(tokenList().map(t=>[`${t.name}${t.mod?' (this mod)':''} · ${[t.race,t.attr].filter(Boolean).join('/')} ${t.atk}/${t.defense}`,String(t.id)]));
+ for(const key of Object.keys(game.tokenBlocks||{})){const def=B().Blocks[blockType('acts',key)]||B().Blocks[blockType('others',key)];if(!def)continue;
+  const init=def.init;def.init=function(){init.call(this);this.appendDummyInput('TOKEN_ROW').appendField('token').appendField(new (B().FieldDropdown)(options),'TOKEN')}}
 }
 
-export function setupBlocks(data){game=data}
+export function setupBlocks(data){game=data;setTokenGame(data)}
 function ensureDefined(){if(defined)return;paramInfo=collectParams();defineCardBlocks();defineRelicBlocks();defined=true}
 
 // A new block from the toolbox starts with the catalogue's example values (blocks loaded from a mod keep exactly theirs).
@@ -91,18 +109,21 @@ function exampleFields(b){
 const parse=v=>{if(v===''||v==null)return undefined;if(/^-?\d+(\.\d+)?$/.test(v))return Number(v);if(v==='true'||v==='false')return v==='true';return v};
 function chain(items,typeOf,fieldsOf){
  let head=null,tail=null;
- for(const item of items){const type=typeOf(item);if(!type||!B().Blocks[type])continue;const block={type,fields:fieldsOf(item,type)};if(tail)tail.next={block};else head=block;tail=block}
+ for(const item of items){const type=typeOf(item);if(!type||!B().Blocks[type])continue;const {_data,...fields}=fieldsOf(item,type),block={type,fields};if(_data)block.data=_data;if(tail)tail.next={block};else head=block;tail=block}
  return head?{block:head}:undefined;
 }
 function cardFields(item,type){
- const fields={},known=new Set();
+ const fields={},known=new Set(),tok=tokenOf(item),picked=new Set(tok?tokenKeys(item.k):[]);
+ if(tok){fields.TOKEN=String(tok.id);picked.forEach(k=>known.add(k))}
  for(const input of B().Blocks[type]&&blockArgs(type))if(input.startsWith('P_')){
   const k=input.slice(2),v=item[k],options=dropdowns.get(type)?.get(input);
-  // A value a dropdown does not offer stays in "more", so nothing is lost on save.
+  if(picked.has(k))continue;
+  // A value a dropdown does not offer stays in "extra settings" (or the hidden data), so nothing is lost on save.
   if(v===undefined||v===false||v===''||typeof v==='object'||options&&!options.includes(String(v)))continue;
   known.add(k);fields[input]=typeof v==='boolean'?(v?'TRUE':'FALSE'):v}
- const more=Object.fromEntries(Object.entries(item).filter(([k])=>k!=='k'&&!known.has(k)));
- fields.MORE=Object.keys(more).length?JSON.stringify(more):'';
+ const more=Object.fromEntries(Object.entries(item).filter(([k])=>k!=='k'&&!known.has(k))),json=Object.keys(more).length?JSON.stringify(more):'';
+ // Blocks without an "extra settings" box keep such values in the block's hidden data.
+ if(blockArgs(type).includes('MORE'))fields.MORE=json;else if(json)fields._data=json;
  return fields;
 }
 const argCache=new Map(),dropdowns=new Map();
@@ -118,15 +139,17 @@ function readChain(block,prefix){
  const out=[];
  for(let b=block;b;b=b.getNextBlock()){
   const key=b.type.split('__')[1],item={k:key};
+  if(b.data)try{Object.assign(item,JSON.parse(b.data))}catch{}
   for(const input of b.inputList)for(const f of input.fieldRow){
    if(!f.name)continue;
-   if(f.name==='MORE'){const t=String(f.getValue()||'').trim();if(t)try{Object.assign(item,JSON.parse(t))}catch{throw Error(`The "more" box of ${key} is not valid JSON.`)}continue}
+   if(f.name==='MORE'){const t=String(f.getValue()||'').trim();if(t)try{Object.assign(item,JSON.parse(t))}catch{throw Error(`The "extra settings" box of ${key} is not valid JSON.`)}continue}
    if(f.name.startsWith('P_')){
     const raw=f.getValue();
     // A checkbox's value is the text TRUE / FALSE; an unticked box leaves the parameter out.
     if(f instanceof B().FieldCheckbox){if(raw==='TRUE')item[f.name.slice(2)]=true;continue}
     const v=typeof raw==='string'?parse(raw):raw;if(v!==undefined)item[f.name.slice(2)]=v}
   }
+  const token=b.getField('TOKEN')?.getValue();if(token)applyToken(item,token);
   out.push(item);
  }
  return out;
@@ -153,34 +176,60 @@ export function roundTrip(kind,owner){
 }
 
 // ---- The editor window -----------------------------------------------------------------------------------------------
-// kind: 'card' (value = card) or 'relic' (value = relic). onSave(newValue) gets effects / blocks.
+// kind: 'card' (value = card), 'relic' (value = relic) or 'curse' (value = curse: relic blocks that last one duel, so no
+// shop or after-duel blocks, mod_hooks._curse_lua). onSave(newValue) gets effects / blocks.
 export function openBlockEditor(kind,owner,onSave){
  if(!B()){toast('The block editor could not load (vendor/blockly).',{level:'error'});return}
  ensureDefined();
+ const RB=part=>game.relicBlocks[part].filter(b=>kind!=='curse'||!curseOnly(part,b.key));
  const search=el('input',{type:'search',placeholder:kind==='card'?'Search blocks (e.g. draw, destroy, flip)':'Search blocks'});
  const preview=el('p',{class:'block-preview'}),area=el('div',{class:'blockly-area'});
  const save=el('button',{type:'button',class:'primary',text:'Save'}),cancel=el('button',{type:'button',text:'Cancel'});
- const overlay=el('div',{class:'block-editor'},el('div',{class:'block-editor-bar'},el('strong',{text:kind==='card'?`Effects of ${owner.name||'the card'}`:`Effect of ${owner.name||'the relic'}`}),search,cancel,save),area,preview);
+ const overlay=el('div',{class:'block-editor'},el('div',{class:'block-editor-bar'},el('strong',{text:kind==='card'?`Effects of ${owner.name||'the card'}`:`Effect of ${owner.name||(kind==='curse'?'the curse':'the relic')}`}),search,cancel,save),area,preview);
  document.body.append(overlay);
  const slot=kind==='card'?SLOTS_BY_TYPE(owner):null;
- const match=(b,q)=>!q||`${b.key} ${b.label||''} ${b.text||''}`.toLowerCase().includes(q);
+ // Every word of the search must be in the block's key, label or text ("lp gain" finds "gain {n} LP"); "_" counts as a space.
+ const words=q=>q.replace(/_/g,' ').split(/\s+/).filter(Boolean);
+ const match=(b,q)=>{if(!q)return true;const hay=`${b.key} ${b.label||''} ${b.text||''}`.toLowerCase().replace(/_/g,' ');return words(q).every(w=>hay.includes(w))};
+ const found={kind:'category',name:'Found',colour:'#bcdff6',custom:'YGO_FOUND',toolboxitemid:'ygo-found'};
  const toolbox={kind:'categoryToolbox',contents:kind==='card'
-  ?[{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_effect'}]},...CATS.map(([cat,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'YGO_'+cat}))]
-  :[{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_relic_effect'}]},...RELIC_PARTS.map(([part,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'RELIC_'+part}))]};
+  ?[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_effect'}]},...CATS.map(([cat,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'YGO_'+cat}))]
+  :[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_relic_effect'}]},...RELIC_PARTS.map(([part,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'RELIC_'+part}))]};
  const ws=B().inject(area,{toolbox,media:'vendor/blockly/media/',trashcan:true,zoom:{controls:true,wheel:true,startScale:0.85},move:{scrollbars:true,drag:true,wheel:false},grid:{spacing:24,length:2,colour:'#24414e',snap:false}});
  // Category contents follow the search box; card blocks show only those that fit the card (at most 80 at a time).
  for(const [cat] of CATS)ws.registerToolboxCategoryCallback('YGO_'+cat,()=>{const q=search.value.trim().toLowerCase();const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,80);return list.length?list.map(b=>({kind:'block',type:blockType(cat,b.key),fields:exampleFields(b)})):[{kind:'label',text:'No block matches the search.'}]});
- for(const [part] of RELIC_PARTS)ws.registerToolboxCategoryCallback('RELIC_'+part,()=>{const q=search.value.trim().toLowerCase();return game.relicBlocks[part].filter(b=>match(b,q)).map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`}))});
- search.oninput=()=>{const tb=ws.getToolbox();const sel=tb.getSelectedItem();if(sel){tb.clearSelection();tb.setSelectedItem(sel)}};
+ for(const [part] of RELIC_PARTS)ws.registerToolboxCategoryCallback('RELIC_'+part,()=>{const q=search.value.trim().toLowerCase();return RB(part).filter(b=>match(b,q)).map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`}))});
+ // "Found": the blocks of every category that match the search, with a label per category (user 2026-12-07: the
+ // search bar did nothing until a category was open).
+ ws.registerToolboxCategoryCallback('YGO_FOUND',()=>{
+  const q=search.value.trim().toLowerCase();if(!q)return [{kind:'label',text:'Type in the search box to find blocks.'}];
+  const out=[];
+  if(kind==='card')for(const [cat,label] of CATS){const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,40);if(list.length)out.push({kind:'label',text:label},...list.map(b=>({kind:'block',type:blockType(cat,b.key),fields:exampleFields(b)})))}
+  else for(const [part,label] of RELIC_PARTS){const list=RB(part).filter(b=>match(b,q));if(list.length)out.push({kind:'label',text:label},...list.map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`})))}
+  return out.length?out:[{kind:'label',text:'No block matches the search.'}];
+ });
+ let typing=0;
+ search.oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{
+  const tb=ws.getToolbox(),q=search.value.trim(),sel=tb.getSelectedItem(),foundItem=tb.getToolboxItemById('ygo-found');
+  if(q&&foundItem){tb.clearSelection();tb.setSelectedItem(foundItem)}
+  else if(sel){tb.clearSelection();if(sel!==foundItem)tb.setSelectedItem(sel)}
+  search.focus();
+ },120)};
+ search.onkeydown=e=>{if(e.key==='Escape'&&search.value){e.stopPropagation();search.value='';search.oninput()}};
  B().serialization.workspaces.load(buildState(kind,owner),ws);
  const read=()=>readWorkspace(kind,ws);
- const update=()=>{try{const v=read();preview.textContent=kind==='relic'?relicText(v):`${v.length} effect${v.length===1?'':'s'}. Blocks not inside an Effect block are not saved.`;preview.classList.remove('error')}catch(e){preview.textContent=e.message;preview.classList.add('error')}};
+ const update=()=>{try{const v=read();preview.textContent=kind!=='card'?relicText(v):`${v.length} effect${v.length===1?'':'s'}. Blocks not inside an Effect block are not saved.`;preview.classList.remove('error')}catch(e){preview.textContent=e.message;preview.classList.add('error')}};
  ws.addChangeListener(e=>{if(!e.isUiEvent)update()});update();
  const close=()=>{ws.dispose();overlay.remove()};
  cancel.onclick=close;
- save.onclick=()=>{let v;try{v=read()}catch(e){toast(e.message,{level:'error'});return}if(kind==='relic'&&v.some(e=>!e.when)){toast('Every relic effect needs a "when" block.',{level:'error'});return}onSave(v);close()};
+ save.onclick=()=>{let v;try{v=read()}catch(e){toast(e.message,{level:'error'});return}if(kind!=='card'&&v.some(e=>!e.do?.length)){toast(`Every ${kind} effect needs at least one "do" block.`,{level:'error'});return}
+ const bad=kind==='card'?null:v.flatMap(e=>!e.when||e.when.k==='always'?(e.do||[]).filter(b=>!game.relicBlocks.always.includes(b.k)):[])[0];
+ if(bad){toast(`An effect with no "when" block is always active, and "${RB('do').find(b=>b.key===bad.k)?.text.replace(/\{(\w+)\}/g,'…')||bad.k}" cannot be always active: give that effect a "when" block.`,{level:'error',seconds:8});return}
+ if(kind==='curse'&&v.some(e=>curseOnly('when',e.when?.k)||(e.do||[]).some(b=>curseOnly('do',b.k)))){toast('A curse lasts one duel: take out the shop and after-duel blocks.',{level:'error'});return}onSave(v);close()};
 }
 
+// Blocks a curse cannot take: shop and after-duel moments, run coins and LP, and shop amounts.
+const curseOnly=(part,key)=>part==='when'?game.relicBlocks.campaignWhens.includes(key):part==='do'&&(game.relicBlocks.campaignActions.includes(key)||game.relicBlocks.passive.includes(key));
 // The relic's text, as the game writes it (mod_relic_blocks.text).
 export function relicText(effects){
  const W={you:'your',opponent:"your opponent's",each:'each'},cat=part=>Object.fromEntries(game.relicBlocks[part].map(b=>[b.key,b.text]));
@@ -189,8 +238,7 @@ export function relicText(effects){
   .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/1 (additional )?coins/:/$^/,'1 $1coin').replace('1 undefinedcoin','1 coin');
  const W2=cat('when'),I=cat('if'),D=cat('do');
  return (effects||[]).map(e=>{
-  if(!e.when)return '(no "when" block)';
-  const always=e.when.k==='always',limits=(e.if||[]).filter(b=>['once_per_turn','once_per_duel','chance'].includes(b.k)),conds=(e.if||[]).filter(b=>!limits.includes(b)).map(b=>fill(I[b.k]||b.k,b));
+  const always=!e.when||e.when.k==='always',limits=(e.if||[]).filter(b=>['once_per_turn','once_per_duel','chance'].includes(b.k)),conds=(e.if||[]).filter(b=>!limits.includes(b)).map(b=>fill(I[b.k]||b.k,b));
   const acts=(e.do||[]).map(b=>fill(D[b.k]||b.k,b,always));let body=acts.join(', then ');
   // Lasting effects are separate statements ("Shop prices are 10% lower. Shops offer 1 additional relic").
   let s=always?(conds.length?'While '+conds.join(' and ')+', '+acts.join(', and '):acts.map(a=>a.charAt(0).toUpperCase()+a.slice(1)).join('. ')):`${fill(W2[e.when.k]||e.when.k,e.when)}: ${conds.length?'if '+conds.join(' and ')+', ':''}${body}`;

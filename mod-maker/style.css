@@ -221,3 +221,18 @@ select.add-select{justify-self:start;max-width:340px;border-style:dashed}.relic-
 /* Test in a duel window (test-duel.js). */
 .modal:has(.card-picker){width:min(980px,100%)}.td-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.td-side{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}.td-side label{display:flex;gap:8px;align-items:center}.td-side input[type=number]{width:9em}
 .cp-adds.cp-rows{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:2px;align-items:center}.cp-rows .cp-row{font-size:10px;color:var(--muted)}.cp-rows button{padding:1px 0;font-size:10px;white-space:nowrap;overflow:hidden}
+/* Relic kinds (user, 2026-12-07): shadow relics violet, fused relics teal, normal relics the usual blue. */
+.chip.kind-shadow{background:#2d2250;color:#d6c8ff}.chip.kind-fused{background:#15403a;color:#aef0e2}
+details.item.kind-shadow{border-left:3px solid #a88bf0;background:linear-gradient(90deg,#1c1733,var(--panel) 45%)}
+details.item.kind-fused{border-left:3px solid #7fd6c4;background:linear-gradient(90deg,#11302c,var(--panel) 45%)}
+details.item.kind-curse{border-left:3px solid #e59aa8;background:linear-gradient(90deg,#2c171c,var(--panel) 45%)}.chip.kind-curse{background:#45202a;color:#ffc9d2}
+.kind-switch{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.kind-switch button{border:0;border-radius:0;background:transparent;padding:6px 14px}
+.kind-switch button[aria-pressed=true].kind-normal{background:#1f5266;color:var(--accent)}.kind-switch button[aria-pressed=true].kind-shadow{background:#3a2c66;color:#e2d6ff}.kind-switch button[aria-pressed=true].kind-fused{background:#1b4e47;color:#c2f6ea}
+pre.game-code{max-height:360px;overflow:auto;background:#0a151c;border:1px solid var(--line);border-radius:7px;padding:8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;margin:6px 0}
+
+/* Curse icon picker: the game's curse icons as a grid (schemas.js curseIcon). */
+.icon-grid{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.icon-pick{width:44px;height:44px;padding:4px;border-radius:8px;border:1px solid var(--line,#2a3a4a);background:transparent;cursor:pointer;display:grid;place-items:center}
+.icon-pick img{width:32px;height:32px;object-fit:contain}
+.icon-pick.on{border-color:#bcdff6;box-shadow:0 0 0 2px #bcdff6 inset}
+.icon-pick .icon-none{font-size:10px;line-height:1.1;text-align:center}

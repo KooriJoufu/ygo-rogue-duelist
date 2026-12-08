@@ -15,7 +15,8 @@ export async function testDuelSetup(subject){
  const placed=id=>['hand','monsters','spells'].some(k=>s.you[k].includes(id));
  if(subject.card&&!placed(subject.card))s.you.hand.unshift(subject.card);
  if(subject.relic&&!s.you.relics.includes(subject.relic))s.you.relics.unshift(subject.relic);
- const group=(side,key,label,badge)=>({label,badge,row:side==='you'?'You':'Opp.',short:{hand:'Hand',monsters:'Mon.',spells:'S/T'}[key],ids:()=>s[side][key],add:id=>s[side][key].push(id),remove:id=>{const i=s[side][key].indexOf(id);if(i>=0)s[side][key].splice(i,1)}});
+ // Copies (Discord, 2026-12-07): up to 10 cards in a hand, 5 monsters, 5 Spells & Traps.
+ const group=(side,key,label,badge)=>({label,badge,max:key==='hand'?10:5,row:side==='you'?'You':'Opp.',short:{hand:'Hand',monsters:'Mon.',spells:'S/T'}[key],ids:()=>s[side][key],add:id=>s[side][key].push(id),remove:id=>{const i=s[side][key].indexOf(id);if(i>=0)s[side][key].splice(i,1)}});
  const picker=cardPicker({groups:[group('you','hand','Your hand','H'),group('you','monsters','Your monsters','M'),group('you','spells','Your Spells & Traps','S'),
   group('opponent','hand','Opponent hand','oH'),group('opponent','monsters','Opponent monsters','oM'),group('opponent','spells','Opponent Spells & Traps','oS')],empty:'None.'});
  const lp=side=>{const i=el('input',{type:'number',min:1,max:1000000,step:500,value:s[side].lp,'aria-label':side==='you'?'Your LP':'Opponent LP'});i.onchange=()=>{s[side].lp=Math.max(1,Math.min(1000000,Number(i.value)||8000));i.value=s[side].lp};return i};

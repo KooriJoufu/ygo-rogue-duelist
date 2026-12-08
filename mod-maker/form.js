@@ -18,6 +18,8 @@ const iconButton=(name,title,onclick,cls='')=>el('button',{type:'button',class:'
 let changed=()=>{};
 export function onChange(fn){changed=fn}
 const clean=(obj,key,value)=>{if(value===''||value===undefined||value===null||(Array.isArray(value)&&!value.length))delete obj[key];else obj[key]=value;changed()};
+// [[value,label,group]]: a third value puts the option in an <optgroup> of that name (relics by kind).
+const optionEls=opts=>{const out=[],groups=new Map();for(const o of opts){const e=el('option',{value:String(o[0]),text:o[1]});if(!o[2]){out.push(e);continue}let g=groups.get(o[2]);if(!g){g=el('optgroup',{label:o[2]});groups.set(o[2],g);out.push(g)}g.append(e)}return out};
 const optionsOf=(spec,obj)=>(typeof spec.options==='function'?spec.options(obj):spec.options)||[];
 
 // Which list items are open, kept across re-renders (a re-render must not fold what the maker is editing).
@@ -41,6 +43,7 @@ export function form(fields,obj,rerender){
 }
 
 function field(spec,obj,rerender){
+ if(typeof spec.placeholder==='function'||typeof spec.hint==='function')spec={...spec,placeholder:typeof spec.placeholder==='function'?spec.placeholder(obj):spec.placeholder,hint:typeof spec.hint==='function'?spec.hint(obj):spec.hint};
  const id='f'+Math.random().toString(36).slice(2,9),label=el('label',{for:id,text:spec.label||spec.key});
  const wrap=el('div',{class:'field field-'+spec.type});
  const hint=spec.hint?el('small',{class:'hint',text:spec.hint}):null;
@@ -62,7 +65,7 @@ function field(spec,obj,rerender){
   case 'select':{
    input=el('select',{id});
    input.append(el('option',{value:'',text:spec.empty||'—'}));
-   for(const [v,l] of optionsOf(spec,obj).map(o=>Array.isArray(o)?o:[o,o]))input.append(el('option',{value:String(v),text:l}));
+   input.append(...optionEls(optionsOf(spec,obj).map(o=>Array.isArray(o)?o:[o,o])));
    input.value=value===undefined?'':String(value);
    if(value!==undefined&&input.value!==String(value)){input.append(el('option',{value:String(value),text:String(value)}));input.value=String(value)}
    input.onchange=()=>{const raw=input.value,num=spec.numeric&&raw!==''?Number(raw):raw;clean(obj,spec.key,raw===''?undefined:num);if(spec.after)spec.after(obj);if(spec.rerender)rerender()};break;}
@@ -117,7 +120,8 @@ function list(spec,obj,rerender,hint){
  shown.forEach((i,v)=>{
   const item=items[i],title=spec.title?spec.title(item,v):`${spec.itemLabel||'Item'} ${v+1}`;
   const move=(to,e)=>{e.preventDefault();[items[to],items[i]]=[items[i],items[to]];changed();rerender()};
-  const row=el('details',{class:'item'},el('summary',{},summaryThumb(spec,item),el('span',{class:'item-title',text:title}),
+  const badge=spec.badge?.(item);
+  const row=el('details',{class:'item'+(spec.rowClass?' '+(spec.rowClass(item)||''):'')},el('summary',{},summaryThumb(spec,item),el('span',{class:'item-title',text:title}),badge?el('span',{class:'chip '+(badge[1]||''),text:badge[0]}):null,
    el('span',{class:'item-tools'},
     iconButton('up','Move up',e=>move(shown[v-1],e)),iconButton('down','Move down',e=>move(shown[v+1],e)),
     spec.copy===false?null:iconButton('copy','Duplicate',e=>{e.preventDefault();const twin=spec.copy?spec.copy(item):structuredClone(item);items.splice(i+1,0,twin);reveal(twin);changed();rerender()}),
@@ -140,14 +144,15 @@ function map(spec,obj,rerender,hint){
   const value=entries[key];
   // spec.keyOptions: the key is picked from a dropdown of names (a game duelist, relic, pack...) rather than typed.
   const opts=spec.keyOptions?spec.keyOptions():null;
-  const keyInput=opts?el('select',{class:'map-key','aria-label':spec.keyLabel||'Key'},...(opts.some(([v])=>String(v)===key)?[]:[[key,key]]).concat(opts).filter(([v])=>String(v)===key||!(String(v) in entries)).map(([v,l])=>el('option',{value:String(v),text:l}))):
+  const keyInput=opts?el('select',{class:'map-key','aria-label':spec.keyLabel||'Key'},...optionEls((opts.some(([v])=>String(v)===key)?[]:[[key,key]]).concat(opts).filter(([v])=>String(v)===key||!(String(v) in entries)))):
    el('input',{type:'text',value:key,class:'map-key','aria-label':spec.keyLabel||'Key'});
   keyInput.value=key;
   if(spec.keyList&&!opts)keyInput.setAttribute('list',spec.keyList);
   keyInput.onclick=e=>e.preventDefault();keyInput.onkeydown=e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()};
   keyInput.onchange=()=>{let next=keyInput.value.trim();const m=/\((\d+)\)\s*$/.exec(next);if(m&&spec.keyNumeric)next=m[1];if(!next||next===key||next in entries){keyInput.value=key;return}const out={};for(const [k,v] of Object.entries(entries))out[k===key?next:k]=v;obj[spec.key]=out;spec.renamed?.(key,next);changed();rerender()};
   const title=spec.title?spec.title(key,value):'';
-  const row=el('details',{class:'item'},el('summary',{},summaryThumb(spec,{key,value}),el('span',{class:'map-label',text:spec.keyLabel||'Key'}),keyInput,el('span',{class:'item-title muted',text:title}),
+  const badge=spec.badge?.(key,value);
+  const row=el('details',{class:'item'+(spec.rowClass?' '+(spec.rowClass(key,value)||''):'')},el('summary',{},summaryThumb(spec,{key,value}),el('span',{class:'map-label',text:spec.keyLabel||'Key'}),keyInput,el('span',{class:'item-title muted',text:title}),badge?el('span',{class:'chip '+(badge[1]||''),text:badge[0]}):null,
    el('span',{class:'item-tools'},iconButton('trash','Remove',e=>{e.preventDefault();delete entries[key];clean(obj,spec.key,Object.keys(entries).length?entries:undefined);rerender();
     toast(`Removed ${spec.keyLabel||'entry'} ${key}.`,{action:{label:'Undo',icon:'undo',run:()=>{(obj[spec.key]??={})[key]=value;changed();rerender()}}})},'danger'))));
   row.dataset.find=(key+' '+title).toLowerCase();
@@ -158,7 +163,7 @@ function map(spec,obj,rerender,hint){
  if(spec.keyOptions){
   // Adding picks the key from the same dropdown (only keys not changed yet).
   const pick=el('select',{class:'add-select','aria-label':spec.addLabel||'Add'},el('option',{value:'',text:'+ '+(spec.addLabel||'Add')+'…'}),
-   ...spec.keyOptions().filter(([v])=>!(String(v) in entries)).map(([v,l])=>el('option',{value:String(v),text:l})));
+   ...optionEls(spec.keyOptions().filter(([v])=>!(String(v) in entries))));
   pick.onchange=()=>{const k=pick.value;if(!k)return;const item=spec.make?spec.make(k):(spec.fields?{}:'');entries[k]=item;if(typeof item==='object')reveal(item);obj[spec.key]=entries;changed();rerender()};
   wrap.append(pick);return wrap;
  }

@@ -7,6 +7,7 @@ import {ask,toast} from './ui.js';
 import {assetURL,moveAsset} from './assets.js';
 import {game,CARD_FIELDS,CHANGE_FIELDS,cardId,nextCardId,MONSTER_TYPES,openBlocks,onSchemaChange,artSourcePath,testDuelFor} from './schemas.js';
 import {renderCard,renderCardJPEG} from './card-art.js';
+import {tokenText} from './tokens.js';
 
 let selected=null;               // {kind: 'add', index} or {kind: 'change', id}
 const luaChosen=new WeakSet();   // cards switched to "Lua script" before a script was written
@@ -45,6 +46,7 @@ const TO_VERB={destroy:'destroy',banish:'banish',hand:'return to the hand',gy:'s
 const orList=a=>a.length>1?a.slice(0,-1).join(', ')+' or '+a[a.length-1]:a[0]||'';
 const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 function fillBlock(text,p){
+ text=String(text||'').replace('{position}',{attack:' in face-up Attack Position',defense:' in Defense Position'}[p.position]||'');
  const n=p.n??1,v={n,s:n===1?'':'s',def_n:p.def_n??n,race:p.race||'',attr:p.attr||'',level:p.level??2,six:n*12,nth:ordinal(n),name:p.name||'',
   names:orList((p.names||[]).map(x=>`"${x}"`)),names_or:orList((p.names||[]).map(x=>`"${x}"`)),races_or:orList(p.races||[]),
   side:{opp:'monsters your opponent controls',you:'monsters you control',all:'monsters on the field',both:'monsters on the field'}[p.side]||'monsters your opponent controls',
@@ -55,9 +57,18 @@ function fillBlock(text,p){
   deck_dest:p.to==='decktop'?'on top of your Deck':'into your Deck',card_type_name:p.card_type||p.kind||'Spell/Trap'};
  return String(text||'').replace(/\{(\w+)\}/g,(all,k)=>v[k]!==undefined&&v[k]!==''?String(v[k]).trim():p[k]!==undefined&&typeof p[k]!=='object'?String(p[k]):'…');
 }
+// An always-on block among an activated effect's actions becomes its own always-on effect, first, as the game does
+// (mod_hooks.split_always_on): "This card's effects cannot be negated. When this card is Summoned: draw ...".
+const isAlways=b=>game.blocks.acts?.find(x=>x.key===b?.k)?.always;
+export function splitAlwaysOn(effects){
+ return (effects||[]).flatMap(e=>{const acts=e.acts||[],always=acts.filter(isAlways);
+  if((e.kind||'activated')!=='activated'||!always.length||always.length===acts.length)return [e];
+  return [{...e,acts:acts.filter(b=>!isAlways(b))},{kind:'continuous',acts:always}]});
+}
 export function effectText(effects){
- const part=(cat,list)=>(list||[]).map(b=>fillBlock(game.blocks[cat]?.find(x=>x.key===b.k)?.text||b.k,b)).filter(Boolean);
- return (effects||[]).map(e=>{
+ const part=(cat,list)=>(list||[]).map(b=>tokenText(fillBlock(game.blocks[cat]?.find(x=>x.key===b.k)?.text||b.k,b),b)).filter(Boolean);
+ const order={rule:0,continuous:1,activated:2};
+ return splitAlwaysOn(effects).map((e,i)=>[e,i]).sort(([a,i],[b,j])=>(order[a.kind||'activated']??3)-(order[b.kind||'activated']??3)||i-j).map(([e])=>e).map(e=>{
   const conds=part('conds',e.conds),costs=part('costs',e.costs),acts=part('acts',e.acts),limits=part('limits',e.limits),others=part('others',e.others);
   let t=(conds.length?conds.join(', ')+': ':'')+(costs.length?costs.join(', ')+'; ':'')+[...acts,...others].join(', then ');
   t=t.charAt(0).toUpperCase()+t.slice(1);if(t&&!/[.!]$/.test(t))t+='.';
@@ -66,7 +77,7 @@ export function effectText(effects){
 }
 
 // ---- What the card looks like ----------------------------------------------------------------------------------------
-const FRAME=c=>c.type==='Spell Card'?'spell':c.type==='Trap Card'?'trap':/Fusion/.test(c.type)?'fusion':/Ritual/.test(c.type)?'ritual':/Normal Monster/.test(c.type)?'normal':'effect';
+const FRAME=c=>c.type==='Spell Card'?'spell':c.type==='Trap Card'?'trap':/Fusion/.test(c.type)?'fusion':/Ritual/.test(c.type)?'ritual':/Normal Monster|Token/.test(c.type)?'normal':'effect';
 export function cardFace(c,{art=null,text=''}={}){
  const monster=MONSTER_TYPES.includes(c.type),frame=FRAME(c);
  const kind=monster?`[${[c.race||'?',...(c.type==='Normal Monster'?[]:[c.type.replace(/ Monster$/,'').replace(/^Effect$/,'Effect')])].join(' / ')}]`:`[${c.type==='Spell Card'?'Spell':'Trap'} Card${c.race&&c.race!=='Normal'?' · '+c.race:''}]`;

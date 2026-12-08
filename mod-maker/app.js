@@ -1,7 +1,7 @@
 // YGO Rogue Duelist Mod Maker: makes mod ZIPs the game's Mod Manager installs (docs/modding/MODDING.md in the game).
-import {project,file,load,save,saveSoon,onSaved,exportZip,importZip,blank,check,prune,LANGUAGES,allLanguages,TEXT_FILE} from './store.js';
+import {project,file,load,save,saveSoon,onSaved,exportZip,importZip,blank,check,prune,LANGUAGES,allLanguages,TEXT_FILE,renumbered} from './store.js';
 import {form,onChange,el,codeEditor,reveal,isCode,LANG} from './form.js';
-import {EDITORS,CATEGORIES,TEMPLATES,setGame,game,onSchemaChange,setForm,setBlockEditor,cardId,setDeckToast,setDuelTester} from './schemas.js';
+import {EDITORS,CATEGORIES,TEMPLATES,setGame,game,onSchemaChange,setForm,setBlockEditor,cardId,setDeckToast,setDuelTester,modDecks,changedGameDecks} from './schemas.js';
 import {testDuelSetup} from './test-duel.js';
 import {setupBlocks,openBlockEditor,relicText} from './blocks-editor.js';
 import {testInGame,testState,onTestChange,gameURL,setGameURL} from './test-in-game.js';
@@ -60,6 +60,7 @@ function find(t){
  item('packs.json','add','packs','pack','Pack',p=>p.name||p.id||'Pack');
  item('characters.json','add','duelists','duelist','Duelist',c=>c.name||c.key||'Duelist');
  item('relics.json','add','relics','relic','Relic',r=>r.name||r.key||'Relic');
+ item('curses.json','add','curses','curse','Curse',c=>c.name||c.key||'Curse');
  item('achievements.json','add','achievements','trophy','Achievement',a=>a.name||'Achievement');
  item('events.json','events','events','event','Event',e=>e.on||'Event');
  for(const p of Object.keys(project.text))add(p,'Code file','code',()=>{codePath=p;go('code')});
@@ -86,7 +87,7 @@ const INTROS={
  code:'Every code and style file of the mod in one place. Each file is also shown where it is used (a card, a relic, a rule).',
  check:'Fix every error, try the mod in the game, then export the ZIP. Players install it from the Mods icon under the Discord icon on the main menu.',
 };
-const SEE_ALSO={cards:['packs','texts'],packs:['cards'],duelists:['opponents','packs'],opponents:['duelists','run'],relics:['weights','code'],weights:['relics'],run:['bosses','levels'],bosses:['run'],levels:['run'],achievements:['run'],events:['menus','assets'],menus:['events','assets'],layout:['assets'],assets:['code'],texts:['cards'],code:['assets']};
+const SEE_ALSO={cards:['packs','texts'],packs:['cards'],duelists:['opponents','packs'],opponents:['duelists','run'],relics:['curses','weights','code'],curses:['relics','code'],weights:['relics'],run:['bosses','levels'],bosses:['run'],levels:['run'],achievements:['run'],events:['menus','assets'],menus:['events','assets'],layout:['assets'],assets:['code'],texts:['cards'],code:['assets']};
 
 function render(){
  renderNav();datalists();header();
@@ -158,8 +159,9 @@ function renderHome(){
   tile('cards',[say(n('cards/cards.json','add'),'new card','new cards'),say(n('cards/cards.json','change'),'changed card','changed cards')],[['New card',()=>quickAdd('cards')]]),
   tile('packs',[say(n('packs.json','add'),'new pack','new packs'),say(n('packs.json','change'),'changed pack','changed packs')],[['New pack',()=>quickAdd('packs','add')]]),
   tile('duelists',[say(countOf('duelists'),'duelist','duelists')],[['New duelist',()=>quickAdd('duelists','add')]]),
-  tile('opponents',[say((project.files['characters.json']?.add||[]).filter(c=>c.playable===false).length,'opponent','opponents'),say(Object.keys(project.text).filter(p=>p.endsWith('.ydk')).length,'deck','decks')],[['New opponent',()=>quickAdd('opponents','add')]]),
+  tile('opponents',[say((project.files['characters.json']?.add||[]).filter(c=>c.playable===false).length,'opponent','opponents'),say(modDecks().length,'deck','decks'),say(changedGameDecks().length,'changed game deck','changed game decks')],[['New opponent',()=>quickAdd('opponents','add')]]),
   tile('relics',[say(n('relics.json','add'),'new relic','new relics'),say(n('relics.json','change'),'changed relic','changed relics')],[['New relic',()=>quickAdd('relics','add')]]),
+  tile('curses',[say(n('curses.json','add'),'new curse','new curses'),say(n('curses.json','change'),'changed curse','changed curses')],[['New curse',()=>quickAdd('curses','add')]]),
   tile('run',[say(n('run.json','rules'),'rule','rules')],[['New rule',()=>quickAdd('run','rules')]]),
   tile('achievements',[say(n('achievements.json','add'),'achievement','achievements')],[['New achievement',()=>quickAdd('achievements','add')]]),
   tile('events',[say(n('events.json','events'),'event','events'),say(n('events.json','emotes'),'emote','emotes')],[['New event',()=>quickAdd('events','events')]]),
@@ -280,11 +282,12 @@ function renderTexts(rerender){
 
 // ---- All code files ----------------------------------------------------------------------------------------------------
 let codePath=null;
-const CODE_GROUPS=[[/^cards\/scripts\//,'Card scripts','card'],[/^relics\//,'Relic scripts','relic'],[/^rules\//,'Rule scripts','rule'],[/^code\/lua\//,'Lua for every duel','code'],[/^code\/python\//,'Python','code'],[/^code\//,'JavaScript','code'],[/\.css$/,'Styles','screen'],[/./,'Other','file']];
-const KINDS=[['code/main.js','JavaScript: runs when the game starts'],['code/python/hooks.py','Python hooks'],['code/lua/global.lua','Lua: every duel'],['ui/style.css','Styles (CSS)'],['rules/my-rule.lua','Lua: a duel rule'],['relics/my_relic.lua','Lua: a relic'],['cards/scripts/c200000001.lua','Lua: a card script']];
+const CODE_GROUPS=[[/^cards\/scripts\//,'Card scripts','card'],[/^relics\//,'Relic scripts','relic'],[/^curses\//,'Curse scripts','curse'],[/^rules\//,'Rule scripts','rule'],[/^code\/lua\//,'Lua for every duel','code'],[/^code\/python\//,'Python','code'],[/^code\//,'JavaScript','code'],[/\.css$/,'Styles','screen'],[/./,'Other','file']];
+const KINDS=[['code/main.js','JavaScript: runs when the game starts'],['code/python/hooks.py','Python hooks'],['code/lua/global.lua','Lua: every duel'],['ui/style.css','Styles (CSS)'],['rules/my-rule.lua','Lua: a duel rule'],['relics/my_relic.lua','Lua: a relic'],['cards/scripts/c201000001.lua','Lua: a card script']];
 function usedOf(p){
  let m=/^cards\/scripts\/c(\d+)\.lua$/.exec(p);if(m){const c=(project.files['cards/cards.json']?.add||[]).find(c=>String(c.id)===m[1]);return c?`Card ${c.name||m[1]}`:project.files['cards/cards.json']?.change?.[m[1]]?`Changed card ${m[1]}`:'No card with this ID'}
- m=/^relics\/(.+)\.lua$/.exec(p);if(m)return (project.files['relics.json']?.add||[]).some(r=>r.key===m[1])?`Relic ${m[1]}`:'No relic with this key';
+ m=/^relics\/(.+)\.(lua|py)$/.exec(p);if(m)return (project.files['relics.json']?.add||[]).some(r=>r.key===m[1])?`Relic ${m[1]}`:project.files['relics.json']?.change?.[m[1]]?`Changed relic ${m[1]}`:'No relic with this key';
+ m=/^curses\/(.+)\.lua$/.exec(p);if(m)return (project.files['curses.json']?.add||[]).some(c=>c.key===m[1])?`Curse ${m[1]}`:project.files['curses.json']?.change?.[m[1]]?`Changed curse ${m[1]}`:'No curse with this key';
  if(/^rules\//.test(p))return JSON.stringify(project.files).includes(p)?'A duel_start rule':'No rule names this file';
  return '';
 }
@@ -347,7 +350,7 @@ document.querySelector('#import').onclick=openMod;
 document.querySelector('#new').onclick=newMod;
 document.querySelector('#import-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const v=await ask({title:`Open ${f.name}?`,icon:'open',text:'It replaces the mod you are making. Export that one first to keep a copy.',buttons:[{label:'Open it',value:true,kind:'primary'},{label:'Cancel',value:null}]});if(!v)return;
- try{await importZip(f);forgetURLs();selectCard(null);changed();go('home');toast(`Opened ${f.name}.`,{level:'ok'})}catch(error){toast(error.message,{level:'error'})}};
+ try{await importZip(f);forgetURLs();selectCard(null);changed();go('home');toast(renumbered.length?`Opened ${f.name}. Card IDs moved to 201,000,000 and up: ${renumbered.map(([a,b])=>a+' → '+b).join(', ')}. Export it again for the game.`:`Opened ${f.name}.`,{level:'ok',seconds:renumbered.length?12:3.5})}catch(error){toast(error.message,{level:'error'})}};
 addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();toast('Saved on this device.',{level:'ok'})}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.querySelector('#nav-search')?.focus()}
@@ -356,5 +359,6 @@ addEventListener('keydown',e=>{
 // ---- Start -------------------------------------------------------------------------------------------------------------
 const data=await (await fetch('data/game-data.json')).json();
 setGame(data);setupBlocks(data);setBlockEditor(openBlockEditor,relicText);await load();header();render();
+if(renumbered.length)toast(`Card IDs moved to 201,000,000 and up (the old ones belong to the game's randomized cards): ${renumbered.map(([a,b])=>a+' → '+b).join(', ')}.`,{seconds:12});
 saveState.replaceChildren(icon('check'),el('span',{text:'Saved on this device'}));saveState.className='save-state saved';
 globalThis.modMaker={project,game:()=>game,render,cardId,go};

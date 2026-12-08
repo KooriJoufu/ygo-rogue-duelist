@@ -2,7 +2,7 @@
   "_guide": "New cards go in add. Readable fields are enough: the game fills in the engine data. effects are lists of blocks (data/randomizer/BLOCKS.md); the card text is written from them when desc is empty. packs and decks say where the card goes. Changes to existing cards go in change, keyed by card ID.",
   "add": [
     {
-      "id": 200100001,
+      "id": 201100001,
       "name": "Twin Fortune",
       "type": "Spell Card",
       "race": "Normal",
@@ -13,7 +13,7 @@
       "packs": [{"pack": "MOD-SKY", "rarity": "Super Rare"}, {"pack": "EN-LOB", "rarity": "Rare"}]
     },
     {
-      "id": 200100002,
+      "id": 201100002,
       "name": "Gust Sprite",
       "type": "Flip Effect Monster",
       "race": "Winged Beast",
@@ -30,7 +30,7 @@
       "decks": [{"deck": "opponent-22-tier-1", "copies": 2}]
     },
     {
-      "id": 200100003,
+      "id": 201100003,
       "name": "Sky Sentinel",
       "type": "Normal Monster",
       "race": "Winged Beast",

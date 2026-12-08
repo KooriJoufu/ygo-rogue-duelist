@@ -21,13 +21,13 @@ edits a mod by hand. The full file format is in [MODDING.md](MODDING.md); workin
    RAR files are not read. At most 256 MB unpacked and 20,000 files.
 4. **Safe paths only.** No `..` and none of `: * ? " < > |` in names. File names are case-sensitive.
 5. **The game's file names.** The loader only reads the files it knows (`cards/cards.json`, `packs.json`,
-   `characters.json`, `relics.json`, `weights.json`, `run.json`, `bosses.json`, `challenges.json`,
+   `characters.json`, `relics.json`, `curses.json`, `weights.json`, `run.json`, `bosses.json`, `challenges.json`,
    `achievements.json`, `events.json`, `menus.json`, `ui/layout.json`, `ui/*.css`, `i18n/<lang>.json`,
    `data/<name>.json`, `assets/...`, `sound/...`, `textures/...` and the code files below). Anything else is
    carried along but ignored.
 6. **JSON in UTF-8.** Every data file uses the same `add` / `change` / `remove` shape (see "Changing game data" in
    MODDING.md). Invalid JSON stops the mod from loading and the Mod Manager names the file.
-7. **New card IDs from 200,000,000 to 299,999,999.** Pick a block of your own so two mods don't collide.
+7. **New card IDs from 201,000,000 to 299,999,999.** Pick a block of your own so two mods don't collide.
 8. **Code is optional and needs the player's trust.** `code/main.js`, `*.py` and `*.lua` files make the game ask
    the player to trust the mod before it runs them. Without trust, the rest of the mod still loads. Mods made only
    from blocks and JSON never ask.
@@ -59,6 +59,7 @@ edits a mod by hand. The full file format is in [MODDING.md](MODDING.md); workin
 
 - `mod.json` inside a second folder (`my-mod/my-mod/mod.json`): zip the folder that holds `mod.json` directly.
 - An `id` with capitals or spaces (`My Mod`): use `my-mod`.
-- A new card with an ID below 200,000,000: those belong to the game's cards. To edit a game card, put it under
+- A new card with an ID below 201,000,000: those belong to the game's cards (191,000,000 to 200,999,999 are its
+  randomized cards, which never join the collection). To edit a game card, put it under
   `change` in `cards/cards.json` instead.
 - A ZIP saved with LZMA, BZip2 or a password: re-save it as a normal ZIP (Deflate).

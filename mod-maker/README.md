@@ -1,7 +1,9 @@
 # YGO Rogue Duelist · Mod Maker
 
 Makes mod ZIPs for YGO Rogue Duelist without code: cards (effects from the game's own effect blocks, as drag-and-drop
-blocks), packs, duelists and loadouts, relics (effects from drag-and-drop when/if/do blocks) and relic weights, run
+blocks), packs, duelists and loadouts, opponents' decks (new ones, or changes to the game's), relics (normal, fused
+and shadow relics with effects from drag-and-drop when/if/do blocks; the game's relics with their own Lua to read or
+edit, and Python for what relics do outside duels), curses (the same blocks or Lua) and relic weights, run
 rules, bosses, Challenge Levels, achievements, events, menus, screen edits, pictures, sounds and texts. Code files
 (JavaScript, Python, Lua) can be added too; players are asked to trust mods with code. The format is the one in the game's `docs/modding/MODDING.md`.
 
@@ -42,8 +44,11 @@ then open http://127.0.0.1:4260.
 - `vendor/blockly/`: Blockly 13.5.0 (Apache 2.0, see its `LICENSE`): `blockly_compressed.js`, `msg/en.js`, `media/`.
 - `lib/mod-zip.js`, `lib/mod-format.js`, `lib/randomized-card-art.js`: copied from the game (`android/web/`), so
   exports match what the game reads. Copy them again when the game's versions change.
-- `data/game-data.json`: the game's cards, packs, duelists, opponents, decks, relics, relic effect kinds, effect
-  blocks, shop weights and the game's real cards as blocks. Made by the game's tools, never by hand:
+- `data/relic-code.json`: each game relic's own duel Lua, loaded the first time "The game's code" opens on a changed
+  relic. Written by the same export as `game-data.json`.
+- `data/game-data.json`: the game's cards, packs, duelists, opponents, decks, relics, curses, relic effect kinds, effect
+  blocks, tokens (for the token box on blocks that make one), shop weights and the game's real cards as blocks.
+  `data/curse-icons/`: the game's curse icons for the curse icon picker, written by the same export. Made by the game's tools, never by hand:
 
       python/python.exe tools/export_mod_maker_data.py mod-maker/data/game-data.json
       python/python.exe tools/tests/test_mod_maker_data.py mod-maker/data/game-data.json

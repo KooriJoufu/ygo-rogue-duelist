@@ -2,8 +2,9 @@
 // Saved on this device (IndexedDB) after every change; imported from and exported to the game's mod ZIP format.
 import {readZip,writeZip} from './lib/mod-zip.js';
 import {inspectMod,describeMod,checkManifest,CODE_FILE} from './lib/mod-format.js';
+import {refreshTokens} from './tokens.js';
 
-export const JSON_FILES=['mod.json','cards/cards.json','packs.json','characters.json','relics.json','weights.json','run.json','bosses.json','challenges.json','achievements.json','events.json','menus.json','ui/layout.json'];
+export const JSON_FILES=['mod.json','cards/cards.json','packs.json','characters.json','relics.json','curses.json','weights.json','run.json','bosses.json','challenges.json','achievements.json','events.json','menus.json','ui/layout.json'];
 export const TEXT_FILE=/\.(js|mjs|py|lua|css|txt|md|ydk)$/i;
 export const LANGUAGES=['de','es','fr','it','ja','ko','pt','zh'];
 // The game's languages plus the ones this mod adds (i18n/<code>.json with "language": {"name", "locale", "flag"}).
@@ -31,8 +32,25 @@ export async function save(){
 }
 export async function load(){
  try{const d=await db();const saved=await new Promise((resolve,reject)=>{const q=d.transaction('projects').objectStore('projects').get('current');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
-  if(saved){project.files=saved.files||{};project.text=saved.text||{};project.assets=saved.assets||{};return true}}catch(e){console.warn(e)}
+  if(saved){project.files=saved.files||{};project.text=saved.text||{};project.assets=saved.assets||{};if(renumberCards())saveSoon();return true}}catch(e){console.warn(e)}
  blank();return false;
+}
+
+// Card IDs 191,000,000 to 200,999,999 are the game's randomized cards (they last one run and never join the collection),
+// so mod cards from 201,000,000 (testers' feedback, 2026-12-07: mod cards were missing from the Collection). Projects
+// made before then get their cards moved there, with every mention of the old ID (fields, keys, file names, code).
+export let renumbered=[];
+const RANDOM_RANGE=id=>id>=191000000&&id<201000000;
+export function renumberCards(){
+ const add=project.files['cards/cards.json']?.add||[],used=new Set(add.map(c=>Number(c.id))),map=new Map();
+ for(const c of add){const id=Number(c.id);if(!RANDOM_RANGE(id)||map.has(id))continue;let next=id>=200000000?id+1000000:201000001;while(used.has(next))next++;used.add(next);map.set(id,next)}
+ renumbered=[...map];if(!map.size)return false;
+ const token=new RegExp(`(?<![0-9])(${[...map.keys()].join('|')})(?![0-9])`,'g'),swap=t=>t.replace(token,m=>String(map.get(Number(m))));
+ const walk=v=>Array.isArray(v)?v.map(walk):v&&typeof v==='object'&&!(v instanceof Uint8Array)?Object.fromEntries(Object.entries(v).map(([k,x])=>[swap(k),walk(x)])):typeof v==='number'&&map.has(v)?map.get(v):typeof v==='string'&&map.has(Number(v))&&String(Number(v))===v?String(map.get(Number(v))):v;
+ for(const path of Object.keys(project.files))project.files[path]=walk(project.files[path]);
+ project.text=Object.fromEntries(Object.entries(project.text).map(([p,t])=>[swap(p),typeof t==='string'?swap(t):t]));
+ project.assets=Object.fromEntries(Object.entries(project.assets).map(([p,a])=>[swap(p),a]));
+ return true;
 }
 
 // ---- The mod's files ------------------------------------------------------------------------------------------------
@@ -53,7 +71,7 @@ export function modFiles(){
  for(const [path,asset] of Object.entries(project.assets))if(!path.startsWith('cards/art-source/'))out.set(path,asset.bytes instanceof Uint8Array?asset.bytes:new Uint8Array(asset.bytes));
  return out;
 }
-export async function exportZip(){return writeZip(modFiles())}
+export async function exportZip(){refreshTokens();return writeZip(modFiles())}
 export async function importZip(blob){
  const files=await readZip(blob);await inspectMod(files);
  project.files={};project.text={};project.assets={};
@@ -62,7 +80,7 @@ export async function importZip(blob){
   if(TEXT_FILE.test(path)){project.text[path]=dec.decode(bytes);continue}
   project.assets[path]={bytes,type:mimeOf(path)};
  }
- saveSoon();
+ renumberCards();saveSoon();
 }
 export const mimeOf=path=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg'})[path.split('.').pop().toLowerCase()]||'application/octet-stream';
 
@@ -80,7 +98,7 @@ export function check(game){
  for(const c of cards.add||[]){
   const id=Number(c.id);
   if(!Number.isInteger(id))err(`A new card has no whole-number ID (${c.name||'no name'}).`);
-  else{if(gameIds.has(id))err(`Card ${id} already exists in the game: change it under "Changed cards" instead.`);if(seen.has(id))err(`Card ID ${id} is used twice.`);seen.add(id);if(id<200000000||id>299999999)warn(`Card ${id} is outside 200,000,000-299,999,999, where mod cards do not clash with the game.`)}
+  else{if(gameIds.has(id))err(`Card ${id} already exists in the game: change it under "Changed cards" instead.`);if(seen.has(id))err(`Card ID ${id} is used twice.`);seen.add(id);if(RANDOM_RANGE(id))err(`Card ${id}: IDs 191,000,000 to 200,999,999 belong to the game's randomized cards. Use 201,000,000 to 299,999,999.`);else if(id<201000000||id>299999999)warn(`Card ${id} is outside 201,000,000-299,999,999, where mod cards do not clash with the game.`)}
   if(!c.name)err(`Card ${c.id}: it needs a name.`);
   if(!c.type)err(`Card ${c.id}: it needs a card type.`);
   if(!project.assets[`cards/art-source/${c.id}.png`]&&!project.assets[`cards/art-source/${c.id}.jpg`]&&!files.has(`cards/art/${c.id}.jpg`)&&!files.has(`cards/art/${c.id}.png`))note(`Card ${c.id} (${c.name||'?'}) has no art yet: its art box is empty.`);
@@ -95,17 +113,58 @@ export function check(game){
   if(n<9)err(`Pack ${p.id} has ${n} different cards; a pack needs at least 9.`);
   if(!files.has(`assets/packs/${p.id}.jpg`))note(`Pack ${p.id} has no pack picture (assets/packs/${p.id}.jpg).`);
  }
+ for(const c of (project.files['cards/cards.json']||{}).add||[]){
+  if(c.type==='Token'&&(c.packs?.length||c.decks?.length))err(`Token ${c.id} (${c.name||'?'}): tokens go in no pack or deck; card effects make them.`);
+  const per={};for(const d of c.decks||[]){if(!d.deck)continue;per[d.deck]=(per[d.deck]||0)+Math.max(1,Number(d.copies)||1);
+   if(d.section==='extra'&&!/Fusion/.test(c.type||''))err(`Card ${c.id} (${c.name||'?'}): only Fusion Monsters go in an Extra Deck (${d.deck}).`);
+   if(d.section==='extra'&&/^tutorial-/.test(d.deck))warn(`Card ${c.id}: Opening Duel decks have no Extra Deck, so it never appears in ${d.deck}'s.`)}
+  for(const [deck,n] of Object.entries(per))if(n>3)err(`Card ${c.id} (${c.name||'?'}): ${n} copies in ${deck}; a deck holds 3 at most.`);
+  // Blocks that make "a token" of their own choosing need one picked (tokens.js).
+  for(const e of c.effects||[])for(const b of [...(e.acts||[]),...(e.others||[])]){const spec=game.tokenBlocks?.[b.k];
+   if(spec?.filter&&!b[spec.keys.code])err(`Card ${c.id} (${c.name||'?'}): pick the token its "${b.k}" block makes.`);
+   else if(spec&&b[spec.keys.code]&&!(game.tokens||[]).some(t=>t.id===Number(b[spec.keys.code]))&&!((project.files['cards/cards.json']||{}).add||[]).some(x=>x.type==='Token'&&Number(x.id)===Number(b[spec.keys.code])))
+    err(`Card ${c.id} (${c.name||'?'}): its "${b.k}" block makes token ${b[spec.keys.code]}, which is not a Token card of this mod or the game.`)}
+ }
  const relicKeys=new Set(game.relics.map(r=>r.key));
+ const curseKeys=new Set((game.curses||[]).map(c=>c.key));
+ // A curse icon is a picture of the mod (assets/curses/) or one of the game's icon names (mod_hooks.CURSE_ICON).
+ const curseIconCheck=(who,icon)=>{if(!icon)return;if(/\.(png|jpe?g|webp|svg)$/i.test(icon)){if(!/^[A-Za-z0-9_-]{1,60}\.[a-z]+$/i.test(icon))err(`${who}: its picture name "${icon}" may only use letters, digits, - and _.`);else if(!files.has(`assets/curses/${icon}`))err(`${who}: its icon assets/curses/${icon} is missing.`)}
+  else if(!(game.curseIcons||[]).includes(icon))err(`${who}: "${icon}" is not one of the game's curse icons.`)};
+ // An effect with no "when" block is always active (mod_relic_blocks.normalize), like "While you own this relic".
+ const LIMITS=['once_per_turn','once_per_duel','chance'];
+ const alwaysCheck=(who,e)=>{if(e.when?.k&&e.when.k!=='always')return;const bad=(e.do||[]).find(b=>!game.relicBlocks.always.includes(b.k));
+  if(bad)err(`${who}: "${bad.k}" needs a "when" block. An effect without one is always active, which only takes ATK and DEF changes, piercing, battle damage and shop blocks.`);
+  if((e.if||[]).some(b=>LIMITS.includes(b.k)))err(`${who}: an always-active effect (no "when" block) cannot be once per turn, once per duel or random.`)};
+ for(const c of (project.files['curses.json']||{}).add||[]){
+  if(!/^[a-z0-9_]{2,40}$/.test(c.key||''))err(`Curse "${c.key||''}": its key must be 2-40 lowercase letters, digits or "_".`);
+  if(curseKeys.has(c.key))err(`Curse ${c.key} already exists in the game: change it instead.`);
+  if(!c.blocks?.length&&!files.has(`curses/${c.key}.lua`))err(`Curse ${c.key} has no effect: blocks or a Lua file.`);
+  if(!c.description&&!c.blocks?.length)err(`Curse ${c.key} needs a text.`);
+  curseIconCheck(`Curse ${c.key}`,c.icon);
+  for(const e of c.blocks||[]){
+   if(!e.do?.length)err(`Curse ${c.key}: a block effect has no action.`);
+   alwaysCheck(`Curse ${c.key}`,e);
+   if(game.relicBlocks.campaignWhens.includes(e.when?.k)||(e.do||[]).some(b=>game.relicBlocks.campaignActions.includes(b.k)||game.relicBlocks.passive.includes(b.k)))err(`Curse ${c.key}: a curse lasts one duel, so it takes no shop or after-duel blocks.`);
+  }
+ }
+ for(const [k,ch] of Object.entries((project.files['curses.json']||{}).change||{}))curseIconCheck(`Curse ${k}`,ch?.icon);
  for(const r of (project.files['relics.json']||{}).add||[]){
   if(!/^[a-z0-9_]{2,40}$/.test(r.key||''))err(`Relic "${r.key||''}": its key must be 2-40 lowercase letters, digits or "_".`);
   if(relicKeys.has(r.key))err(`Relic ${r.key} already exists in the game: change it instead.`);
-  if(!r.effect&&!r.blocks?.length&&!files.has(`relics/${r.key}.lua`))warn(`Relic ${r.key} has no effect: blocks, an effect kind or a Lua file.`);
+  if(!r.effect&&!r.blocks?.length&&!files.has(`relics/${r.key}.lua`)&&!files.has(`relics/${r.key}.py`))warn(`Relic ${r.key} has no effect: blocks, an effect kind, Lua or Python.`);
+  if(r.shadow&&!String(r.key).startsWith('cursed_'))err(`Shadow relic ${r.key}: its key must start with "cursed_".`);
+  if(Array.isArray(r.fused_from)){
+   const known=new Set([...relicKeys,...((project.files['relics.json']||{}).add||[]).map(x=>x.key)]);
+   if(String(r.key).startsWith('cursed_'))err(`Relic ${r.key} cannot be both a shadow relic and a fused relic.`);
+   if(r.fused_from.length<2)err(`Fused relic ${r.key} needs at least 2 pieces.`);
+   for(const k of r.fused_from)if(!known.has(k)||k===r.key)err(`Fused relic ${r.key}: "${k}" is not a relic it can be made of.`);
+   if(r.needed!=null&&!(r.needed>=2&&r.needed<r.fused_from.length))err(`Fused relic ${r.key}: pieces needed must be 2 or more and fewer than its ${r.fused_from.length} pieces.`);
+  }
   if(!r.description&&!r.blocks?.length&&(!r.effect||files.has(`relics/${r.key}.lua`)))warn(`Relic ${r.key} needs a description.`);
   for(const e of r.blocks||[]){
-   if(!e.when?.k)err(`Relic ${r.key}: a block effect has no "when" block.`);
    if(!e.do?.length)err(`Relic ${r.key}: a block effect has no action.`);
    for(const [part,list] of [['when',e.when?[e.when]:[]],['if',e.if||[]],['do',e.do||[]]])for(const b of list)if(!game.relicBlocks[part].some(x=>x.key===b.k))err(`Relic ${r.key}: "${b.k}" is not a relic ${part} block.`);
-   if(e.when?.k==='always'&&(e.do||[]).some(b=>!['boost_atk','boost_def','weaken_atk'].includes(b.k)))err(`Relic ${r.key}: "While you own this relic" only takes ATK and DEF changes.`);
+   alwaysCheck(`Relic ${r.key}`,e);
   }
  }
  for(const c of (project.files['characters.json']||{}).add||[]){

@@ -8,28 +8,40 @@ import {game} from './schemas.js';
 
 // ---- Relics -------------------------------------------------------------------------------------------------------------
 export function relicList(){
- const mine=(project.files['relics.json']?.add||[]).filter(r=>r.key).map(r=>({key:r.key,name:r.name||r.key,mod:true}));
- const out=[...game.relics.map(r=>({key:r.key,name:r.name,fused:!!r.fused})),...mine];
+ const mine=(project.files['relics.json']?.add||[]).filter(r=>r.key).map(r=>({key:r.key,name:r.name||r.key,mod:true,shadow:r.key.startsWith('cursed_'),fused:Array.isArray(r.fused_from)}));
+ const out=[...game.relics.map(r=>({key:r.key,name:r.name,fused:!!r.fused,shadow:!!r.shadow,outside:!!r.outside})),...mine];
  return out.sort((a,b)=>a.name.localeCompare(b.name));
 }
 export const relicName=key=>relicList().find(r=>r.key===key)?.name||key;
+// Normal, fused and shadow relics look different everywhere (user, 2026-12-07): a group per kind in dropdowns, a tinted
+// chip and row. Shadow relics are known by their key ("cursed_"), like in the game.
+export const relicKind=r=>r?.shadow?'shadow':r?.fused?'fused':'normal';
+export const KIND_GROUP={normal:'Relics',fused:'Fused relics',shadow:'Shadow relics'};
+export const kindOfKey=key=>relicKind(relicList().find(r=>r.key===key));
+// [[key, label, group]] for a dropdown with a group per kind (form.js makes optgroups of the third value).
+export const relicOptions=(list=relicList())=>list.map(r=>[r.key,r.name+(r.mod?' (this mod)':''),KIND_GROUP[relicKind(r)]]);
+// <option>s grouped by kind, normal relics first.
+export function groupedOptions(opts){
+ const groups=new Map();for(const o of opts){const g=o[2]||'';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(o)}
+ const order=[...groups.keys()].sort((a,b)=>Object.values(KIND_GROUP).indexOf(a)-Object.values(KIND_GROUP).indexOf(b));
+ return order.flatMap(g=>{const os=groups.get(g).map(([v,l])=>el('option',{value:String(v),text:l}));return g?[el('optgroup',{label:g},...os)]:os});
+}
 // A dropdown of relics by name; onPick(key) after a choice. exclude: keys not to list.
 export function relicSelect(onPick,{exclude=[],label='Add a relic…',list=relicList()}={}){
  const skip=new Set(exclude);
- const s=el('select',{class:'add-select','aria-label':label},el('option',{value:'',text:'+ '+label}),
-  ...list.filter(r=>!skip.has(r.key)).map(r=>el('option',{value:r.key,text:r.name+(r.mod?' (this mod)':r.fused?' (fused)':'')})));
+ const s=el('select',{class:'add-select','aria-label':label},el('option',{value:'',text:'+ '+label}),...groupedOptions(relicOptions(list.filter(r=>!skip.has(r.key)))));
  s.onchange=()=>{if(s.value)onPick(s.value);s.value=''};
  return s;
 }
 // Relic chips with a remove button each and a dropdown to add more. get() -> keys, set(keys).
-export function relicChips(get,set,{empty='None',label}={}){
+export function relicChips(get,set,{empty='None',label,filter=null}={}){
  const box=el('div',{class:'relic-chips'});
  const draw=()=>{
   const list=get()||[];
-  box.replaceChildren(el('div',{class:'chips-edit'},...list.map(key=>el('span',{class:'chip'},el('span',{text:relicName(key)}),
+  box.replaceChildren(el('div',{class:'chips-edit'},...list.map(key=>el('span',{class:'chip kind-'+kindOfKey(key)},el('span',{text:relicName(key)}),
    el('button',{type:'button',class:'icon-button',title:`Take ${relicName(key)} out`,onclick:()=>{set(list.filter(x=>x!==key));draw()}},icon('close')))),
    list.length?null:el('span',{class:'muted',text:empty})),
-   relicSelect(key=>{set([...list,key]);draw()},{exclude:list,label}));
+   relicSelect(key=>{set([...list,key]);draw()},{exclude:list,label,list:filter?relicList().filter(filter):relicList()}));
  };
  draw();
  return box;

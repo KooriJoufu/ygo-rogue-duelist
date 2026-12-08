@@ -18,7 +18,7 @@ const scan=id=>load(`game/cards/${id}.jpg`);
 let fonts=null;
 const fontsReady=()=>fonts??=Promise.all([document.fonts.load('600 20px "Spectral SC"'),document.fonts.load('500 20px "Spectral"')]).catch(()=>{});
 
-const frameOf=c=>/Fusion/.test(c.type)?'fusion':/Ritual/.test(c.type)?'ritual':c.type==='Normal Monster'?'normal':'effect';
+const frameOf=c=>/Fusion/.test(c.type)?'fusion':/Ritual/.test(c.type)?'ritual':c.type==='Normal Monster'||c.type==='Token'?'normal':'effect';
 // "[Beast/Effect]", "[Dragon/Fusion/Effect]", "[Insect/Flip/Effect]": the game's type line.
 export function typeLine(c){
  const kind={'Normal Monster':[],'Effect Monster':['Effect'],'Flip Effect Monster':['Flip','Effect'],'Fusion Monster':['Fusion'],'Ritual Monster':['Ritual'],'Ritual Effect Monster':['Ritual','Effect'],

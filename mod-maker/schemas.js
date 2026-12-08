@@ -5,7 +5,8 @@ import {el} from './form.js';
 import {assetURL,moveAsset} from './assets.js';
 import {cardPicker} from './card-picker.js';
 import {icon} from './icons.js';
-import {relicChips,duelistOptions,loadoutOptions,namePicker,relicList} from './pickers.js';
+import {relicChips,duelistOptions,loadoutOptions,namePicker,relicList,relicOptions,relicKind} from './pickers.js';
+import {ask,toast as say} from './ui.js';
 import {weightsSections,setWeightsChange,categoryOptions} from './weights-editor.js';
 
 export let game=null;
@@ -18,7 +19,7 @@ let duelTestFn=()=>{};export function setDuelTester(fn){duelTestFn=fn}
 export const testDuelFor=subject=>duelTestFn(subject);
 
 // ---- Lists to choose from (the game's own plus what this mod adds) --------------------------------------------------
-export const MONSTER_TYPES=['Normal Monster','Effect Monster','Flip Effect Monster','Fusion Monster','Ritual Monster','Ritual Effect Monster','Spirit Monster','Toon Monster','Union Effect Monster','Gemini Monster'];
+export const MONSTER_TYPES=['Normal Monster','Effect Monster','Flip Effect Monster','Fusion Monster','Ritual Monster','Ritual Effect Monster','Spirit Monster','Toon Monster','Union Effect Monster','Gemini Monster','Token'];
 export const CARD_TYPES=[...MONSTER_TYPES,'Spell Card','Trap Card'];
 export const RACES=['Warrior','Spellcaster','Fairy','Fiend','Zombie','Machine','Aqua','Pyro','Rock','Winged Beast','Plant','Insect','Thunder','Dragon','Beast','Beast-Warrior','Dinosaur','Fish','Sea Serpent','Reptile','Psychic','Divine-Beast'];
 export const ATTRIBUTES=['DARK','LIGHT','EARTH','WATER','FIRE','WIND','DIVINE'];
@@ -30,8 +31,13 @@ const mine=path=>project.files[path]||{};
 const packs=()=>[...game.packs.map(p=>[p.id,`${p.name} (${p.id})`]),...(mine('packs.json').add||[]).filter(p=>p.id).map(p=>[p.id,`${p.name||p.id} (this mod)`])];
 const characters=()=>[...game.characters.map(c=>[String(c.id),`${c.name} (${c.id})`]),...(mine('characters.json').add||[]).filter(c=>c.key).map(c=>[c.key,`${c.name||c.key} (this mod)`])];
 const opponents=()=>[...game.opponents.map(c=>[String(c.id),`${c.name} (${c.id})`]),...(mine('characters.json').add||[]).filter(c=>c.key&&c.opponent).map(c=>[c.key,`${c.name||c.key} (this mod)`])];
-const relics=()=>[...game.relics.map(r=>[r.key,`${r.name} (${r.key})`]),...(mine('relics.json').add||[]).filter(r=>r.key).map(r=>[r.key,`${r.name||r.key} (this mod)`])];
-const decks=()=>game.decks;
+const relics=()=>relicOptions();
+// Opponent decks by name (data/decks/index.json keys): "Tea Gardner · Tier 1", grouped by tier; tutorial-N are the
+// Opening Duel decks (main deck only).
+export const deckLabel=key=>{let m=/^opponent-(\d+)-tier-(\d+)$/.exec(key);if(m)return `${game.opponents.find(o=>String(o.id)===m[1])?.name||'Opponent '+m[1]} · Tier ${m[2]}`;
+ m=/^tutorial-(\d+)$/.exec(key);return m?`Opening Duel deck ${m[1]}`:key};
+const deckGroup=key=>{const m=/-tier-(\d+)$/.exec(key);return m?`Tier ${m[1]}`:/^tutorial-/.test(key)?'Opening Duel (first duel of a run)':'Other decks'};
+const decks=()=>game.decks.map(k=>[k,deckLabel(k),deckGroup(k)]).sort((a,b)=>a[2].localeCompare(b[2])||a[1].localeCompare(b[1]));
 const effectKinds=()=>game.effectKinds.map(k=>[k.kind,`${k.kind}${k.sample?' — '+k.sample:''}`]);
 const relicEffects=()=>[...effectKinds(),...[...new Set(game.relics.map(r=>r.effect).filter(e=>e&&!game.effectKinds.some(k=>k.kind===e)))].sort().map(e=>[e,`${e} (a game relic's effect)`])];
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'file';
@@ -127,10 +133,31 @@ function shopCards(o,k){
  return el('div',{class:'field'},el('label',{text:'Cards'}),el('small',{class:'hint',text:base?'Cards the shop can feature for this category. The game\'s are already in: tap one to take it out.':'A new category holds exactly the cards you pick.'}),
   cardPicker({groups:[group],onChange:()=>changed(),empty:'No cards: pick some from All cards.'}));
 }
+// Each relic of a category has a strength (game 2026-12-07): strong takes the whole boost, medium and light a share of it
+// (x5 / x3 / x2 at the game's 5). A relic new to a category is strong; "relic_tiers" in the mod sets the others.
+const TIER_NAMES={strong:'Strong',medium:'Medium',light:'Light'};
 function shopRelics(o,k){
- const base=shopCat(k)?.relics||[];
+ const base=shopCat(k)?.relics||[],baseTiers=shopCat(k)?.tiers||{};
+ const shares=game.shop?.tier_shares||{strong:1,medium:.5,light:.25},boost=game.shop?.boost??5;
+ const times=t=>Math.round((1+(boost-1)*(shares[t]??1))*10)/10;
+ const name=r=>relicList().find(x=>x.key===r)?.name||r;
+ const tiers=el('div');
+ const drawTiers=()=>{
+  const list=o.relics||base;
+  tiers.replaceChildren(...list.map(r=>{
+   const s=el('select',{'aria-label':`${name(r)}: strength`},...Object.keys(TIER_NAMES).map(t=>el('option',{value:t,text:`${TIER_NAMES[t]} ×${times(t)}`})));
+   s.value=o.relic_tiers?.[r]||baseTiers[r]||'strong';
+   s.onchange=()=>{const t={...(o.relic_tiers||{})};if(s.value===(baseTiers[r]||'strong'))delete t[r];else t[r]=s.value;if(Object.keys(t).length)o.relic_tiers=t;else delete o.relic_tiers;changed()};
+   return el('div',{class:'row'},el('span',{text:name(r)}),s);
+  }));
+ };
+ drawTiers();
  return el('div',{class:'field'},el('label',{text:'Relics boosted after a Duel in this category'}),
-  relicChips(()=>o.relics||base,next=>{if(JSON.stringify([...next].sort())===JSON.stringify([...base].sort()))delete o.relics;else o.relics=next;delete o.add_relics;delete o.remove_relics;changed()},{label:'Add a relic…'}));
+  relicChips(()=>o.relics||base,next=>{if(JSON.stringify([...next].sort())===JSON.stringify([...base].sort()))delete o.relics;else o.relics=next;delete o.add_relics;delete o.remove_relics;
+   if(o.relic_tiers){for(const r of Object.keys(o.relic_tiers))if(!next.includes(r))delete o.relic_tiers[r];if(!Object.keys(o.relic_tiers).length)delete o.relic_tiers}
+   drawTiers();changed()},{label:'Add a relic…'}),
+  el('small',{class:'hint',text:'How strongly each relic is boosted: strong for relics about exactly this category, medium for close fits, light for loose ones.'}),
+  tiers);
 }
 function ruleTitle(r){
  const what=r.relic?relicList().find(x=>x.key===r.relic)?.name||r.relic:r.card_category?`Cards: ${categoryOptions(project.files['weights.json']).find(x=>x[0]===r.card_category)?.[1]||r.card_category}`:r.single?`Card ${r.single}`:r.category?`Group ${r.category}`:'Rule';
@@ -172,7 +199,7 @@ const cardArt=id=>id!=null?({key:'_art',label:'Card picture (the whole card)',ty
 export const CARD_FIELDS=({renamed})=>({
  basics:[
   {key:'name',label:'Name',type:'text',placeholder:'Skybound Dragon'},
-  {key:'id',label:'Card ID',type:'number',hint:'Your own range: 200,000,000 to 299,999,999.',after:(c,old)=>{if(old&&old!==c.id)renamed(old)}},
+  {key:'id',label:'Card ID',type:'number',hint:'Your own range: 201,000,000 to 299,999,999.',after:(c,old)=>{if(old&&old!==c.id)renamed(old)}},
   {key:'type',label:'Card type',type:'select',options:CARD_TYPES,rerender:true,after:c=>{
    // A Spell or Trap has no Attribute, Level or stats, and its "race" is its kind; a monster's is its Type.
    if(isMonster(c)){if(!RACES.includes(c.race))c.race='Warrior';c.attribute??='DARK'}
@@ -187,8 +214,9 @@ export const CARD_FIELDS=({renamed})=>({
   cardArt(),
   {key:'desc',label:'Card text',type:'textarea',hint:'Leave it empty when the effect is made of blocks: the game writes the text, in every language.'}],
  where:[
-  {key:'packs',label:'In packs',icon:'pack',type:'list',itemLabel:'Pack',addLabel:'Put it in a pack',fields:[{key:'pack',label:'Pack',type:'select',options:packs},{key:'rarity',label:'Rarity',type:'select',options:RARITIES}],title:p=>p.pack?`${p.pack} · ${p.rarity||'Common'}`:'Pack',copy:false},
-  {key:'decks',label:'In opponent decks',icon:'deck',type:'list',itemLabel:'Deck',addLabel:'Put it in a deck',fields:[{key:'deck',label:'Deck',type:'select',options:decks},{key:'copies',label:'Copies',type:'number',min:1,max:3},{key:'section',label:'Section',type:'select',options:['main','extra']}],title:d=>d.deck?`${d.deck} × ${d.copies||1}`:'Deck',copy:false}],
+  {key:'_token',type:'custom',show:c=>c.type==='Token',render:c=>el('p',{class:'hint wide',text:`A token is in no pack or deck: card effects make it, e.g. Duel.CreateToken(tp,${c.id||'<its ID>'}) in a card's Lua script. Give it the name, Type, Attribute, Level, ATK and DEF the token should have.`})},
+  {key:'packs',show:c=>c.type!=='Token',label:'In packs',icon:'pack',type:'list',itemLabel:'Pack',addLabel:'Put it in a pack',fields:[{key:'pack',label:'Pack',type:'select',options:packs},{key:'rarity',label:'Rarity',type:'select',options:RARITIES}],title:p=>p.pack?`${p.pack} · ${p.rarity||'Common'}`:'Pack',copy:false},
+  {key:'decks',show:c=>c.type!=='Token',label:'In opponent decks',icon:'deck',type:'list',itemLabel:'Deck',addLabel:'Put it in a deck',fields:[{key:'deck',label:'Deck',type:'select',options:decks},{key:'copies',label:'Copies',type:'number',min:1,max:3},{key:'section',label:'Section',type:'select',empty:'Main Deck',options:[['extra','Extra Deck (Fusion Monsters only)']]}],title:d=>d.deck?`${deckLabel(d.deck)} × ${d.copies||1}${d.section==='extra'?' (Extra Deck)':''}`:'Deck',copy:false}],
 });
 export const CHANGE_FIELDS=(base,id)=>[
  {key:'name',label:'Name',type:'text',placeholder:base.name||''},
@@ -197,7 +225,7 @@ export const CHANGE_FIELDS=(base,id)=>[
  cardArt(id),
  {key:'desc',label:'Text',type:'textarea',rows:4,placeholder:base.desc||''},
  {key:'data',label:'What duels use (EDOPro data)',type:'json',hint:'Change it with the text and stats, e.g. {"attack": 500, "defense": 400, "level": 4}.'}];
-export function nextCardId(){const used=new Set((mine('cards/cards.json').add||[]).map(c=>Number(c.id)));let id=200000001;while(used.has(id))id++;return id}
+export function nextCardId(){const used=new Set((mine('cards/cards.json').add||[]).map(c=>Number(c.id)));let id=201000001;while(used.has(id))id++;return id}
 
 // ---- Relics -----------------------------------------------------------------------------------------------------------
 const signatures=(key='cards',label='Signature cards')=>({key,label,type:'custom',render:o=>el('div',{class:'field wide'},el('label',{text:label}),
@@ -206,12 +234,62 @@ const RELIC_LUA=key=>`-- Runs in every duel while the player owns the relic ${ke
 const relicArt={key:'art',label:'Picture (square)',type:'asset',kind:'image',own:true,square:true,toPath:v=>/\.(png|jpe?g|webp|gif)$/i.test(v)?`assets/relics/${v}`:null,toValue:p=>p.replace(/^assets\/relics\//,''),
  suggest:(r,f,ext)=>r.key?`assets/relics/${r.key}.${ext}`:null,need:'Give the relic a key first.',placeholder:'storm-charm.png, or a card\'s name',list:'dl-card-names',
  hint:'Upload a picture (assets/relics/), or write a card\'s name to use that card\'s art.'};
+// Relic kinds (user, 2026-12-07): a shadow relic's key starts with "cursed_" (the game knows them by it); a fused relic
+// lists the relics it is made of in "fused_from".
+const kindOf=r=>r.shadow||String(r.key||'').startsWith('cursed_')?'shadow':Array.isArray(r.fused_from)?'fused':'normal';
+const KIND_HINT={normal:'Sold in shops and offered as rewards.',
+ fused:'The player never buys it: once they own its pieces, the pieces fuse into it, like the game\'s fused relics.',
+ shadow:'Offered after boss duels beside the game\'s shadow relics, never sold in shops. Its key starts with cursed_.'};
+// A relic's picture and code files follow its key.
+function moveRelicFiles(r,old){
+ if(!old||old===r.key)return;
+ for(const x of ['png','jpg','jpeg','webp','gif'])if(r.art===`${old}.${x}`){moveAsset(`assets/relics/${old}.${x}`,`assets/relics/${r.key}.${x}`);r.art=`${r.key}.${x}`}
+ for(const x of ['lua','py'])if(project.text[`relics/${old}.${x}`]!=null){project.text[`relics/${r.key}.${x}`]=project.text[`relics/${old}.${x}`];delete project.text[`relics/${old}.${x}`]}
+}
+const relicKindField={key:'_kind',type:'custom',render:(r,rerender)=>{
+ const now=kindOf(r);
+ const set=k=>{if(k===now)return;const old=r.key;delete r.shadow;delete r.needed;
+  if(k==='fused')r.fused_from??=[];else delete r.fused_from;
+  if(k==='shadow'){r.shadow=true;delete r.price;if(r.key&&!r.key.startsWith('cursed_'))r.key='cursed_'+r.key}
+  else if(r.key?.startsWith('cursed_')&&r.key.length>9)r.key=r.key.slice(7);
+  moveRelicFiles(r,old);changed();rerender()};
+ const b=(k,label,tip)=>el('button',{type:'button',class:'kind-'+k,'aria-pressed':String(now===k),title:tip,onclick:()=>set(k)},el('span',{text:label}));
+ return el('div',{class:'field wide'},el('label',{text:'Kind'}),
+  el('div',{class:'kind-switch',role:'group','aria-label':'Kind of relic'},b('normal','Normal relic',KIND_HINT.normal),b('fused','Fused relic',KIND_HINT.fused),b('shadow','Shadow relic',KIND_HINT.shadow)),
+  el('small',{class:'hint',text:KIND_HINT[now]}))}};
+const fusedFields=[
+ {key:'_pieces',type:'custom',show:r=>kindOf(r)==='fused',render:(r,rerender)=>el('div',{class:'field wide'},el('label',{text:'Made of (2 relics or more)'}),
+  relicChips(()=>r.fused_from||[],l=>{r.fused_from=l;if(r.needed!=null&&!(r.needed>=2&&r.needed<l.length))delete r.needed;changed();rerender()},{label:'Add a piece…',empty:'No pieces yet: pick the relics it is made of.',filter:x=>x.key!==r.key}),
+  el('small',{class:'hint',text:(r.fused_from?.length||0)<2?'Pick at least 2 relics.':'They leave the player\'s relics when they fuse.'}))},
+ {key:'needed',label:'Pieces needed (empty: all of them)',type:'number',min:2,show:r=>kindOf(r)==='fused'&&(r.fused_from?.length||0)>2,
+  hint:r=>r.needed?`Any ${r.needed} of its ${r.fused_from.length} pieces fuse into it.`:`All ${r.fused_from.length} pieces are needed. 2 here lets any 2 of them fuse.`}];
+// What a relic's Python can do outside duels (mod_hooks.relic_moment and relic_amount in the game).
+const amountKinds=()=>[...new Set(game.relics.filter(r=>r.amountKind).map(r=>r.effect))].sort();
+const RELIC_PY=(name,base=null)=>`# Runs outside duels while the player owns ${name}. run is the run's save:
+# run['gold'] (coins), run['lp'] (Life Points), run['shop_rerolls']... Every function is optional.
+
+def amount(run, kind):
+    # Adds to the totals the game reads outside duels. kind is one of:
+    # ${amountKinds().join(', ')}
+${base?.amountKind?`    return ${base.amount} if kind == '${base.effect}' else 0  # what ${base.name} itself gives`:"    return 20 if kind == 'discount' else 0  # e.g. 20% off in shops"}
+
+def on_duel_won(run, info):
+    # info['rng'] gives random numbers, info['relic'] is this relic's key. Also: on_boss_won, on_duel_lost.
+    pass
+
+def on_shop_opened(run, info):
+    # Also: on_shop_rerolled, on_acquired (the moment the player gets it), on_item_bought, on_relic_bought,
+    # on_pack_bought, on_single_bought (info['item'] is what was bought).
+    pass
+`;
+const relicPyField=(path,name,base,hint)=>({key:'_py',label:'Python outside duels (code)',type:'code',path,template:r=>RELIC_PY(name(r),base),need:'Give the relic a key first.',hint});
 const relicFields=[
  {key:'name',label:'Name',type:'text',placeholder:'Storm Charm'},
- {key:'key',label:'Key',type:'text',placeholder:'storm_charm',hint:'2-40 lowercase letters, digits or _.',after:(r,old)=>{if(!old||old===r.key)return;
-  for(const x of ['png','jpg','jpeg','webp','gif'])if(r.art===`${old}.${x}`){moveAsset(`assets/relics/${old}.${x}`,`assets/relics/${r.key}.${x}`);r.art=`${r.key}.${x}`}
-  if(project.text[`relics/${old}.lua`]!=null){project.text[`relics/${r.key}.lua`]=project.text[`relics/${old}.lua`];delete project.text[`relics/${old}.lua`]}changed()}},
- {key:'price',label:'Price',type:'number',min:0},
+ relicKindField,
+ {key:'key',label:'Key',type:'text',placeholder:r=>kindOf(r)==='shadow'?'cursed_storm_charm':'storm_charm',hint:r=>kindOf(r)==='shadow'?'Starts with cursed_, then lowercase letters, digits or _.':'2-40 lowercase letters, digits or _.',after:(r,old)=>{if(!old||old===r.key)return;
+  if(kindOf(r)!=='shadow'&&r.key.startsWith('cursed_'))r.shadow=true;moveRelicFiles(r,old);changed()}},
+ ...fusedFields,
+ {key:'price',label:'Price',type:'number',min:0,show:r=>kindOf(r)!=='shadow',placeholder:r=>kindOf(r)==='fused'?'Empty: what its pieces cost':''},
  {key:'tag',label:'Group',type:'select',options:TAGS},
  relicArt,
  {type:'section',label:'Effect',icon:'event'},
@@ -221,7 +299,57 @@ const relicFields=[
  {key:'effect',label:'Or an effect kind (no code)',type:'select',options:relicEffects,show:r=>!r.blocks?.length},
  {key:'amount',label:'Amount',type:'number',show:r=>!r.blocks?.length&&!!r.effect},{key:'filter',label:'Only for (Type or Attribute)',type:'text',list:'dl-filters',show:r=>!r.blocks?.length&&!!r.effect},
  {key:'_lua',label:'Or a Lua script (code)',type:'code',path:r=>r.key?`relics/${r.key}.lua`:null,template:r=>RELIC_LUA(r.key),need:'Give the relic a key first.',hint:'Runs in every duel while the player owns the relic.'},
+ relicPyField(r=>r.key?`relics/${r.key}.py`:null,r=>r.name||r.key,null,'Coins, Life Points and shop amounts outside duels, beside the effect above. Players are asked to trust the mod.'),
  {key:'description',label:'Text (empty: written from the blocks or effect)',type:'textarea'}];
+
+// ---- Curses (curses.json, user 2026-12-07): the same blocks or Lua as relics, for one duel ------------------------------
+const CURSE_LUA=name=>`-- Runs in the boss duel ${name} is on (the player is 0, the boss is 1).\n-- Example: the boss gains 1000 LP at the start of the duel.\nDuel.Recover(1,1000,REASON_EFFECT)\n`;
+const curseBlocks=empty=>({key:'_blocks',type:'custom',render:(curse,rerender)=>el('div',{class:'field'},
+ el('p',{class:'effect-preview'+(curse.blocks?.length?'':' empty'),text:curse.blocks?.length?relicBlockText(curse.blocks):empty}),
+ el('div',{class:'row wrap'},el('button',{type:'button',class:'primary',text:curse.blocks?.length?'Edit the blocks…':'Build the effect from blocks…',onclick:()=>openBlocks('curse',curse,blocks=>{if(blocks.length)curse.blocks=blocks;else delete curse.blocks;changed();rerender()})})))});
+// A curse's icon (mod_hooks.CURSE_ICONS): one of the game's curse icons (data/curse-icons/, picked from a grid) or the
+// mod's own picture in assets/curses/.
+const PICTURE=/\.(png|jpe?g|webp|svg)$/i;
+const curseIcon=fallback=>[
+ {key:'_icons',type:'custom',render:(curse,rerender)=>el('div',{class:'field'},el('span',{class:'label',text:'Icon'}),
+  el('div',{class:'icon-grid',role:'radiogroup','aria-label':'Curse icon'},
+   el('button',{type:'button',class:'icon-pick'+(!curse.icon?' on':''),role:'radio','aria-checked':String(!curse.icon),title:fallback,onclick:()=>{delete curse.icon;changed();rerender()}},el('span',{class:'icon-none',text:'Default'})),
+   ...(game.curseIcons||[]).map(name=>el('button',{type:'button',class:'icon-pick'+(curse.icon===name?' on':''),role:'radio','aria-checked':String(curse.icon===name),title:name.replace(/-/g,' '),
+    onclick:()=>{curse.icon=name;changed();rerender()}},el('img',{src:`data/curse-icons/${name}.png`,alt:name.replace(/-/g,' '),loading:'lazy'})))),
+  el('small',{class:'hint',text:PICTURE.test(curse.icon||'')?`Your picture: assets/curses/${curse.icon}.`:'Pick one of the game’s icons, or upload your own picture below.'}))},
+ {key:'icon',label:'Or your own picture (square)',type:'asset',kind:'image',own:true,square:true,toPath:v=>PICTURE.test(v||'')?`assets/curses/${v}`:null,toValue:p=>p.replace(/^assets\/curses\//,''),
+  suggest:(c,f,ext)=>`assets/curses/${c.key||'curse'}.${ext}`,placeholder:'heavy-chains.png',hint:'A picture in assets/curses/. Square pictures look best.'}];
+const curseFields=[
+ {key:'name',label:'Name',type:'text',placeholder:'Heavy Chains'},
+ {key:'key',label:'Key',type:'text',placeholder:'heavy_chains',hint:'2-40 lowercase letters, digits or _.',after:(c,old)=>{if(!old||old===c.key)return;
+  if(project.text[`curses/${old}.lua`]!=null){project.text[`curses/${c.key}.lua`]=project.text[`curses/${old}.lua`];delete project.text[`curses/${old}.lua`]}
+  for(const x of ['png','jpg','jpeg','webp','svg'])if(c.icon===`${old}.${x}`){moveAsset(`assets/curses/${old}.${x}`,`assets/curses/${c.key}.${x}`);c.icon=`${c.key}.${x}`}changed()}},
+ ...curseIcon('The game’s default curse icon'),
+ {type:'section',label:'Effect',icon:'event'},
+ curseBlocks('No effect yet. Build one from "when", "if" and "do" blocks (it is the player\'s, e.g. "you lose 500 LP"), or write Lua below.'),
+ {key:'_lua',label:'Or a Lua script (code)',type:'code',path:c=>c.key?`curses/${c.key}.lua`:null,template:c=>CURSE_LUA(c.name||c.key),need:'Give the curse a key first.',hint:'Runs in the duel the curse is on. Players are asked to trust the mod.'},
+ {key:'description',label:'Text (empty: written from the blocks)',type:'textarea'}];
+
+// The game's own code of a relic (data/relic-code.json, loaded the first time one is opened): read it, or edit a copy
+// that replaces the relic's effect.
+let relicCode=null;
+const loadRelicCode=()=>relicCode??=fetch('data/relic-code.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
+function gameRelicCode(k,relic,rerender){
+ const base=game.relics.find(r=>r.key===k),path=`relics/${k}.lua`;
+ const box=el('details',{class:'code-field'},el('summary',{},icon('code'),el('span',{text:'The game\'s code (Lua)'}),el('span',{class:'muted',text:'read only'})));
+ const fill=async()=>{
+  if(box.dataset.loaded)return;box.dataset.loaded='1';
+  const code=(await loadRelicCode())[k];
+  if(!code){box.append(el('p',{class:'hint',text:base?.outside?`${base.name} has no duel code: it works outside duels (shops, rewards, coins). Change that with the Python box below.`:`${base?.name||k} has no duel code of its own.`}));return}
+  const edit=async()=>{
+   if(project.text[path]?.trim()&&await ask({title:'Replace your Lua?',icon:'code',text:`${path} already has code. Put the game's code there instead?`,buttons:[{label:'Cancel',value:false},{label:'Replace it',value:true,kind:'primary'}]})!==true)return;
+   project.text[path]=code+'\n';relic.replace=true;changed();rerender();say(`The game's code is in ${path}: it now replaces ${base?.name||k}'s effect.`,{level:'ok'})};
+  box.append(el('small',{class:'hint',text:'What the game runs in every duel while the player owns it (the player is 0).'}),el('pre',{class:'game-code',text:code}),
+   el('div',{class:'row wrap'},el('button',{type:'button',class:'primary',onclick:edit},icon('code'),el('span',{text:'Edit a copy (replaces the game\'s effect)'}))));
+ };
+ box.addEventListener('toggle',()=>{if(box.open)fill()});
+ return box;
+}
 
 // ---- Duelists ---------------------------------------------------------------------------------------------------------
 function LOADOUT(){return [{key:'name',label:'Name',type:'text'},{key:'starting_relic',label:'Starting relic',type:'select',options:relics},{key:'supporting_packs',label:'Supporting packs (2)',type:'strings',list:'dl-packs'},signatures(),{key:'unlock_level',label:'Unlocks at Challenge Level (0 = open)',type:'number',min:0,max:6},
@@ -284,7 +412,13 @@ const levelBlocks=(key,label,hint)=>({key,type:'custom',render:(spec,rerender)=>
 // ---- Opponents and decks ------------------------------------------------------------------------------------------------
 // A mod deck is a .ydk file at decks/<name>.ydk (project.text); opponents name decks by that name or a game deck's.
 const DECK_RX=/^decks\/(.+)\.ydk$/;
-export const modDecks=()=>Object.keys(project.text).map(p=>DECK_RX.exec(p)?.[1]).filter(Boolean).sort();
+// A deck whose file name is a game deck's (game.gameDecks[].file) replaces that deck (user 2026-12-07: edit existing
+// opponent decks); every other one is a new deck of the mod.
+const gameDeckByFile=()=>new Map((game.gameDecks||[]).map(d=>[d.file,d]));
+const allDeckFiles=()=>Object.keys(project.text).map(p=>DECK_RX.exec(p)?.[1]).filter(Boolean).sort();
+export const modDecks=()=>{const g=gameDeckByFile();return allDeckFiles().filter(d=>!g.has(d))};
+export const changedGameDecks=()=>{const g=gameDeckByFile();return allDeckFiles().filter(d=>g.has(d))};
+const gameDeckLabel=d=>`${d.opponent} · ${d.tier===4?'Tier 4':'Tier '+d.tier}`;
 const deckOptions=()=>[...modDecks().map(d=>[d,`${d} (this mod)`]),...game.decks.map(d=>[d,d])];
 const tierDecks={key:'opponent',label:'Decks',type:'custom',render:c=>{
  const box=el('div',{class:'field'},el('label',{text:'Deck for each tier (1, 2 and 3)'}));
@@ -317,7 +451,7 @@ function parseCardList(text){
 }
 function writeYdk(d){return ['#created by YGO Mod Maker','#main',...d.main,'#extra',...d.extra,'!side',...d.side].join('\n')+'\n'}
 const cardLabel=id=>{const g=game.cards.find(c=>c[0]===id),m=(project.files['cards/cards.json']?.add||[]).find(c=>Number(c.id)===id);return `${g?.[1]||m?.name||'Card'} (${id})`};
-function deckEditor(name,rerender){
+function deckEditor(name,rerender,base=null){
  const path=`decks/${name}.ydk`,deck=parseYdk(project.text[path]);
  const save=()=>{project.text[path]=writeYdk(deck);changed()};
  const part=(key,title)=>{
@@ -332,8 +466,9 @@ function deckEditor(name,rerender){
   const pick=el('input',{type:'text',list:'dl-cards',placeholder:'Add a card: name or ID','aria-label':'Add a card'});
   const add=()=>{const id=cardId(pick.value);if(!id)return;deck[key].push(id);save();rerender()};pick.onkeydown=e=>{if(e.key==='Enter')add()};pick.onchange=add;
   box.append(pick);return box};
+ if(base)return changedDeck(name,base,deck,part,path,rerender);
  const nameInput=el('input',{type:'text',value:name,'aria-label':'Deck name'});
- nameInput.onchange=()=>{const next=nameInput.value.trim().replace(/[^\w .-]/g,'');if(!next||next===name||project.text[`decks/${next}.ydk`]!=null){nameInput.value=name;return}
+ nameInput.onchange=()=>{const next=nameInput.value.trim().replace(/[^\w .-]/g,'');if(!next||next===name||project.text[`decks/${next}.ydk`]!=null||gameDeckByFile().has(next)){nameInput.value=name;return}
   project.text[`decks/${next}.ydk`]=project.text[path];delete project.text[path];
   for(const c of project.files['characters.json']?.add||[])if(c.opponent?.decks)c.opponent.decks=c.opponent.decks.map(d=>d===name?next:d);changed();rerender()};
  const users=(project.files['characters.json']?.add||[]).filter(c=>c.opponent?.decks?.includes(name)).map(c=>c.name||c.key);
@@ -343,6 +478,29 @@ function deckEditor(name,rerender){
   el('div',{class:'form'},el('div',{class:'field'},el('label',{text:'Deck name'}),nameInput,el('small',{class:'hint',text:users.length?'Used by: '+users.join(', '):'Not used by an opponent yet.'})),
    el('div',{class:'wide deck-parts'},part('main','Main deck'),part('extra','Extra deck'))));
 }
+// A changed game deck: the same editor, named after the opponent, with what changed from the game's list.
+function changedDeck(name,base,deck,part,path,rerender){
+ const count=l=>{const m=new Map();for(const id of l)m.set(id,(m.get(id)||0)+1);return m};
+ const diff=[];for(const key of ['main','extra']){const a=count(base[key]||[]),b=count(deck[key]);
+  for(const id of new Set([...a.keys(),...b.keys()])){const n=(b.get(id)||0)-(a.get(id)||0);if(n)diff.push(`${n>0?'+':'−'}${Math.abs(n)} ${cardLabel(id).replace(/ \(\d+\)$/,'')}`)}}
+ const main=deck.main.length,ok=main>=40&&main<=60;
+ const reset=e=>{e.preventDefault();const old=project.text[path];delete project.text[path];changed();rerender();toast?.(`${gameDeckLabel(base)} is the game's deck again.`,{action:{label:'Undo',run:()=>{project.text[path]=old;changed();rerender()}}})};
+ return el('details',{class:'item',open:true},el('summary',{},el('span',{class:'item-title',text:`${gameDeckLabel(base)} · main ${main}${deck.extra.length?' · extra '+deck.extra.length:''}`}),el('span',{class:ok?'chip chip-on':'chip chip-code',text:ok?'40-60 cards':'needs 40-60 main cards'}),
+  el('span',{class:'item-tools'},el('button',{type:'button',class:'icon-button danger',title:"Back to the game's deck",onclick:reset},icon('undo')))),
+  el('div',{class:'form'},el('div',{class:'field wide'},el('small',{class:'hint',text:`Replaces the game's deck ${base.file}.ydk wherever ${base.opponent} plays it. ${diff.length?'Changed: '+diff.slice(0,12).join(', ')+(diff.length>12?` and ${diff.length-12} more`:''):"No change from the game's list yet."}`})),
+   el('div',{class:'wide deck-parts'},part('main','Main deck'),part('extra','Extra deck'))));
+}
+const changedDecksField={key:'_gameDecks',type:'custom',render:(obj,rerender)=>{
+ const byFile=gameDeckByFile(),mine=changedGameDecks();
+ const box=el('fieldset',{class:'list'},el('div',{class:'list-head'},icon('deck'),el('strong',{text:'Changed game decks'}),el('span',{class:'count',text:String(mine.length||'')})));
+ for(const f of mine)box.append(deckEditor(f,rerender,byFile.get(f)));
+ const free=(game.gameDecks||[]).filter(d=>!mine.includes(d.file));
+ const who=el('select',{'aria-label':'Game deck'},el('option',{value:'',text:"Pick an opponent's deck…"}),
+  ...[...new Set(free.map(d=>d.opponent))].map(o=>el('optgroup',{label:o},...free.filter(d=>d.opponent===o).map(d=>el('option',{value:d.file,text:gameDeckLabel(d)})))));
+ const start=()=>{const d=byFile.get(who.value);if(!d)return;project.text[`decks/${d.file}.ydk`]=writeYdk({main:[...d.main],extra:[...d.extra],side:[]});changed();rerender();toast?.(`Editing ${gameDeckLabel(d)}: the mod's list replaces the game's.`,{level:'ok'})};
+ box.append(el('div',{class:'row'},who,el('button',{type:'button',class:'add',onclick:start},icon('plus'),el('span',{text:'Change this deck'}))),
+  el('small',{class:'hint',text:"Starts from the game's list. The mod's list then replaces it in every run (Tiers 1-3, tier-only opponents and Tier 4)."}));
+ return box}};
 let toast=null;export function setDeckToast(fn){toast=fn}
 const decksField={key:'_decks',type:'custom',render:(obj,rerender)=>{
  const box=el('fieldset',{class:'list'},el('div',{class:'list-head'},el('strong',{text:'Decks of this mod'}),el('span',{class:'count',text:String(modDecks().length||'')})));
@@ -360,7 +518,7 @@ const decksField={key:'_decks',type:'custom',render:(obj,rerender)=>{
  const known=()=>new Set([...game.cards.map(c=>c[0]),...(project.files['cards/cards.json']?.add||[]).map(c=>Number(c.id))]);
  const addDeck=(stemRaw,deck,source,missing=[])=>{
   if(!deck.main.length&&!deck.extra.length){toast?.(`${source} holds no cards the Maker knows.`,{level:'error'});return null}
-  const stem=String(stemRaw).replace(/[^\w .-]/g,'').trim()||'deck';let name=stem,n=2;while(project.text[`decks/${name}.ydk`]!=null)name=`${stem}-${n++}`;
+  const stem=String(stemRaw).replace(/[^\w .-]/g,'').trim()||'deck';const games=gameDeckByFile();let name=stem,n=2;while(project.text[`decks/${name}.ydk`]!=null||games.has(name))name=`${stem}-${n++}`;
   project.text[`decks/${name}.ydk`]=writeYdk(deck);
   const have=known(),unknown=[...new Set([...deck.main,...deck.extra])].filter(id=>!have.has(id)).map(String).concat(missing);
   if(unknown.length)toast?.(`${name}: ${unknown.length} card${unknown.length===1?' was':'s were'} not found (${unknown.slice(0,5).join(', ')}${unknown.length>5?'…':''}): fix or remove ${unknown.length===1?'it':'them'}.`,{level:'warning',seconds:9});
@@ -436,20 +594,40 @@ export const EDITORS=[
   {key:'roster',label:'Roster',type:'custom',render:(obj,rerender)=>group('Character screen',()=>[{key:'order',label:'Show first (IDs or keys)',type:'strings'},{key:'hide',label:'Hide (IDs)',type:'ids'}])(obj,rerender,'roster')}]},
  {id:'opponents',title:'Opponents & decks',icon:'boss',file:'characters.json',fields:[
   {key:'add',label:'New opponents',icon:'boss',type:'list',itemLabel:'Opponent',addLabel:'Add an opponent',itemIcon:'boss',filter:c=>c.playable===false,make:()=>({playable:false}),empty:'No opponents yet.',thumb:c=>c.sprite?thumbOf('assets/'+c.sprite):null,fields:opponentFields,title:c=>`${c.name||'New opponent'} · ${c.key||'no key'}`},
-  decksField,playableAsOpponents]},
+  decksField,changedDecksField,playableAsOpponents]},
  {id:'relics',title:'Relics',icon:'relic',file:'relics.json',fields:[
-  {key:'add',label:'New relics',icon:'relic',type:'list',itemLabel:'Relic',addLabel:'Add a relic',itemIcon:'relic',thumb:r=>r.art?thumbOf(`assets/relics/${r.art}`):null,fields:relicFields,title:r=>`${r.name||'New relic'} · ${r.key||'no key'}`,
+  {key:'add',label:'New relics',icon:'relic',type:'list',itemLabel:'Relic',addLabel:'Add a relic',itemIcon:'relic',thumb:r=>r.art?thumbOf(`assets/relics/${r.art}`):null,fields:relicFields,title:r=>`${r.name||'New relic'} · ${r.key||'no key'}`,rowClass:r=>'kind-'+kindOf(r),badge:r=>({shadow:['Shadow','kind-shadow'],fused:['Fused','kind-fused']})[kindOf(r)]||null,
    copy:r=>{const c=structuredClone(r);c.key=(r.key||'relic')+'_copy';c.name=(r.name||'Relic')+' (copy)';delete c.art;return c}},
-  {key:'change',label:'Changed game relics',icon:'rule',type:'map',keyLabel:'Relic',keyOptions:()=>relicList().filter(r=>!r.mod).map(r=>[r.key,r.name]),addLabel:'Change a game relic',title:()=>'',fields:k=>[
+  {key:'change',label:'Changed game relics',icon:'rule',type:'map',keyLabel:'Relic',keyOptions:()=>relicOptions(relicList().filter(r=>!r.mod)),addLabel:'Change a game relic',title:()=>'',rowClass:k=>'kind-'+relicKind(game.relics.find(r=>r.key===k)),badge:k=>{const g=game.relics.find(r=>r.key===k);return g?.shadow?['Shadow','kind-shadow']:g?.fused?['Fused','kind-fused']:null},fields:k=>[
    {key:'name',label:'Name',type:'text',placeholder:game.relics.find(r=>r.key===k)?.name||''},{key:'price',label:'Price',type:'number',placeholder:String(game.relics.find(r=>r.key===k)?.price??'')},
    {key:'amount',label:'Amount',type:'number'},{key:'description',label:'Text',type:'textarea',placeholder:game.relics.find(r=>r.key===k)?.description||''},
    {type:'section',label:'Code',icon:'code'},
    {key:'_blocks',type:'custom',render:(relic,rerender)=>el('div',{class:'field'},
     el('p',{class:'effect-preview'+(relic.blocks?.length?'':' empty'),text:relic.blocks?.length?relicBlockText(relic.blocks):'No added blocks. Blocks run in duels while the player owns the relic, beside its own effect.'}),
     el('div',{class:'row wrap'},el('button',{type:'button',class:'primary',text:relic.blocks?.length?'Edit the blocks…':'Add an effect from blocks…',onclick:()=>openBlocks('relic',relic,blocks=>{if(blocks.length)relic.blocks=blocks;else delete relic.blocks;changed();rerender()})}),el('button',{type:'button',title:'Opens the game in a duel set up for this test',onclick:()=>testDuelFor({relic:k})},icon('play'),el('span',{text:'Test in a duel…'}))))},
+   {key:'_game',type:'custom',render:(relic,rerender)=>gameRelicCode(k,relic,rerender)},
    {key:'_lua',label:'Lua script (code)',type:'code',path:()=>`relics/${k}.lua`,template:()=>`-- Runs in every duel while the player owns ${game.relics.find(r=>r.key===k)?.name||k} (the player is 0),\n-- beside the relic's own effect (or instead of it, with the box below).\n`,hint:'Players are asked to trust the mod.'},
-   {key:'replace',label:'The code and blocks replace the relic\'s own effect',type:'bool',wide:true,hint:'Off: they run beside it. Some relics also act outside duels (shop, rewards); those parts stay.'}]},
+   relicPyField(()=>`relics/${k}.py`,()=>game.relics.find(r=>r.key===k)?.name||k,game.relics.find(r=>r.key===k),game.relics.find(r=>r.key===k)?.outside?'This relic works outside duels: write what it does there. With the box below on, the game\'s own effect stops and only this runs.':'Coins, Life Points and shop amounts outside duels. Players are asked to trust the mod.'),
+   {key:'replace',label:'The code and blocks replace the relic\'s own effect',type:'bool',wide:true,hint:'On: the game\'s effect stops, in duels and outside them, and only yours runs. Off: yours runs beside it.'}]},
   {key:'remove',label:'Never offered',type:'custom',render:o=>el('div',{class:'field wide'},el('label',{text:'Never offered'}),relicChips(()=>o.remove||[],l=>{if(l.length)o.remove=l;else delete o.remove;changed()},{label:'Never offer a relic…'}))}]},
+ {id:'curses',title:'Curses',icon:'curse',file:'curses.json',fields:[
+  {key:'_about',type:'custom',render:()=>el('p',{class:'hint wide',text:'Curses come with boss duels, like the game\'s own: new curses join the same pool. An effect lasts the duel it is on, so curses take duel blocks only (no shop or after-duel blocks).'})},
+  {key:'add',label:'New curses',icon:'curse',type:'list',itemLabel:'Curse',addLabel:'Add a curse',itemIcon:'curse',rowClass:()=>'kind-curse',fields:curseFields,title:c=>`${c.name||'New curse'} · ${c.key||'no key'}`,
+   copy:c=>{const x=structuredClone(c);x.key=(c.key||'curse')+'_copy';x.name=(c.name||'Curse')+' (copy)';return x}},
+  {key:'change',label:'Changed game curses',icon:'rule',type:'map',keyLabel:'Curse',keyOptions:()=>game.curses.map(c=>[c.key,c.name]),addLabel:'Change a game curse',title:()=>'',rowClass:()=>'kind-curse',fields:k=>{const base=game.curses.find(c=>c.key===k);return [
+   {key:'name',label:'Name',type:'text',placeholder:base?.name||''},
+   {key:'description',label:'Text',type:'textarea',placeholder:base?.description||''},
+   ...curseIcon(`${base?.name||k}'s own icon`),
+   {type:'section',label:'Added effect',icon:'event'},
+   curseBlocks('No added blocks. They run in the duel beside the curse\'s own effect.'),
+   {key:'_lua',label:'Lua script (code)',type:'code',path:()=>`curses/${k}.lua`,template:()=>CURSE_LUA(base?.name||k),hint:'Runs beside the curse\'s own effect. Players are asked to trust the mod.'}]}},
+  {key:'remove',label:'Never given',type:'custom',render:o=>{const chips=()=>el('div',{class:'chips-edit'},...(o.remove||[]).map(k=>el('span',{class:'chip kind-curse'},el('span',{text:game.curses.find(c=>c.key===k)?.name||k}),
+     el('button',{type:'button',class:'icon-button',title:'Give it again',onclick:()=>{o.remove=o.remove.filter(x=>x!==k);if(!o.remove.length)delete o.remove;changed();draw()}},icon('close')))),o.remove?.length?null:el('span',{class:'muted',text:'None'}));
+    const box=el('div',{class:'field wide'});
+    const draw=()=>{const pick=el('select',{class:'add-select','aria-label':'Never give a curse'},el('option',{value:'',text:'+ Never give a curse…'}),...game.curses.filter(c=>!(o.remove||[]).includes(c.key)).map(c=>el('option',{value:c.key,text:c.name})));
+     pick.onchange=()=>{if(!pick.value)return;(o.remove??=[]).push(pick.value);changed();draw()};
+     box.replaceChildren(el('label',{text:'Never given'}),chips(),pick)};
+    draw();return box}}]},
  {id:'weights',title:'New weights',icon:'odds',file:'weights.json',fields:[
   {key:'_cats',type:'custom',render:o=>weightsSections.categoriesField(o)},
   {key:'_relics',type:'custom',render:o=>weightsSections.relicsField(o)},
@@ -529,7 +707,7 @@ export const CATEGORIES=[
  {title:'Start',pages:[{id:'home',title:'Overview',icon:'home'},'mod']},
  {title:'Cards & packs',pages:['cards','packs']},
  {title:'Duelists',pages:['duelists','opponents']},
- {title:'Relics',pages:['relics','weights']},
+ {title:'Relics',pages:['relics','curses','weights']},
  {title:'Runs & rules',pages:['run','bosses','levels','achievements']},
  {title:'Screens & events',pages:['events','menus','layout']},
  {title:'Files',pages:[{id:'assets',title:'Pictures & sounds',icon:'image'},{id:'texts',title:'Translations',icon:'globe'},{id:'code',title:'All code files',icon:'code'}]},

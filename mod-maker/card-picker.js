@@ -23,24 +23,36 @@ export function allCards(){
 }
 const pictureOf=id=>assetURL(`cards/art/${id}.jpg`)||new URL(`assets/cards/${id}.jpg`,gameURL()).href;
 
-function tile(card,{onclick,title,badge,extra}){
- const pic=el('img',{src:pictureOf(card.id),alt:card.name,loading:'lazy',draggable:'false'});
+// True lazy loading (user 2026-12-07): a tile's picture is only asked for once it comes within a screen of view, so
+// closed lists, the hidden pane and other pages never load theirs. Each picker has its own observer, dropped on redraw.
+function lazyPictures(){
+ if(typeof IntersectionObserver!=='function')return {watch:img=>{img.src=img.dataset.src},reset(){}};
+ let io=null;
+ const make=()=>new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);e.target.src=e.target.dataset.src}},{rootMargin:'400px 0px'});
+ return {watch:img=>(io??=make()).observe(img),reset(){io?.disconnect();io=null}};
+}
+function tile(card,{onclick,title,badge,extra,lazy}){
+ const pic=el('img',{alt:'',draggable:'false',decoding:'async'});pic.dataset.src=pictureOf(card.id);lazy.watch(pic);
  const face=el('button',{type:'button',class:'cp-face',title,onclick},pic,el('span',{class:'cp-fallback'},cardIcon(card),el('span',{text:card.name})));
  pic.onerror=()=>face.classList.add('no-pic');
  return el('article',{class:'cp-card'+(card.mod?' cp-mod':'')},face,badge?el('b',{class:'cp-badge',text:badge}):null,extra||null);
 }
 
-// groups: [{key, label, ids: () => [card ids], add(id), remove(id)}]; onChange: after every change.
+// groups: [{key, label, ids: () => [card ids], add(id), remove(id), max}]; onChange: after every change.
+// A group with "max" holds copies (the test duel: 3 of a card in hand, a field of 5): "+" adds one more copy up to max cards
+// in all, chosen tiles show ×N, and tapping one takes one copy out. Other groups hold each card once (a toggle).
 export function cardPicker({groups,onChange=()=>{},empty='No cards yet: add some from All cards.'}){
  const cards=allCards(),state={q:'',kind:0,sort:'name',dir:1,page:0,pane:'chosen'};
- const root=el('div',{class:'card-picker'});
+ const root=el('div',{class:'card-picker'}),lazy=lazyPictures();
  const has=(g,id)=>g.ids().map(Number).includes(Number(id));
- const toggle=(g,id)=>{if(has(g,id))g.remove(Number(id));else g.add(Number(id));onChange();draw()};
+ const count=(g,id)=>g.ids().filter(x=>Number(x)===Number(id)).length,full=g=>g.max!=null&&g.ids().length>=g.max;
+ const toggle=(g,id)=>{if(g.max!=null){if(full(g))return;g.add(Number(id))}else if(has(g,id))g.remove(Number(id));else g.add(Number(id));onChange();draw()};
+ const takeOne=(g,id)=>{g.remove(Number(id));onChange();draw()};
  function chosen(){
   return el('section',{class:'cp-chosen'},...groups.map(g=>{
    const ids=[...new Set(g.ids().map(Number))].sort((a,b)=>{const x=cards.get(a),y=cards.get(b);return x&&y?typeOrder(x.type)-typeOrder(y.type)||x.name.localeCompare(y.name):a-b});
-   const grid=el('div',{class:'cp-grid'},...ids.map(id=>{const c=cards.get(id)||{id,name:`Unknown card ${id}`,type:''};return tile(c,{title:`Take ${c.name} out`,onclick:()=>toggle(g,id)})}));
-   return el('div',{class:'cp-group'},el('h4',{},el('span',{text:g.label}),el('small',{class:'muted',text:`${ids.length} card${ids.length===1?'':'s'} · tap one to take it out`})),ids.length?grid:el('p',{class:'muted',text:empty}));
+   const grid=el('div',{class:'cp-grid'},...ids.map(id=>{const c=cards.get(id)||{id,name:`Unknown card ${id}`,type:''};const n=count(g,id);return tile(c,{title:g.max!=null?`Take one ${c.name} out`:`Take ${c.name} out`,onclick:()=>g.max!=null?takeOne(g,id):toggle(g,id),badge:n>1?'×'+n:'',lazy})}));
+   return el('div',{class:'cp-group'},el('h4',{},el('span',{text:g.label}),el('small',{class:'muted',text:g.max!=null?`${g.ids().length} of ${g.max} · tap one to take a copy out`:`${ids.length} card${ids.length===1?'':'s'} · tap one to take it out`})),ids.length?grid:el('p',{class:'muted',text:empty}));
   }));
  }
  function pool(){
@@ -48,7 +60,9 @@ export function cardPicker({groups,onChange=()=>{},empty='No cards yet: add some
   const list=[...cards.values()].filter(c=>(!state.kind||typeBit(c.type)===state.kind)&&(!q||c.name.toLowerCase().includes(q)||String(c.id)===q||c.desc.toLowerCase().includes(q)))
    .sort((a,b)=>{const k=state.sort,d=state.dir;const v=k==='name'?a.name.localeCompare(b.name):k==='type'?typeOrder(a.type)-typeOrder(b.type)||a.name.localeCompare(b.name):(Number(a[k])||0)-(Number(b[k])||0)||a.name.localeCompare(b.name);return v*d});
   // One button per group under each card; groups with a row (the test duel's You / Opp.) get compact rows of short labels.
-  const addButton=(g,c,text,sign=true)=>{const on=has(g,c.id);return el('button',{type:'button',class:on?'on':'',title:on?`Take it out of ${g.label}`:`Add it to ${g.label}`,onclick:()=>toggle(g,c.id)},el('span',{text:(sign?(on?'− ':'+ '):'')+text}))};
+  const addButton=(g,c,text,sign=true)=>{const on=has(g,c.id);
+   if(g.max!=null){const n=count(g,c.id);return el('button',{type:'button',class:n?'on':'',disabled:full(g),title:full(g)?`${g.label} is full (${g.max})`:`Add a copy to ${g.label}`,onclick:()=>toggle(g,c.id)},el('span',{text:'+'+text+(n?' ×'+n:'')}))}
+   return el('button',{type:'button',class:on?'on':'',title:on?`Take it out of ${g.label}`:`Add it to ${g.label}`,onclick:()=>toggle(g,c.id)},el('span',{text:(sign?(on?'− ':'+ '):'')+text}))};
   const rows=[...new Set(groups.map(g=>g.row).filter(Boolean))];
   const addButtons=c=>rows.length?el('div',{class:'cp-adds cp-rows'},...rows.flatMap(row=>[el('span',{class:'cp-row',text:row}),...groups.filter(g=>g.row===row).map(g=>addButton(g,c,g.short||g.label,false))]))
    :el('div',{class:'cp-adds'},...groups.map(g=>addButton(g,c,groups.length>1?g.label:'')));
@@ -59,17 +73,17 @@ export function cardPicker({groups,onChange=()=>{},empty='No cards yet: add some
   const sort=el('select',{'aria-label':'Sort cards'},...SORTS.map(([v,t])=>el('option',{value:v,text:t})));sort.value=state.sort;sort.onchange=()=>{state.sort=sort.value;state.page=0;draw()};
   const dir=el('button',{type:'button',title:'Reverse the order',onclick:()=>{state.dir*=-1;draw()}},icon(state.dir===1?'up':'down'));
   const grid=el('div',{class:'cp-grid cp-pool-grid'},...list.slice(state.page*PAGE,(state.page+1)*PAGE).map(c=>tile(c,{title:`${c.name} (${c.id})`,onclick:()=>groups.length===1&&toggle(groups[0],c.id),
-   badge:groups.filter(g=>has(g,c.id)).map(g=>g.badge||g.short||g.label[0]).join(' '),
-   extra:addButtons(c)})));
+   badge:groups.filter(g=>has(g,c.id)).map(g=>{const n=count(g,c.id);return (g.badge||g.short||g.label[0])+(n>1?'×'+n:'')}).join(' '),
+   extra:addButtons(c),lazy})));
   return el('section',{class:'cp-pool'},el('div',{class:'cp-search'},search,kind,sort,dir),grid,
    el('div',{class:'cp-pages'},el('button',{type:'button',disabled:!state.page,onclick:()=>{state.page--;draw()}},el('span',{text:'‹'})),el('span',{text:`${state.page+1}/${pages} · ${list.length} cards`}),el('button',{type:'button',disabled:state.page>=pages-1,onclick:()=>{state.page++;draw()}},el('span',{text:'›'}))));
  }
  function draw(){
   const scroll=[...root.querySelectorAll('.cp-chosen,.cp-pool-grid')].map(e=>e.scrollTop);
-  const total=new Set(groups.flatMap(g=>g.ids().map(Number))).size;
+  const total=groups.some(g=>g.max!=null)?groups.reduce((n,g)=>n+g.ids().length,0):new Set(groups.flatMap(g=>g.ids().map(Number))).size;
   const tabs=el('div',{class:'cp-tabs',role:'tablist'},el('button',{type:'button',class:state.pane==='chosen'?'on':'',onclick:()=>{state.pane='chosen';draw()}},el('span',{text:`Chosen (${total})`})),
    el('button',{type:'button',class:state.pane==='pool'?'on':'',onclick:()=>{state.pane='pool';draw()}},el('span',{text:'All cards'})));
-  root.replaceChildren(tabs,el('div',{class:'cp-panes','data-pane':state.pane},chosen(),pool()));
+  lazy.reset();root.replaceChildren(tabs,el('div',{class:'cp-panes','data-pane':state.pane},chosen(),pool()));
   [...root.querySelectorAll('.cp-chosen,.cp-pool-grid')].forEach((e,i)=>{e.scrollTop=scroll[i]||0});
  }
  draw();
