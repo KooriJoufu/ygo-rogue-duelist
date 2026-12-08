@@ -66,6 +66,16 @@ def build(root,out,templates,bundle_artwork=False):
  if bundle_artwork:
   from web_artwork_bundles import pack_artwork
   entries,packs=pack_artwork(out,templates)
+  # itch.io counts files and folders (limit 1,000) and every release adds 10 patch-notes sheets plus a folder: pack them
+  # into patch-notes/sheets.json, which patch-notes.js reads when index.json says bundled (user, 2026-12-08).
+  notes=out/'patch-notes';index=json.loads((notes/'index.json').read_text(encoding='utf8'));sheets={}
+  for entry in index['versions']:
+   for lang in entry['languages']:sheets[f"{entry['version']}/{lang}"]=(notes/entry['version']/f'{lang}.html').read_text(encoding='utf8')
+  leftovers=[p for p in notes.rglob('*') if p.is_file() and p.name!='index.json' and p.relative_to(notes).as_posix().removesuffix('.html') not in sheets]
+  assert not leftovers,f'patch-notes files the sheet bundle would drop: {leftovers[:5]}'
+  for entry in index['versions']:shutil.rmtree(notes/entry['version'])
+  index['bundled']=True;(notes/'index.json').write_text(json.dumps(index),encoding='utf8')
+  (notes/'sheets.json').write_text(json.dumps(sheets,ensure_ascii=False,separators=(',',':')),encoding='utf8')
  else:
   # Hosted builds compare with the live version before booting (web-boot.js). Each itch upload has its own URL.
   text,n=re.subn(r'<script type="module" src="mobile\.js(?:\?[^"]*)?"></script><script type="module" src="pwa\.js"></script>','<script type="module" src="web-boot.js"></script>',page.read_text(encoding='utf8'))
