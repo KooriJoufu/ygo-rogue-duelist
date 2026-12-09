@@ -1831,10 +1831,6 @@ async function leaveLesson(next=null){
  go(next||(l.returnTo==='characters'?'title':l.returnTo)||'title');
 }
 
-// Discord Dec 9 (WhiteTetsu): with the Junk curse, Stinkers cards turned up in the opening hand with nothing saying why
-// (only the curse icon in the strip). The duel's first moment names the curse.
-const JUNK_HINT='Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.';
-const junkCursed=run=>(run?.curses||[]).includes('junk');
 async function startDuel(resume=false,opponent=null){busy=true;app.innerHTML=`<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h1>ENTERING THE DUEL</h1><p>Loading the offline EDOPro core…</p><p class="loading-tip">${esc(loadingTip())}</p></section>`;try{
 
  if(!resume){resetChainMode();await command('choose',opponent);await command('begin');warmOpponents([state.run.opponent]);warmDeckArt([...(state.run.mobile_duel?.enemy||[]),...(state.run.mobile_duel?.enemyExtra||[])].slice(0,80));await playEncounterReveal({content,run:state.run,collectors:state.run.fallen_routes,players:[state.run.character],opponents:[state.run.opponent],lp:[state.run.mobile_duel.lp,state.run.mobile_duel.enemyLP],sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),active:()=>screen==='routes'||screen==='ending'})}
@@ -1845,7 +1841,7 @@ async function startDuel(resume=false,opponent=null){busy=true;app.innerHTML=`<s
 
  if(resume)for(const r of d.responses)snapshot=engine.respond(decode(r));
 
- engine.signatureCards=duelSignatureMonsters();lastLP=[...snapshot.lp];lastPhase=snapshot.phase;equipSelection=null;screen='duel';duelEnding=false;preview=state.run.pool[0];if(!resume)toast(state.run.first_player===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');if(!resume&&junkCursed(state.run))toast(JUNK_HINT);if(resume)engine.visuals=[];render();if(resume)await updateCoinMilestones(true);if(snapshot.finished){await completeDuel(snapshot.finished.player);return}await playDuelCues();scheduleAI();
+ engine.signatureCards=duelSignatureMonsters();lastLP=[...snapshot.lp];lastPhase=snapshot.phase;equipSelection=null;screen='duel';duelEnding=false;preview=state.run.pool[0];if(!resume)toast(state.run.first_player===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');if(resume)engine.visuals=[];render();if(resume)await updateCoinMilestones(true);if(snapshot.finished){await completeDuel(snapshot.finished.player);return}await playDuelCues();scheduleAI();
 
  }catch(e){
   // Discord 2026-11-12 (boblogin80, iPhone): "Duel could not start: undefined" kept coming back. The thrown value was not

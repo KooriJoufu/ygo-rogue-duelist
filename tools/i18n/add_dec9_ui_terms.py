@@ -1,6 +1,6 @@
 """Dec 9 player review, UI area (Discord Dec 9): the amplified Time Limit text now says "after 15 turns ... (counting that
-turn as the 1st turn)" instead of "20 turns (counting that turn as the 6th turn)" (Nori), and the Junk curse names itself
-when the duel starts (WhiteTetsu). Every language, Arabic included.
+turn as the 1st turn)" instead of "20 turns (counting that turn as the 6th turn)" (Nori) (the Junk duel-start hint
+was dropped on the user's call, Dec 9). Every language, Arabic included.
 
 The 15-turn text is the 1st-turn text of add_dec8_curse_terms.py with 20 turned into 15, so "Final Countdown" keeps each
 language's card name. After this, run tools/i18n/build_bundles.py. Existing translations are never overwritten. Re-running
@@ -18,22 +18,11 @@ FC15_TEXT = FC_TEXT.format('1st').replace('after 20 turns', 'after 15 turns')
 assert FC15_TEXT != FC_TEXT.format('1st')
 FC15 = tuple(text.replace('20', '15') for text in FC['1st'])
 assert all(a != b and b.count('15') == 1 for a, b in zip(FC['1st'], FC15))
-JUNK_HINT = 'Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.'
 TERMS = {
     FC15_TEXT: FC15,
-    JUNK_HINT: (
-        'Ramsch-Fluch: Zufällige Karten aus dem Stinker-Pack wurden für dieses Duell in dein Deck gemischt.',
-        'Maldición Chatarra: se barajaron cartas aleatorias del sobre Apestosos en tu Deck para este Duelo.',
-        'Malédiction Camelote : des cartes aléatoires du paquet Les Puants ont été mélangées dans votre Deck pour ce Duel.',
-        'Maledizione Ciarpame: carte casuali della busta Puzzoni sono state mescolate nel tuo Deck per questo Duello.',
-        'Maldição Tralha: cards aleatórios do pacote Fedorentos foram embaralhados no seu Deck para este Duelo.',
-        '呪い「ガラクタ」：「ハズレカード」パックのランダムなカードが、このデュエルの間だけデッキに加えられた。',
-        '저주 "잡동사니": "꽝 카드" 팩의 랜덤한 카드가 이 듀얼 동안 덱에 섞여 들어갔다.',
-        '诅咒「垃圾」：「烂卡」卡包的随机卡已洗入你的卡组，仅限本次决斗。'),
 }
 AR = {
     FC15_TEXT: AR8[FC_TEXT.format('1st')].replace('20', '15'),
-    JUNK_HINT: 'لعنة خردة: خُلطت بطاقات عشوائية من حزمة كريهون في مجموعتك لهذه المبارزة فقط.',
 }
 assert AR[FC15_TEXT] != AR8[FC_TEXT.format('1st')] and set(AR) == set(TERMS)
 

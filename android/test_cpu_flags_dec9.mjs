@@ -37,6 +37,19 @@ try{
   const s=ctx({type:M.SELECT_CARD});
   ok(s.targetScore('Man-Eater Bug',rock,{})>s.targetScore('Man-Eater Bug',blow,{}),'The Rock Spirit (attack still to come) over the Blowback Dragon whose battle is over');
  }
+ // User, Dec 9: when no attack is left to stop, Man-Eater Bug still takes their best monster; a monster that can still attack
+ // is taken over a stronger one only while the stats are close: 1000 ATK still to attack vs 3000 ATK done, the 3000 goes.
+ {
+  const bugBoard=(lp,mons)=>{const {e,put,ctx}=board({player:YOU,phase:8,lp});deck(put);
+   const bug=put('Man-Eater Bug',CPU,L.MZONE,{position:4,sequence:3,status:0x4000});
+   const cards=mons.map(([n,done],i)=>{const c=put(n,YOU,L.MZONE,{sequence:i});if(done)e.attacksThisTurn.set(`0:${i}`,1);return c;});
+   const last=mons.findIndex(([,done])=>done);e.attackCard={controller:YOU,location:L.MZONE,sequence:last};e.attackTarget={controller:CPU,location:L.MZONE,sequence:bug.sequence};
+   e.effect={code:id('Man-Eater Bug'),player:CPU};const s=ctx({type:M.SELECT_CARD});return cards.map(c=>s.targetScore('Man-Eater Bug',c,{}));};
+  {const [weak,big]=bugBoard([8000,8000],[['Neo the Magic Swordsman',true],['Blue-Eyes White Dragon',true]]);ok(big>weak,'every attack done: the biggest monster');}
+  {const [still,big]=bugBoard([8000,8000],[['Giant Soldier of Stone',false],['Blue-Eyes White Dragon',true]]);ok(big>still,'1300 ATK still to attack vs 3000 ATK done: Blue-Eyes');}
+  {const [still,big]=bugBoard([8000,8000],[['Gemini Elf',false],['Vorse Raider',true]]);ok(still>big,'1900 ATK still to attack vs 1900 ATK done: the one still to attack');}
+  {const [still,big]=bugBoard([8000,1500],[['Gemini Elf',false],['Blue-Eyes White Dragon',true]]);ok(still>big,'its attack would be lethal: the attacker, even beside Blue-Eyes');}
+ }
  // 4746656673: Torrential Tribute is not chained to our own Crush Card Virus, which already destroys the summoned Ms. Judge.
  {
   const {e,put,ctx}=board({player:YOU});deck(put);

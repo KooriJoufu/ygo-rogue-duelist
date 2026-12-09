@@ -7,7 +7,6 @@
 // Nori         amplified Time Limit says "after 15 turns ... (counting that turn as the 1st turn)".
 // Post         Mystical Sheep #1 was tagged Spell Counters, not Fusion support.
 // Qetali       Enter in the cloud save / Link devices / Testing Code / UC room code boxes presses their button.
-// WhiteTetsu   Junk names itself when the duel starts.
 // WhiteTetsu   right-click never opens the browser menu while a window is open (text fields keep it).
 import fs from 'node:fs';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
 import {MobileDuel} from './web/duel.js';
@@ -113,13 +112,6 @@ const wasmException=()=>new WebAssembly.Exception(new WebAssembly.Tag({parameter
  ok(mobile.includes('<input id="device-link-code"')&&mobile.includes("btn('Link Devices','device-sync-join')"),'Link devices markup');
  ok(mobile.includes('<input id="cheat-code"')&&mobile.includes("btn('Apply','cheat')"),'Testing Code markup');
  ok(read('android/web/collector-ui.js').includes("button('Join','join-room')"),'UC join markup');
-}
-
-// WhiteTetsu: Junk says so at the start of the duel.
-{
- const hint='Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.';
- ok(mobile.includes(`const JUNK_HINT='${hint}';`)&&mobile.includes('if(!resume&&junkCursed(state.run))toast(JUNK_HINT);'),'toast on a new duel with Junk');
- for(const lang of ['de','es','fr','it','pt','ja','ko','zh','ar'])ok(json(`android/web/i18n/${lang}.json`).ui[hint],lang+': translated');
 }
 
 // WhiteTetsu: no browser menu while a window is open.

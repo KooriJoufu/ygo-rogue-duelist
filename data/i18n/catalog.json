@@ -32490,12 +32490,6 @@
   "ctx": "Dec 9 review: amplified Time Limit text and Junk duel-start hint"
  },
  {
-  "group": "curse",
-  "en": "Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.",
-  "kind": "exact",
-  "ctx": "Dec 9 review: amplified Time Limit text and Junk duel-start hint"
- },
- {
   "group": "relic",
   "en": "Spellcaster and \"Dark Magician\" monsters you control gain 300 ATK. \"Dark Magician\" monsters you control gain 300 more ATK.",
   "kind": "exact",
