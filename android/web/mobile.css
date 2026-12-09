@@ -302,6 +302,28 @@ img.price-lp{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle
 .gallery-portrait-art img,.gallery-backdrop-art img{display:block;width:100%;height:100%;object-fit:contain}
 .gallery-backdrop-art img{object-fit:cover}
 .gallery-portrait figcaption,.gallery-backdrop figcaption{font-size:12px;color:#cfe0e6;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Gallery viewer (dev's idea, user 2026-12-09): the tiles are buttons that open the picture big; white / pastel blue only. */
+button.gallery-portrait,button.gallery-backdrop{width:100%;padding:0;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:center;align-items:stretch}
+.gallery-portrait-art,.gallery-backdrop-art{display:block;transition:border-color .12s}
+button.gallery-portrait:hover .gallery-portrait-art,button.gallery-backdrop:hover .gallery-backdrop-art,button.gallery-portrait:focus-visible .gallery-portrait-art,button.gallery-backdrop:focus-visible .gallery-backdrop-art{border-color:#bcdff6}
+button.gallery-portrait:focus-visible,button.gallery-backdrop:focus-visible{outline:2px solid #bcdff6;outline-offset:2px}
+.gallery-caption{display:block;font-size:12px;color:#cfe0e6;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal:has(.gallery-viewer){width:min(1100px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+.gallery-viewer{display:flex;flex-direction:column;align-items:center;gap:14px}
+.gallery-viewer-art{display:flex;justify-content:center;max-width:100%}
+.gallery-viewer-portrait .gallery-viewer-art img{display:block;max-width:100%;max-height:68dvh;object-fit:contain}
+.gallery-viewer-backdrop .gallery-viewer-art{width:min(100%,calc(74dvh*16/9));aspect-ratio:16/9;overflow:hidden;border-radius:8px;border:1px solid #2b4b57;background:#04101a}
+.gallery-viewer-backdrop .gallery-viewer-art img,.gallery-viewer-video{display:block;width:100%;height:100%;object-fit:cover}
+.gallery-info{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:8px;border:1px solid #2b4b57;background:#0c222bdd;color:#e6f1f4;font-size:14px;line-height:1.45;text-align:left}
+.gallery-info-who{margin:0}
+.gallery-info h3{margin:12px 0 4px;color:#bcdff6;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.gallery-info ul{margin:0;padding-left:18px}.gallery-info li+li{margin-top:2px}
+.gallery-info-source{display:block;margin-top:12px;color:#9fb6bd;font-size:12px}.gallery-info-source a{color:#bcdff6}
+@media(orientation:landscape){.gallery-viewer-portrait.has-info{flex-direction:row;align-items:flex-start}.gallery-viewer-portrait.has-info .gallery-viewer-art{flex:0 1 44%}.gallery-viewer-portrait.has-info .gallery-viewer-art img{max-height:74dvh}.gallery-viewer-portrait.has-info .gallery-info{flex:1 1 56%;max-height:74dvh;overflow:auto}}
+/* Shop category card lists (dev's idea, user 2026-12-09): the SHOP BOOST row opens the category's cards. */
+.reward.shop-category[role="button"]{cursor:pointer}
+.reward.shop-category:focus-visible{outline:2px solid #bcdff6;outline-offset:2px}
+.reward-view-cards{display:block;margin-top:2px;font-size:10px;font-weight:400;color:#ffffff}
 @media(max-width:420px){.gallery-tabs{padding:10px 10px 0}.gallery-tabs button{flex:1;padding:0 12px}.gallery-voices{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery-voice{gap:8px;padding:6px 9px;font-size:13px}}
 
 .duel-reference-pair{display:flex;gap:3px;width:100%}.duel-reference-pair button{flex:1;min-width:0;padding:3px;font-size:10px}.duel-reference-pair .ui-icon{display:none}
@@ -2956,6 +2978,11 @@ body:has(#modal.reward-text-stage) .floating-chain-control{display:none!importan
 .set-row.set-sleeves{flex-direction:column;align-items:stretch;cursor:default}
 .set-sleeves .sleeve-count{color:#ffffff;font-weight:700}
 .set-sleeves .sleeve-sort{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:#cfe0e6;cursor:pointer}.set-sleeves .sleeve-sort input{width:16px;height:16px;margin:0}
+/* Sort list (2026-12-09, sleeve-sort.js), styled like the Achievements sort; white/pastel blue, no gold. */
+.set-sleeves .sleeve-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:6px}.set-sleeves .sleeve-tools .sleeve-sort{margin-top:0}
+.set-sleeves .sleeve-sort-by{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:0;margin:0;padding:0;background:none;font-size:13px;color:#cfe0e6}
+.set-sleeves .sleeve-sort-by select{min-height:36px;max-width:60vw;padding:0 8px;background:var(--ui-bar);color:#e8f3f1;border:1px solid #537e8b;border-radius:5px;font-size:14px;color-scheme:dark;cursor:pointer}
+.set-sleeves .sleeve-sort-by select:focus-visible{outline:2px solid #bcdff6;outline-offset:2px}
 .set-sleeves .sleeve-credit{margin:2px 0 8px;font-size:12px;line-height:1.3;color:#cfe0e6;font-style:italic}
 .sleeve-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-height:min(52vh,420px);overflow-y:auto;padding:2px}
 .sleeve-option{position:relative;display:block;min-width:0;margin:0;padding:0;border:2px solid #53798466;border-radius:7px;overflow:hidden;background:#0c222d;cursor:pointer}
@@ -4515,6 +4542,17 @@ html.compatibility-mode .active-relic-strip button.usable::after{box-shadow:inse
 .cpu-stats-head{display:flex;align-items:center;gap:12px;margin:4px 0 6px}.cpu-stats-head img{width:56px;height:56px;object-fit:cover;object-position:top;border-radius:8px}.cpu-stats-head h2{margin:0}
 .cpu-tier-tabs{margin:10px 0 2px}
 /* Sandbox duels (sandbox-setup.js): the relic row in each seat's panel and the relic picker. Static styles only. */
+/* Free Duels' Tag Duel switch and Random button beside Exit / Deck editor (user, 2026-12-09), and the four seat tabs of a
+   Tag Duel in two rows. White and the theme's pastel blue only; one short transform on the knob, nothing animates idle. */
+.cpu-setup>header .sandbox-tag-toggle,.cpu-setup>header .sandbox-random{display:inline-flex;align-items:center;gap:7px}
+.sandbox-switch{position:relative;flex:none;width:30px;height:16px;border-radius:8px;background:#1b2b33;border:1px solid #7f98a3}
+.sandbox-switch::after{content:'';position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#dfe9ee;transition:transform .15s}
+.sandbox-tag-toggle[aria-checked="true"]{border-color:var(--ui-accent,#bcdff6);color:#fff}
+.sandbox-tag-toggle[aria-checked="true"] .sandbox-switch{background:var(--ui-accent,#bcdff6);border-color:var(--ui-accent,#bcdff6)}
+.sandbox-tag-toggle[aria-checked="true"] .sandbox-switch::after{transform:translateX(14px);background:#0b1820}
+.sandbox-random svg{width:16px;height:16px;flex:none}
+@media(prefers-reduced-motion:reduce){.sandbox-switch::after{transition:none}}
+.cpu-side-tabs.cpu-side-tabs-four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sandbox-relics{flex-shrink:0;text-align:center;padding-top:4px}
 .sandbox-relics h3{font-size:11px;text-transform:uppercase;color:var(--ui-accent);margin:2px}
 .sandbox-relic-button{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:4px 6px}

@@ -69,6 +69,10 @@ def dispatch(raw):
  if action=='pack-inspect':
   from pack_odds import inspect_pack
   return json.dumps(dict(result=inspect_pack(value,storage.profile())),ensure_ascii=False)
+ if action=='category-cards':
+  # Every card a shop category can feature (dev's #Glossary idea, user 2026-12-09). Cards only: never its relics or weights.
+  import shop_rewards
+  return json.dumps(dict(result=shop_rewards.category_cards(value,storage.profile())),ensure_ascii=False)
  if action.startswith('device-sync-'):
   import progress_sync
   result=progress_sync.dispatch(action[12:],value)

@@ -748,3 +748,18 @@ _mod_hooks.shop_categories(apply_mod_categories)
 # Shop weighting numbers from mods (weights.json tuning, mod_weights.py).
 import mod_weights as _mod_weights
 _mod_weights.install_shop(__import__(__name__))
+
+def category_cards(key,profile=None):
+ """The cards a shop category can feature, for the category's card list (dev's #Glossary idea, user 2026-12-09): the
+ same pool restock() draws the category's shelf from, one entry per printing. Card ids only: the list never says which
+ relics a category favours or how anything is weighted (SECRET, see CATEGORY_RELICS)."""
+ import campaign as g,unlocks
+ key=str(key or '')
+ if not key:return []
+ seen=set();out=[]
+ for c in g.CARDS:
+  if not unlocks.card_allowed(c,profile) or not matches(c,key):continue
+  identity=c['name'].casefold()
+  if identity in seen:continue
+  seen.add(identity);out.append(c['id'])
+ return out

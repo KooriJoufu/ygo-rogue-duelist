@@ -71,6 +71,10 @@ def sync():
  meta['bossDeckNames']=json.loads((ROOT/'data/boss-deck-names.json').read_text(encoding='utf8'))['names']
  # Card-art sleeves (android/web/sleeves.js); the unlock rules stay in sleeve_progress.py.
  meta['cardSleeves']=[{k:s[k] for k in ('id','art','text','tier') if k in s} for s in json.loads((ROOT/'data/card-sleeves.json').read_text(encoding='utf8'))['sleeves']]
+ # Sleeve sorts (user, 2026-12-09, android/web/sleeve-sort.js): hue, card, design, unlock group and date per sleeve, worked
+ # out here so phones never analyse pictures; only new or changed sleeve pictures are measured (tools/sleeve_sort_table.py).
+ import sleeve_sort_table
+ meta['sleeveSort']=sleeve_sort_table.table(content.CHARACTERS,content.PLAYABLE_IDS)
  voices=ROOT/'assets/sfx/boss'
  meta['ultimateCollectors']=sorted(content.UC_OPPONENTS)
  # CPU Stats tabs (user, 2026-12-08): who this game can meet in each tab's tier (campaign_expansion.py cpu_tier: 0 the

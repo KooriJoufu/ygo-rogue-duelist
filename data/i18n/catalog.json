@@ -32602,5 +32602,101 @@
   "en": "During each of your Standby Phases: Special Summon 3 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.",
   "kind": "exact",
   "ctx": "boss curse text added 2026-12-09"
+ },
+ {
+  "group": "ui",
+  "en": "Design",
+  "kind": "exact",
+  "ctx": "Cosmetics > Card Sleeve > Sort list: a sort name (sleeve-sort.js), 2026-12-09"
+ },
+ {
+  "group": "ui",
+  "en": "How to unlock",
+  "kind": "exact",
+  "ctx": "Cosmetics > Card Sleeve > Sort list: a sort name (sleeve-sort.js), 2026-12-09"
+ },
+ {
+  "group": "ui",
+  "en": "First appearance",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Notable duels",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Source",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "View cards",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Every card this shop boost can feature in the shop.",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Loading cards…",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "No cards.",
+  "kind": "exact",
+  "ctx": "Dec 9: Gallery viewer and shop category card lists (mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Tag Duel",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Random opponents",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "You and a CPU partner against two CPU opponents. Nothing here changes your progress.",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "8,000 LP per team · Nothing is saved",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Team relics",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Every deck needs at least one Main Deck card.",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Partner paused:",
+  "kind": "exact",
+  "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
  }
 ]

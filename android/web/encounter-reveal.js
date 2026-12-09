@@ -8,6 +8,11 @@ import {relicImage} from './ui-art.js';
 export const favouriteMark=id=>isFavouritePack(id)?' <span class="pack-fav-mark" title="Favourite pack" aria-label="Favourite pack">★</span>':'';
 export const escapeEncounter=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const esc=escapeEncounter;
+// Shop category card lists (the dev's #Glossary idea, user 2026-12-09): the SHOP BOOST row opens the list of every card that
+// category can feature (mobile.js inspectShopCategory). Cards only; its relics stay secret. A div with role="button", since
+// it holds the relic chip's own button; solo and Tag (tag-ui.js) share it.
+export const shopCategoryAttrs=reward=>reward?.key?` data-do="shop-category" data-category="${esc(reward.key)}" data-label="${esc(reward.label||reward.key)}" role="button" tabindex="0" aria-label="${esc(reward.label||reward.key)}: view cards"`:'';
+export const shopCategoryHint=reward=>reward?.key?'<small class="reward-view-cards">View cards</small>':'';
 // Guaranteed shop relic (user, 2026-11-26): the relic art alone at the end of the SHOP BOOST row, no border, no glow, no
 // label. Tapping it shows the relic's effect (mobile.js 'route-relic'); the shop after this opponent stocks it.
 export function routeRelicChip(content,reward){
@@ -37,7 +42,7 @@ export function encounterCard(content,r,i,{button,curseIcons}={}){
  // A missing reward or pack leaves its row out instead of stopping the screen (Discord, 2026-11-16: the relicless
  // hidden fight had no reward for its opponent, so "Cannot read 'pack'" stuck the run on load).
  const reward=r.route_rewards?.[i],p=reward&&content.packs.find(x=>x.id===reward.pack),boss=(r.round+1)%3===0;
- return `<section class="opponent${hasSpyglass(r)?' can-peek':''}" data-encounter="${i}">${encounterPortrait(content,r,i)}${reward?`<div class="reward${reward.relic?' has-relic-chip':''}"><img class="boost-icon" src="${rewardIcon(reward.key)}" alt=""><span>SHOP BOOST<br><b>${esc(reward.label)}</b></span>${routeRelicChip(content,reward)}</div>`:''}${p?`<button type="button" class="reward encounter-pack${isFavouritePack(p.id)?' favourite-pack':''}" data-do="inspect-pack" data-pack="${esc(p.id)}" aria-label="Inspect ${esc(p.name)} pack contents"><img src="assets/packs/${esc(p.id)}.jpg" alt=""><span>GUARANTEED PACK<br>${esc(p.name)}${favouriteMark(p.id)}<small>View contents</small></span></button>`:''}${r.route_curses?.[i]?.length?curseIcons(content,r.route_curses[i]):''}${hasSpyglass(r)?button('View deck','peek-deck',`data-opponent="${i}"`):''}${boss?button('Challenge boss','start',`data-opponent="${i}"`,'primary'):button(START_LABEL,'start',`data-opponent="${i}" aria-label="Start duel"`,'primary')}</section>`;
+ return `<section class="opponent${hasSpyglass(r)?' can-peek':''}" data-encounter="${i}">${encounterPortrait(content,r,i)}${reward?`<div class="reward shop-category${reward.relic?' has-relic-chip':''}"${shopCategoryAttrs(reward)}><img class="boost-icon" src="${rewardIcon(reward.key)}" alt=""><span>SHOP BOOST<br><b>${esc(reward.label)}</b>${shopCategoryHint(reward)}</span>${routeRelicChip(content,reward)}</div>`:''}${p?`<button type="button" class="reward encounter-pack${isFavouritePack(p.id)?' favourite-pack':''}" data-do="inspect-pack" data-pack="${esc(p.id)}" aria-label="Inspect ${esc(p.name)} pack contents"><img src="assets/packs/${esc(p.id)}.jpg" alt=""><span>GUARANTEED PACK<br>${esc(p.name)}${favouriteMark(p.id)}<small>View contents</small></span></button>`:''}${r.route_curses?.[i]?.length?curseIcons(content,r.route_curses[i]):''}${hasSpyglass(r)?button('View deck','peek-deck',`data-opponent="${i}"`):''}${boss?button('Challenge boss','start',`data-opponent="${i}"`,'primary'):button(START_LABEL,'start',`data-opponent="${i}" aria-label="Start duel"`,'primary')}</section>`;
 }
 // The deck name a boss is revealed with; empty for ordinary duels. Kept as data, not shown since 2026-11-03.
 export function bossDeckName(content,r,i){

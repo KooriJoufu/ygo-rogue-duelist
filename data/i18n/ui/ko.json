@@ -6331,5 +6331,21 @@
  "You cannot add cards from your Deck to your hand, except by drawing them.": "자신은 드로우 이외의 방법으로 덱에서 카드를 패에 넣을 수 없다.",
  "You cannot add cards to your hand, except by drawing them, and you cannot draw cards, except for your normal draw (1 card) in your Draw Phase.": "자신은 드로우 이외의 방법으로 카드를 패에 넣을 수 없으며, 자신 드로우 페이즈의 통상 드로우(1장) 이외에는 카드를 드로우할 수 없다.",
  "During each of your Standby Phases: Special Summon 1 \"Ojama Token\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. It cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 500 damage.": "자신 스탠바이 페이즈마다, \"방해꾼 토큰\"(야수족 / 빛 속성 / 레벨 2 / 공 0 / 수 1000) 1장을 자신 필드에 수비 표시로 특수 소환한다. 이 토큰은 어드밴스 소환을 위해서는 릴리스할 수 없다. 이 토큰이 필드에서 벗어날 때마다, 이 토큰의 컨트롤러는 500 데미지를 받는다.",
- "During each of your Standby Phases: Special Summon 3 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.": "자신 스탠바이 페이즈마다, \"방해꾼 토큰\"(야수족 / 빛 속성 / 레벨 2 / 공 0 / 수 1000) 3장을 자신 필드에 수비 표시로 특수 소환한다. 이 토큰은 어드밴스 소환을 위해서는 릴리스할 수 없다. 이 토큰이 필드에서 벗어날 때마다, 이 토큰의 컨트롤러는 1000 데미지를 받는다."
+ "During each of your Standby Phases: Special Summon 3 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.": "자신 스탠바이 페이즈마다, \"방해꾼 토큰\"(야수족 / 빛 속성 / 레벨 2 / 공 0 / 수 1000) 3장을 자신 필드에 수비 표시로 특수 소환한다. 이 토큰은 어드밴스 소환을 위해서는 릴리스할 수 없다. 이 토큰이 필드에서 벗어날 때마다, 이 토큰의 컨트롤러는 1000 데미지를 받는다.",
+ "Design": "디자인",
+ "How to unlock": "해금 방법",
+ "First appearance": "첫 등장",
+ "Notable duels": "주요 듀얼",
+ "Source": "출처",
+ "View cards": "카드 보기",
+ "Every card this shop boost can feature in the shop.": "이 상점 부스트로 상점에 나올 수 있는 모든 카드입니다.",
+ "Loading cards…": "카드 불러오는 중…",
+ "No cards.": "카드가 없습니다.",
+ "Tag Duel": "태그 듀얼",
+ "Random opponents": "무작위 상대",
+ "You and a CPU partner against two CPU opponents. Nothing here changes your progress.": "당신과 CPU 파트너가 CPU 상대 둘과 듀얼합니다. 여기서는 진행 상황이 바뀌지 않습니다.",
+ "8,000 LP per team · Nothing is saved": "팀당 8000 LP · 아무것도 저장되지 않습니다",
+ "Team relics": "팀 유물",
+ "Every deck needs at least one Main Deck card.": "모든 덱에 메인 덱 카드가 1장 이상 필요합니다.",
+ "Partner paused:": "파트너 일시정지:"
 }
