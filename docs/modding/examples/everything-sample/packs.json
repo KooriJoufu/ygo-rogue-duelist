@@ -1,0 +1,29 @@
+{
+  "_guide": "New packs need an id, a name and their cards; the pack picture is assets/packs/<id>.jpg. price, cards_per_pack, slots, characters and unlock are optional.",
+  "add": [
+    {
+      "id": "MOD-TEMPEST",
+      "name": "Tempest Pack",
+      "common": [
+        23927567,
+        45547649,
+        41396436,
+        80316585,
+        67049542,
+        97973387,
+        53693416,
+        75582395,
+        12800777,
+        34100324,
+        76812113,
+        85705804
+      ],
+      "rare": [
+        18144506
+      ],
+      "shop_chance": 0.4,
+      "price": 40,
+      "cards_per_pack": 8
+    }
+  ]
+}

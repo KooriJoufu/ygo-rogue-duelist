@@ -164,7 +164,11 @@ const VOICE_DELAY=200;
 // tools/build_android.py), never the same one twice in a row. They are levelled to the original, so all share its gain.
 let defeatLines=['assets/sfx/you-lose.wav'],lastDefeat=-1;
 export function setDefeatVoices(files=[]){defeatLines=['assets/sfx/you-lose.wav',...files.map(f=>'assets/sfx/lose/'+f)];lastDefeat=-1}
-export function defeatVoice(){let i=Math.floor(Math.random()*defeatLines.length);if(i===lastDefeat)i=(i+1)%defeatLines.length;lastDefeat=i;const path=defeatLines[i];later(VOICE_DELAY).then(()=>player(path,{gain:1.4,voice:true}))}
+// A mod opponent's own line when they win (lines.json, mod-cosmetics-ui.js) plays instead of the next defeat voice.
+let defeatOverride=null;
+export function overrideDefeatVoice(path){defeatOverride=path||null}
+export function voiceLine(path,delay=0){return later(delay).then(()=>player(path,{gain:1.4,voice:true}))}
+export function defeatVoice(){if(defeatOverride){const path=defeatOverride;defeatOverride=null;later(VOICE_DELAY).then(()=>player(path,{gain:1.4,voice:true}));return}let i=Math.floor(Math.random()*defeatLines.length);if(i===lastDefeat)i=(i+1)%defeatLines.length;lastDefeat=i;const path=defeatLines[i];later(VOICE_DELAY).then(()=>player(path,{gain:1.4,voice:true}))}
 // Boss monsters announce themselves during their summon animation (legendary-summon.js).
 export function summonVoice(code){return player(`assets/sfx/summon-${code}.mp3`,{gain:1.4,voice:true})}
 export function bossNameVoice(file){return player(`assets/sfx/boss/${file}`,{gain:1.4,voice:true})}

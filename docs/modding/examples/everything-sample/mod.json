@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "everything-sample",
+  "name": "Everything Sample",
+  "version": "1.1.0",
+  "author": "YGO Rogue Duelist",
+  "icon": "icon.png",
+  "description": "The full example: one small thing for every page of the Mod Maker, around a storm theme. A new duelist (Tempest Rider Lyra) with her pack and a locked loadout, a new opponent with his deck, lines and music, two new cards, a relic with levels, a curse, a mode, a Challenge Level, an achievement, a duel feat, events, a menu, a sleeve, a Duel Look, deck rules, a CPU hint, randomizer tweaks, an option and French texts. No code.",
+  "options": [
+    {
+      "id": "stormy_shop",
+      "label": "Stormy shop",
+      "type": "bool",
+      "default": true,
+      "hint": "5 more coins each time the shop opens."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-09",
+      "notes": [
+        "First version."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-09",
+      "notes": [
+        "Tempest Rider Lyra gets the Eye of the Storm loadout (Storm Chaser achievement).",
+        "The Tempest Trial mode."
+      ]
+    }
+  ]
+}

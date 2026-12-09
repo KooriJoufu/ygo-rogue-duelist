@@ -54,6 +54,8 @@ def active_modifiers(run):
  rows=[]
  import easy_mode
  if easy_mode.active(run):rows.append(easy_mode.modifier_row())
+ import mod_modes
+ rows.extend(mod_modes.modifier_rows(run))
  keys=run.get('curses') or ([run['boss_curse']] if run.get('boss_curse') else [])
  for key in dict.fromkeys(keys):
   if key in CURSES:
@@ -74,8 +76,9 @@ def active_modifiers(run):
 def suppress(run):
  """Enforce the relicless difficulty at campaign boundaries, including old saves."""
  # Easy mode (2026-11-24): no boss curses, enforced at the same boundaries (easy_mode.py).
- import easy_mode
- easy_mode.suppress(run)
+ # Mod modes with "curses": 0 too, and Easy only while its curses are not tuned up (mod_modes.py).
+ import mod_modes
+ mod_modes.suppress(run)
  if run.get('challenge_level')!=-1:return run
  run.update(artifacts=[],cursed_artifacts=[],curses=[],boss_curse=None,route_curses={},mirror_copy=None,starting_relic='none')
  run.pop('cursed_offer',None)

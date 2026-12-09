@@ -412,11 +412,13 @@ def game_decks(index):
     return sorted(rows, key=lambda r: (r['opponent'], r['tier'], r['file']))
 
 
-EXAMPLES = [('sky-sample', 'new cards (two made from blocks), a pack and a translation'),
+EXAMPLES = [('first-mod', 'the hand-made walkthrough of docs/modding/README.md: two cards, a pack and a changed card'),
+            ('sky-sample', 'new cards (two made from blocks), a pack and a translation'),
             ('relic-sample', 'new relics and changes to game relics'),
             ('roster-sample', 'a new playable duelist with her pack and relics'),
             ('rules-sample', 'run rules, a boss, challenges and achievements'),
-            ('events-sample', 'a welcome banner, sounds and events')]
+            ('events-sample', 'a welcome banner, sounds and events'),
+            ('everything-sample', 'the full example: one thing for every page of the Mod Maker')]
 
 
 def main(target):
@@ -441,9 +443,17 @@ def main(target):
         recreations=recreations(), tokens=tokens(), tokenBlocks=token_blocks(),
         curseIcons=sorted(f.stem[len('genres-'):] for f in (Path(__file__).resolve().parents[1] / 'assets/icons/yugipedia').glob('genres-*.png')),
         levels=list(challenge_levels.DESCRIPTIONS), metrics=PROFILE_METRICS,
+        # Duel numbers a mod's duel feats can count (feats.json; mod_feats.py): the public coin rules only.
+        featMetrics=__import__('mod_feats').labels(),
         relicBlocks=__import__('mod_relic_blocks').catalogue(),
         shop=shop_categories(),
         weights=weights(),
+        # The card randomizer's settings with the game's values, and its blocks (mod_randomizer.py, randomizer.json).
+        randomizer=__import__('mod_randomizer').catalogue(),
+        # Sleeves, music, opponent lines and Duel Looks (tools/mod_cosmetics_data.py, android/web/mod-cosmetics.js).
+        cosmetics=__import__('mod_cosmetics_data').cosmetics(),
+        # Easy and Endless numbers for the Modes page (modes.json; mod_modes.py), 2026-12-09.
+        modes=__import__('mod_modes').defaults(),
     )
     Path(target).parent.mkdir(parents=True, exist_ok=True)
     Path(target).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')

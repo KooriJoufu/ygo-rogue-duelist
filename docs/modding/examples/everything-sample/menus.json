@@ -1,0 +1,41 @@
+{
+  "menus": {
+    "forecast": {
+      "title": "Storm Forecast",
+      "items": [
+        {
+          "title": "What this mod adds"
+        },
+        {
+          "text": "Tempest Rider Lyra, the Tempest Pack, the Storm Warden, the Tempest Feather relic, the Howling Gale curse, the Tempest Trial mode and Challenge Level 7."
+        },
+        {
+          "image": "assets/menu/forecast.jpg"
+        },
+        {
+          "button": "Play the storm sound",
+          "close": false,
+          "do": [
+            {
+              "sound": "assets/sfx/perfect-chime.wav"
+            },
+            {
+              "toast": "Thunder rolls in the distance."
+            }
+          ]
+        },
+        {
+          "button": "Close"
+        }
+      ]
+    }
+  },
+  "main": [
+    {
+      "label": "Storm Forecast",
+      "subtitle": "What the Everything Sample adds.",
+      "menu": "forecast",
+      "art": "forecast"
+    }
+  ]
+}

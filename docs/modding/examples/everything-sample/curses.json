@@ -1,0 +1,23 @@
+{
+  "add": [
+    {
+      "key": "howling_gale",
+      "name": "Howling Gale",
+      "icon": "reduce-life-points",
+      "blocks": [
+        {
+          "when": {
+            "k": "duel_start"
+          },
+          "do": [
+            {
+              "k": "lose_lp",
+              "n": 500
+            }
+          ]
+        }
+      ],
+      "description": "At the start of the Duel: You lose 500 LP."
+    }
+  ]
+}

@@ -2410,9 +2410,14 @@ def _roll_block(rng,cat,key,card):
  if key in ('coin','call'):
   # What a lost toss or a wrong call does. "Skip your next turn" (Gamble) and "send as many cards from your Deck to
   # the GY as your opponent has in theirs" (Fiend Comedian) are the rare ones.
-  spec['tails']=rng.choices(['none','damage','skip_turn','mill_opp_gy'],[5,4,1,1] if key=='coin' else [8,2,1,1])[0]
-  spec['n']=rng.choice((500,1000))
+  tails=COIN_TAILS if key=='coin' else CALL_TAILS
+  spec['tails']=rng.choices(list(tails),list(tails.values()))[0]
+  spec['n']=rng.choice(COIN_AMOUNTS)
  return spec
+# What a lost toss / wrong call does, and the damage it deals (mods may change them: mod_randomizer.py).
+COIN_TAILS={'none':5,'damage':4,'skip_turn':1,'mill_opp_gy':1}
+CALL_TAILS={'none':8,'damage':2,'skip_turn':1,'mill_opp_gy':1}
+COIN_AMOUNTS=(500,1000)
 
 EVOLVE_TARGETS=[c for c in MAIN_MONSTERS if c['data']['type']&TYPE_EFFECT and 6<=c['level']<=8]
 
@@ -2435,6 +2440,7 @@ def _find_candidates(cat,slot):
  # that needs them; set pieces only with their set.
  if cat=='conds':keys=[k for k in keys if k not in WIN_CONDS]
  keys=[k for k in keys if not table[k].get('needed') and not table[k].get('real_only') and k not in SET_ONLY]
+ if BLOCKS_OFF:keys=[k for k in keys if k not in BLOCKS_OFF]   # turned off by a mod (mod_randomizer.py)
  if cat=='acts':
   # Equip and Field Spells hold only always-on effects; Counter Traps only negate.
   if slot=='s_equip':keys=[k for k in keys if k.startswith('equip_')]
@@ -2451,8 +2457,9 @@ def _sample(rng,keys,count,cat=None,slot=None):
  # Weighted picks without repeats (the same block twice is never useful). With a slot: real-card weights, worked out
  # once per list of candidates (a test forcing a block with a huge BLOCK_WEIGHTS entry skips the cache).
  keys=list(keys);out=[]
+ if BLOCKS_OFF:keys=[k for k in keys if k not in BLOCKS_OFF]   # turned off by a mod (mod_randomizer.py)
  w=_slot_weights(cat,slot,_candidates(cat,slot,{})) if cat and slot else {}
- weight=lambda x:BLOCK_WEIGHTS[x] if BLOCK_WEIGHTS.get(x,0)>=1000 else w.get(x,BLOCK_WEIGHTS.get(x,TIERS['uncommon']))
+ weight=lambda x:BLOCK_WEIGHTS[x] if BLOCK_WEIGHTS.get(x,0)>=1000 else w.get(x,BLOCK_WEIGHTS.get(x,TIERS['uncommon']))*BLOCK_FACTORS.get(x,1)
  forced=max(BLOCK_WEIGHTS.values(),default=0)>=1000
  cache=None if forced else (cat,slot,tuple(keys))
  ws=_SAMPLE_WEIGHTS.get(cache) if cache else None
@@ -2505,7 +2512,7 @@ def _roll_parts(rng,slot,card):
  parts={c:[] for c in CATEGORIES}
  needs=slot not in MONSTER_SLOTS|{'m_none','s_ritual'} or card.get('frame')=='effect'
  chance=None
- if slot in EFFECT_CHANCE:chance=max(st['effect'],.15)   # Fusion/Ritual Monsters, Ritual Spells: real share, at least 15%
+ if slot in EFFECT_CHANCE:chance=EFFECT_CHANCE_MOD.get(slot,max(st['effect'],.15))   # Fusion/Ritual Monsters, Ritual Spells: real share, at least 15% (or a mod's)
  if chance is None or rng.random()<chance:
   keys=_candidates('acts',slot,card);auras=[k for k in keys if k in AURAS];active=[k for k in keys if k not in AURAS]
   pool=keys
@@ -3738,6 +3745,10 @@ def _safe_name(c,group,used):
 def _name_art(rng,group,used,fallback=None):
  # Name from one card, art from a different card, both of the same kind (monster/Spell/Trap) and, for monsters, the
  # same Type. Unused cards first; then any card of the group; then the fallback (all monsters).
+ if NAME_POOLS or ART_POOLS:   # a mod changed where names and art come from (mod_randomizer.py)
+  names,arts=_names_of(group),_art_of(group)
+  name=_one_unused(rng,names,used,names);art=_one_unused(rng,arts,used,arts)
+  return _safe_name(name,names,used),art
  free=[c for c in group if c['id'] not in used]
  if len(free)<2:free=group if len(group)>=2 else [c for c in fallback if c['id'] not in used] or fallback
  name,art=rng.sample(free,2);used.update((name['id'],art['id']));return _safe_name(name,group,used),art
@@ -3957,6 +3968,7 @@ def make_card(rng,next_id,used,kind=None,frame=None,sub=None,log=None):
 
 def _make_card(rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  if not DEAL_MODE:return _roll_card(rng,next_id,used,kind,frame,sub,log)
+ if SHAPE_PICK:kind,frame,sub=_pick_shape(rng,kind,frame,sub)   # a mod's card shapes rule dealt cards too
  d=_dealer(used,rng)
  # whimsy: now and then a card from the old free-rolling model (user, Nov 24). It must pass the same checks as dealt
  # cards (_rolled_ok), or it is rolled again; after a few tries the card is dealt after all.
@@ -4015,8 +4027,9 @@ def _roll_card(rng,next_id,used,kind=None,frame=None,sub=None,log=None):
   race,attr=card['race'],card['attribute']
   # Art from a real monster of this Type, so the picture fits; the name from any monster (user, Nov 17: names stay
   # completely random).
-  art=_one_unused(rng,MONSTERS_BY_RACE[race],used,MONSTERS)
-  name=_safe_name(_one_unused(rng,MONSTERS,used,MONSTERS),MONSTERS,used)   # the art card is already used, so it is not picked again
+  art=_one_unused(rng,_art_for(race),used,_art_of(MONSTERS))
+  names=_names_of(MONSTERS)
+  name=_safe_name(_one_unused(rng,names,used,names),names,used)   # the art card is already used, so it is not picked again
   card.update(name=name['name'],name_from=name['id'],art_from=art['id'])
   _stat_budget(rng,card,log)
   extra=_make_set(rng,next_id,used,card)
@@ -4243,6 +4256,7 @@ class _Dealer:
   # an activated action had no R.Act and its card errored when built (Nov 30, 500-card engine test)
   for a,b,move in (('activated|acts','continuous|acts',lambda q:q['k'] in AURAS),('continuous|acts','activated|acts',lambda q:q['k'] not in AURAS and q['k'] not in RULE_ONLY_ACTS)):
    keep=[q for q in bags.get(a,[]) if not move(q)];bags.setdefault(b,[]).extend(q for q in bags.get(a,[]) if move(q));bags[a]=keep
+  if BLOCK_FACTORS:bags={k:_scaled_bag(v,rng) for k,v in bags.items()}   # a mod's block weights (mod_randomizer.py)
   self.bags=bags;self.full={k:list(v) for k,v in bags.items()}
   for v in self.bags.values():rng.shuffle(v)
   self.st=defaultdict(list)
@@ -4256,6 +4270,7 @@ class _Dealer:
    for j in range(self.i,len(self.shells)):
     sh=self.shells[j]
     if (want and sh['s']!=want) or (kind and not want and (sh['s'][0]=='m')!=(kind=='monster')):continue
+    if (KINDS_OFF or BLOCKS_OFF) and not _shell_ok(sh):continue   # a mod turned its monster kind or a kept block off
     self.shells[self.i],self.shells[j]=self.shells[j],self.shells[self.i];self.i+=1;return sh
    self._fill()   # a new round of the deal
   return None
@@ -4858,6 +4873,8 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
   if fr=='effect' and not effects and 'union' not in sh['t']:fr='normal';slot=card['slot']='m_none';log.append('no effect could be dealt: Normal Monster')
   st=(d.st.get(sh['f']) or [None]).pop() if d.st.get(sh['f']) else None
   level,atk,dfn=st or sh.get('st') or [4,1500,1200]
+  if fr in LEVEL_PICK:   # a mod's Level weights (mod_randomizer.py): ATK and DEF from monsters of that Level
+   level=pick(rng,LEVELS[fr]);a,b=_stats(rng,level);atk,dfn=a['atk'],b['defense']
   # "If this card is Tribute Summoned" needs Level 5 or more, "by Tributing 3 monsters" 7 or more (a Level 3 had it,
   # Nov 23): swap with a dealt stat line of that frame that fits, so the Level counts stay exact
   need=_level_needed(effects)
@@ -4867,6 +4884,7 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
    if i is not None:pool[i],st=st,pool[i];level,atk,dfn=st;log.append(f'Level {level} for its Tribute Summon timing')
    else:level=need;log.append(f'Level {need} for its Tribute Summon rule (no dealt stat line fits)')   # dropping it left a card with no text (Nov 24)
   ra=d.ra.pop() if d.ra else (sh.get('ra') or ['Warrior','EARTH'])
+  if PAIR_PICK:ra=list(pick(rng,PAIR_WEIGHTS))   # a mod's Type / Attribute weights (mod_randomizer.py)
   # "Destroy this face-up card if you control a face-up non-LIGHT monster" on an EARTH monster destroyed itself (Nov 23)
   own=next((OWN_ATTRIBUTE[p['k']] for e in effects for p in e.get('acts',[]) if p['k'] in OWN_ATTRIBUTE),None)
   if own and ra[1]!=own:
@@ -4875,7 +4893,7 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
    else:ra=[ra[0],own]
    log.append(f'{own} for its own effect')
   race=ra[0] if ra[0] in RACES else pick(rng,RACE_WEIGHTS);attr=ra[1] if ra[1] in ATTRIBUTES else pick(rng,ATTR_WEIGHTS)
-  art=_one_unused(rng,MONSTERS_BY_RACE[race],used,MONSTERS);name=_safe_name(_one_unused(rng,MONSTERS,used,MONSTERS),MONSTERS,used)
+  art=_one_unused(rng,_art_for(race),used,_art_of(MONSTERS));names=_names_of(MONSTERS);name=_safe_name(_one_unused(rng,names,used,names),names,used)
   card.update(kind='monster',frame=fr,level=level,race=race,attribute=attr,atk=atk,defense=dfn,name=name['name'],name_from=name['id'],
    art_from=art['id'],atk_from=name['id'],def_from=name['id'],effects=effects)
   _archetype_name(card,log)
@@ -4916,7 +4934,8 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  else:
   kd='spell' if slot[0]=='s' else 'trap';sb=_SUB_OF[slot]
   group=SPELLS if kd=='spell' else TRAPS
-  name=_safe_name(_one_unused(rng,group,used,group),group,used);art=_one_unused(rng,group,used,group)
+  names,arts=_names_of(group),_art_of(group)
+  name=_safe_name(_one_unused(rng,names,used,names),names,used);art=_one_unused(rng,arts,used,arts)
   if not effects:return None   # a Spell/Trap with nothing dealt: the next shell
   card.update(kind=kd,sub=sb,name=name['name'],name_from=name['id'],art_from=art['id'],level=0,effects=effects)
   _archetype_name(card,log)
@@ -5030,3 +5049,34 @@ AURAS['archetype_no_standby_cost']=dict(fits=set(_LASTING),text='"{filter}" mons
 AURAS['archetype_destroyed_search']=dict(fits=set(_LASTING),text='When a "{filter}" monster is destroyed and sent to the GY by a card effect, its controller can add 1 "{filter}" monster with a lower Level from their Deck to their hand',real_only=True)
 for _k in ('archetype_no_standby_cost','archetype_destroyed_search'):CATEGORIES['acts'][_k]=AURAS[_k]
 
+
+# ---------------------------------------------------------------- mods (randomizer.json; user, 2026-12-09)
+# mod_randomizer.py sets these (and the tables above) once, when this module loads; with no mod they change nothing.
+BLOCK_FACTORS={}     # block key -> how much likelier a mod makes it (rolled weights and the deal's bags)
+BLOCKS_OFF=set()     # blocks a mod turned off: never rolled, never dealt, no shell that keeps one whole
+KINDS_OFF=set()      # Spirit / Toon / Union turned off by a mod (no dealt shell of that kind)
+SHAPE_PICK=False     # a mod set card kind / frame / Spell / Trap weights: dealt cards follow them too
+PAIR_PICK=False      # a mod set Type / Attribute weights: dealt monsters follow them too
+LEVEL_PICK=set()     # frames whose dealt Levels follow LEVELS (a mod set them)
+EFFECT_CHANCE_MOD={} # slot -> a mod's chance that a Fusion / Ritual Monster or Ritual Spell has an effect
+NAME_POOLS={};ART_POOLS={};ART_BY_RACE={}   # id(MONSTERS / SPELLS / TRAPS) or Type -> the cards names and art come from
+def _names_of(group):return NAME_POOLS.get(id(group),group)
+def _art_of(group):return ART_POOLS.get(id(group),group)
+def _art_for(race):return ART_BY_RACE.get(race) or (_art_of(MONSTERS) if ART_BY_RACE else MONSTERS_BY_RACE[race])
+def _pick_shape(rng,kind,frame,sub):
+ kind=kind or pick(rng,KIND_WEIGHTS)
+ if kind=='monster':frame=frame or pick(rng,FRAME_WEIGHTS)
+ else:sub=sub or pick(rng,SPELL_WEIGHTS if kind=='spell' else TRAP_WEIGHTS)
+ return kind,frame,sub
+def _scaled_bag(bag,rng):
+ out=[]
+ for q in bag:
+  f=BLOCK_FACTORS.get(q['k'],1)
+  copies=int(f)+(rng.random()<f-int(f))
+  out+=[q]+[dict(q) for _ in range(copies-1)] if copies else []
+ return out
+def _shell_ok(sh):
+ if KINDS_OFF and KINDS_OFF&set(sh['t']):return False
+ return not BLOCKS_OFF or not any(q['k'] in BLOCKS_OFF for e in sh['an'] for c in CATEGORIES for q in e.get(c,[]))
+import mod_randomizer as _mod_randomizer
+_mod_randomizer.install_randomizer(__import__(__name__))

@@ -1,0 +1,18 @@
+{
+  "_guide": "menus: windows with items (title, text, image, button with do actions). main: cards on the main menu that open a menu; art is a picture in assets/menu/<art>.jpg.",
+  "menus": {
+    "tips": {
+      "title": "Storm Tips",
+      "items": [
+        {"title": "Welcome to the storm"},
+        {"text": "Bosses hit harder in this mod. Keep a removal spell for them."},
+        {"image": "assets/events/victory.png"},
+        {"button": "Play the storm sound", "close": false, "do": [{"sound": "assets/sfx/perfect-chime.wav"}]},
+        {"button": "Close"}
+      ]
+    }
+  },
+  "main": [
+    {"label": "Storm Tips", "art": "storm-tips", "subtitle": "Read the Events Sample's tips.", "menu": "tips"}
+  ]
+}

@@ -6,6 +6,8 @@ import {cursedMarkup,curseIconFile} from './experience-ui.js';
 import {levelText,levelBadge,levelDescription} from './challenge-level.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const countBadge=count=>count>1?`<span class="relic-count" aria-label="${count} copies">×${count}</span>`:'';
+// A mod relic with levels (relics.json "levels", mod_shop.py) shows its level instead: each copy is one level.
+const relicBadge=(info,count)=>info?.levels?`<span class="relic-count relic-level" aria-label="Level ${count} of ${info.levels}">Lv ${count}/${info.levels}</span>`:countBadge(count);
 // Shadow relics show their benefit and drawback apart, as on the shadow relic choice.
 const relicKind=(content,id)=>/^cursed_/.test(id)||content.artifactInfo?.[id]?.parts?.length===2?'cursed':content.fusionMaterials?.[id]?'fused':'';
 // Fusion hints (yunluo596-droid, itch.io; user 2026-11-22): a relic names every fused relic it is a piece of, with its icon
@@ -30,7 +32,7 @@ export function fusionHint(content,id){
 // status: a short line under the name. price: markup for a price. extra: more markup under the text. action: a button.
 export function relicCard(content,id,{count=1,status='',price='',extra='',action='',negated=false}={}){
  const [name,,text='']=content.artifacts[id]||[id],info=content.artifactInfo?.[id]||{},kind=relicKind(content,id);
- return `<article class="relic-card ${kind}${negated?' negated':''}" data-relic-card="${esc(id)}"><div class="relic-card-art">${relicArtwork(relicImage(info.art))}${countBadge(count)}</div><h3>${esc(name)}</h3>${status?`<b class="relic-card-status">${status}</b>`:''}${price?`<span class="relic-card-price">${price}</span>`:''}<div class="relic-card-text">${kind==='cursed'?cursedMarkup(id,text,info.parts):`<p>${esc(text)}</p>`}</div>${extra}${fusionHint(content,id)}${action}</article>`;
+ return `<article class="relic-card ${kind}${negated?' negated':''}" data-relic-card="${esc(id)}"><div class="relic-card-art">${relicArtwork(relicImage(info.art))}${relicBadge(info,count)}</div><h3>${esc(name)}</h3>${status?`<b class="relic-card-status">${status}</b>`:''}${price?`<span class="relic-card-price">${price}</span>`:''}<div class="relic-card-text">${kind==='cursed'?cursedMarkup(id,text,info.parts):`<p>${esc(text)}</p>`}</div>${extra}${fusionHint(content,id)}${action}</article>`;
 }
 // Challenge Level 6 curses stay for the whole run, so the Relics window lists them after the relics between duels
 // (user request, 2026-11-11), marked as curses so they are not taken for bought relics. In a duel the Curses window
@@ -62,7 +64,7 @@ export function relicLedger(content,ids,{intro='',cards,counts=()=>1,negated=fal
  const picks=[...ids,...curses.map(c=>'curse:'+c.key)],pick=picks.includes(lastPick)?lastPick:picks[0];
  const curseButtons=curses.length?`<h4 class="relic-grid-label">Permanent curses</h4>${curses.map(c=>`<button type="button" role="option" aria-selected="${'curse:'+c.key===pick}" data-relic-pick="curse:${esc(c.key)}" class="permanent-curse" aria-label="${esc(c.name)}"><img class="relic-artwork" src="${esc(curseIconFile(c.key))}" alt="" loading="lazy" decoding="async">${countBadge(c.count)}</button>`).join('')}`:'';
  const hide=(markup,id)=>markup.replace('<article ',id===pick?'<article ':'<article hidden ');
- return `<div class="relic-ledger">${intro?`<p>${intro}</p>`:''}${level==null?'':challengeLevelStrip(level)}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map(id=>`<button type="button" role="option" aria-selected="${id===pick}" data-relic-pick="${esc(id)}" class="${relicKind(content,id)}${negated?' negated':''}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art),'loading="lazy" decoding="async"')}${countBadge(counts(id))}</button>`).join('')}${curseButtons}</div><div class="relic-ledger-detail">${ids.map(id=>hide(cards(id),id)).join('')}${curses.map(c=>hide(curseCard(c),'curse:'+c.key)).join('')}</div></div></div>`;
+ return `<div class="relic-ledger">${intro?`<p>${intro}</p>`:''}${level==null?'':challengeLevelStrip(level)}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map(id=>`<button type="button" role="option" aria-selected="${id===pick}" data-relic-pick="${esc(id)}" class="${relicKind(content,id)}${negated?' negated':''}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art),'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id],counts(id))}</button>`).join('')}${curseButtons}</div><div class="relic-ledger-detail">${ids.map(id=>hide(cards(id),id)).join('')}${curses.map(c=>hide(curseCard(c),'curse:'+c.key)).join('')}</div></div></div>`;
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest?.('[data-relic-pick]');if(!button)return;

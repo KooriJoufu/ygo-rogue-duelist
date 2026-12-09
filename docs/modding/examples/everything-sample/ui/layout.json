@@ -1,0 +1,10 @@
+[
+  {
+    "screen": "title",
+    "selector": ".title-version",
+    "style": {
+      "color": "#bcdff6",
+      "font-weight": "700"
+    }
+  }
+]

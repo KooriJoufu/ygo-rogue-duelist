@@ -1,0 +1,21 @@
+{
+  "add": [
+    {
+      "id": "tempest",
+      "name": "Tempest",
+      "base": "shadow-realm",
+      "preview": "assets/looks/tempest-preview.jpg",
+      "settings": {
+        "accent": "#bcdff6",
+        "active": "#1d4f73",
+        "duelPicture": "assets/looks/tempest-field.jpg",
+        "duelBackground": "#06121acc",
+        "zoneBackground": "#0a1c2a99",
+        "zoneBorder": "#5d8fb0",
+        "zoneRadius": "8px",
+        "lifeMeter": "linear-gradient(#5aa0e6,#1d4f8c)",
+        "font": "card"
+      }
+    }
+  ]
+}

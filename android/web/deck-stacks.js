@@ -63,7 +63,8 @@ export function tapIntent(el,attr='pick'){return {op:el?.dataset?.stackOp||'togg
 export function applyTaps(run,selected,taps,limit=null){
  const sel=[...selected],toggles=[];let blocked=0;
  const has=i=>sel.includes(i),flip=i=>{const at=sel.indexOf(i);if(at>=0)sel.splice(at,1);else sel.push(i);toggles.push(i)};
- const full=i=>limit!=null&&sel.reduce((n,j)=>n+(run.pool[j]===run.pool[i]),0)>=limit;
+ // A function limit (a mod's banlist, deck-minimum.js tapLimit) gives each card's own limit.
+ const full=i=>{const most=typeof limit==='function'?limit(run.pool[i]):limit;return most!=null&&sel.reduce((n,j)=>n+(run.pool[j]===run.pool[i]),0)>=most};
  for(const {op,index:i} of taps){
   if(!Number.isInteger(i)||i<0||i>=run.pool.length)continue;
   if(op==='toggle'){if(!has(i)&&full(i)){blocked++;continue}flip(i);continue}

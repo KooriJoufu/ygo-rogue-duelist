@@ -30,6 +30,10 @@ def loadout_count(c):
  extra=len(c.get('extra_loadouts') or [])
  return (2 if c.get('alternate') or extra else 1)+extra
 def extra_unlocked(profile,index,row):
+ # A mod loadout with "unlock" opens with an achievement instead of a Challenge Level (mod_unlocks.py).
+ if row.get('unlock'):
+  import mod_unlocks
+  return bool(profile.get('variants_unlocked')) or mod_unlocks.available('loadout',f"{index}:{row.get('name')}",profile)
  need=int(row.get('unlock_level',DATA['unlock_level']))
  return bool(profile.get('variants_unlocked')) or need<=0 or int(profile.get('character_levels',{}).get(str(index),-1))>=need
 def loadout_name(c,variant):
@@ -46,5 +50,6 @@ def loadout(characters,index,variant,profile):
   if not unlocked(profile,index):raise ValueError('Beat Challenge LVL 2 or LVL -1 with this character to unlock the alternate variant.')
   return {**c, **c['alternate'], 'name': c['name']}
  row=c['extra_loadouts'][variant-2]
+ if not extra_unlocked(profile,index,row) and row.get('unlock'):raise ValueError('Locked: '+__import__('mod_unlocks').lock_text('loadout',f"{index}:{row.get('name')}"))
  if not extra_unlocked(profile,index,row):raise ValueError(f"Beat Challenge LVL {row.get('unlock_level',DATA['unlock_level'])} with this character to unlock this loadout.")
  return {**c, **row, 'name': c['name']}

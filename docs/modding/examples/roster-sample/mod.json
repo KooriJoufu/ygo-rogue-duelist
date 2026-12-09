@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "roster-sample",
+  "name": "Roster Sample",
+  "version": "1.0.0",
+  "author": "YGO Rogue Duelist",
+  "description": "An example roster mod without code: a new duelist with her own pack and starting relic, loadouts 3 and 4 for Joey Wheeler, Seto Kaiba starting with Buckler, and the new duelist first on the roster."
+}

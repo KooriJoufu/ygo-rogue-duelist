@@ -43,6 +43,8 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){synchronized(this){pendingDeckImage=null;}if(web!=null){web.removeJavascriptInterface("ShadowNative");web.stopLoading();web.destroy();web=null;}super.onDestroy();}
 
     private static final String HOST = "appassets.androidplatform.net";
+    // Hosts a tapped link may open in an outside app: Discord invites and the Mod Maker (Mods window "Make a mod", 2026-12-09).
+    private static final java.util.Set<String> OUTSIDE_LINKS = new java.util.HashSet<>(java.util.Arrays.asList("discord.gg", "mod-maker.ygo-rogue.pages.dev"));
     private static boolean bundled(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getUserInfo()==null && (uri.getPort()==-1 || uri.getPort()==443);
     }
@@ -77,7 +79,7 @@ public final class MainActivity extends Activity {
         });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { if (r.isForMainFrame() && bundled(r.getUrl())) return false;
-                if (r.isForMainFrame() && "https".equals(r.getUrl().getScheme()) && "discord.gg".equals(r.getUrl().getHost())) {
+                if (r.isForMainFrame() && "https".equals(r.getUrl().getScheme()) && OUTSIDE_LINKS.contains(r.getUrl().getHost())) {
                     try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, r.getUrl())); } catch (android.content.ActivityNotFoundException ignored) {}
                 }
                 return true; }

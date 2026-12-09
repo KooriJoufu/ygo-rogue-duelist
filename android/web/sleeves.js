@@ -6,7 +6,9 @@
 // teammate's sleeve. Opponents, the CPU and replays keep the normal back.
 // Art: tools/generate_character_sleeves.cjs (assets/sleeves/<slug>.jpg) and tools/generate_card_sleeves.cjs
 // (assets/sleeves/cards/<id>.jpg).
-export const CARD_BACK='assets/card-back.jpg';
+export let CARD_BACK='assets/card-back.jpg';
+// A mod's Duel Look can change the normal card back while it is chosen (mod-cosmetics-ui.js); importers read the new value.
+export function setCardBack(path){CARD_BACK=path||'assets/card-back.jpg'}
 export const SLEEVE_UNLOCK_LEVEL=6;
 // Same rule as the duelist generator.
 const slug=name=>String(name||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -16,7 +18,7 @@ const cardSleeve=(content,key)=>isCardSleeve(key)?content?.cardSleeves?.find(s=>
 function sleeveKey(value){if(value==null||value===''||value===-1||value==='-1')return null;if(typeof value==='number'||/^\d+$/.test(String(value)))return Number(value)>=0?Number(value):null;return isCardSleeve(value)?value:null}
 // The 'sleevesforall' testing code (profile.sleeves_all) lets every sleeve be chosen without completing its achievement.
 export function sleeveUnlocked(profile,key){key=sleeveKey(key);if(key==null)return false;if(profile?.sleeves_all)return true;if(typeof key==='string')return (profile?.sleeves_earned||[]).includes(key);return Number(profile?.character_levels?.[key]??-1)>=SLEEVE_UNLOCK_LEVEL}
-export function sleeveImage(content,key){key=sleeveKey(key);if(typeof key==='string')return cardSleeve(content,key)?`assets/sleeves/cards/${key}.jpg`:CARD_BACK;const c=content?.characters?.[key];return c&&content.playable?.includes(key)?`assets/sleeves/${slug(c.name)}.jpg`:CARD_BACK}
+export function sleeveImage(content,key){key=sleeveKey(key);if(typeof key==='string'){const s=cardSleeve(content,key);return s?s.image||`assets/sleeves/cards/${key}.jpg`:CARD_BACK}const c=content?.characters?.[key];return c&&content.playable?.includes(key)?`assets/sleeves/${slug(c.name)}.jpg`:CARD_BACK}
 export function sleeveName(content,key){key=sleeveKey(key);return typeof key==='string'?cardSleeve(content,key)?.art||'':content?.characters?.[key]?.name||''}
 // How to unlock it, as shown when a locked sleeve is pressed.
 export function sleeveCondition(content,key){key=sleeveKey(key);return typeof key==='string'?cardSleeve(content,key)?.text||'':`Win a run on Challenge Level 6 with ${sleeveName(content,key)} to unlock this sleeve.`}

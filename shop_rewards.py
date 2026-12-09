@@ -596,7 +596,8 @@ def random_reward(rng,profile=None):
  from content import PACKS
  import unlocks
  keys=reward_keys();key=rng.choices(keys,weights=reward_weights(keys),k=1)[0]
- packs=[p['id'] for p in PACKS if not p.get('draft_only') and pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
+ # Character-only mod packs (mod_shop.py) need a run to know the duelist, so they are left out here.
+ packs=[p['id'] for p in PACKS if not p.get('draft_only') and pack_offered(p,rng) and unlocks.available('pack',p['id'],profile) and __import__('mod_shop').pack_for(None,p)]
  return dict(key=key,label=LABELS.get(key,key+' monsters'),pack=rng.choice(packs or ['EN-LOB']))
 
 
@@ -632,7 +633,8 @@ def route_rewards(routes,rng,profile=None,runs=None):
  pairs=list(zip(chosen_keys,relics))
  # The deck-weighted picks land on random opponents; each keeps the relic rolled for its category.
  if deck:rng.shuffle(pairs)
- packs=[p['id'] for p in PACKS if not p.get('draft_only') and pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
+ # Character-only mod packs (mod_shop.py "characters") go only to their duelists.
+ packs=[p['id'] for p in PACKS if not p.get('draft_only') and pack_offered(p,rng) and unlocks.available('pack',p['id'],profile) and __import__('mod_shop').pack_for(runs,p)]
  if len(packs)>=count:chosen_packs=rng.sample(packs,count)
  else:
   chosen_packs=rng.sample(packs,len(packs));chosen_packs+=[rng.choice(packs or ['EN-LOB']) for _ in range(count-len(chosen_packs))]

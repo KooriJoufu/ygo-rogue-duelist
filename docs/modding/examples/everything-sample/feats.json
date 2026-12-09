@@ -1,0 +1,10 @@
+{
+  "feats": [
+    {
+      "label": "Gale Force",
+      "metric": "attacks",
+      "threshold": 6,
+      "coins": 10
+    }
+  ]
+}

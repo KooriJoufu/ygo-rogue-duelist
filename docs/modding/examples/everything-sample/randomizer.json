@@ -1,0 +1,28 @@
+{
+  "appearance": {
+    "shop_chance": 0.08
+  },
+  "shapes": {
+    "types": {
+      "Winged Beast": 90
+    }
+  },
+  "effects": {
+    "families": {
+      "draw": 1.3
+    }
+  },
+  "blocks": {
+    "blocks": {
+      "skip_draw": 0.5
+    }
+  },
+  "names": {
+    "extra": [
+      201300002
+    ]
+  },
+  "dealer": {
+    "whimsy": 0.25
+  }
+}

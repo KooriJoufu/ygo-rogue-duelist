@@ -87,7 +87,11 @@ for(const lang of ['de','ja']){const ui=json(`android/web/i18n/${lang}.json`).ui
 
 // New-run dialog: small Easy mode button with its warning underneath, an "or" divider, level + "Start a normal run";
 // Easy mode asks first, and only its Continue starts an Easy run.
-assert.match(mobile,/data-do="difficulty-easy">Easy mode<\/button><small class="difficulty-warn">Disables all unlocks and achievements<\/small>/);
+// The Easy row is drawn by mod-modes-ui.js easyRowMarkup (a mod may rename or tune Easy, 2026-12-09).
+const modesUi=fs.readFileSync(new URL('./web/mod-modes-ui.js',import.meta.url),'utf8');
+assert.match(mobile,/\$\{easyRowMarkup\(content\)\}\$\{modeRowsMarkup\(content\)\}/);
+assert.match(modesUi,/data-do="difficulty-easy">\$\{esc\(name\)\}<\/button>\$\{warn\?`<small class="difficulty-warn">/);
+assert.match(modesUi,/'Easy mode',warn=e\?\.changed&&e\.unlocks\?'':'Disables all unlocks and achievements'/);
 assert.match(mobile,/<div class="difficulty-or" role="separator">or<\/div>/);
 assert.match(mobile,/data-do="difficulty" data-easy="0">Start a normal run<\/button>/);
 assert.match(mobile,/if\(a==='difficulty-easy'\)\{confirmEasyRun\(\);return\}/);

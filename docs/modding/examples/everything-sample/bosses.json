@@ -1,0 +1,17 @@
+{
+  "_guide": "Rules for one opponent (id or key) when they are the boss: an intro when the boss reel lands, curses they always bring, rewards.",
+  "1": {
+    "only_boss": true,
+    "intro": {
+      "image": "assets/bosses/kaiba-storm.jpg",
+      "line": "Kaiba calls down the storm!",
+      "sound": "assets/sfx/perfect-chime.wav"
+    },
+    "curses": [
+      "howling_gale"
+    ],
+    "boss_won": {
+      "coins": 20
+    }
+  }
+}

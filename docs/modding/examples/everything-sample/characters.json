@@ -1,0 +1,60 @@
+{
+  "_guide": "add: new playable duelists (key, name, sprite, pack...) and opponents (playable: false, with a deck per tier). A loadout can be locked until an achievement is done.",
+  "add": [
+    {
+      "key": "tempest_rider",
+      "name": "Tempest Rider Lyra",
+      "sprite": "characters/tempest-rider.png",
+      "background": "characters/tempest-rider-background.jpg",
+      "race": "Winged Beast",
+      "attribute": "WIND",
+      "theme": "Winged Beast / WIND",
+      "bonus": "Winged Beasts that ride the storm.",
+      "loadout_name": "Tailwind",
+      "pack": "MOD-TEMPEST",
+      "starting_packs": [
+        "MOD-TEMPEST",
+        "MOD-TEMPEST",
+        "EN-LOB",
+        "EN-MRD"
+      ],
+      "starting_relic": "wing",
+      "cards": [
+        "Harpie Lady",
+        "Gale Sentinel"
+      ],
+      "loadouts": [
+        {
+          "name": "Eye of the Storm",
+          "starting_relic": "spring",
+          "supporting_packs": [
+            "EN-PSV",
+            "EN-LON"
+          ],
+          "cards": [
+            "Tempest Charge"
+          ],
+          "unlock": {
+            "achievement": "storm-chaser"
+          }
+        }
+      ]
+    },
+    {
+      "key": "storm_warden",
+      "name": "The Storm Warden",
+      "playable": false,
+      "sprite": "characters/storm-warden.png",
+      "race": "Machine",
+      "attribute": "WIND",
+      "pack": "MOD-TEMPEST",
+      "opponent": {
+        "decks": [
+          "storm-warden",
+          "storm-warden",
+          "storm-warden"
+        ]
+      }
+    }
+  ]
+}

@@ -29,6 +29,9 @@ def state():
  # merged from a linked device) are granted on load, not only when a run ends (user report, 2026-11-12).
  import sleeve_progress
  if sleeve_progress.evaluate(profile):storage.write(storage.ROOT/'profile.json',profile)
+ # Mods' deck rules (mod_deck_rules.py) as the deck editor shows them: run['deck_rules'].
+ import mod_deck_rules
+ mod_deck_rules.attach(run)
  # randomCards changes when the run's randomized cards do; the client then asks for them ('random-cards').
  return dict(registeredCards=cards,history=history,run=run,slots=slots,activeSlot=slot,profile=profile,settings=storage.settings(),achievements=achievement_model.entries(profile),randomCards=random_cards.client_key(run))
 
@@ -107,7 +110,7 @@ def dispatch(raw):
   elif action=='tag-profile':storage.write(storage.ROOT/'profile.json',storage.merge_room_profile(value))
   elif action=='tag-slots':result=storage.tag_slots()
   elif action=='tag-create':
-   tag_session=TagCampaign(value['characters'],value['profiles'],value.get('level',0),lobby=value.get('lobby',False),variants=value.get('variants',(0,0)),easy=bool(value.get('easy')));tag_session.room_code=value['code'];tag_session.save_slot=slot_of(value);checkpoint();result=tag_session.view(0)
+   tag_session=TagCampaign(value['characters'],value['profiles'],value.get('level',0),lobby=value.get('lobby',False),variants=value.get('variants',(0,0)),easy=bool(value.get('easy')),mode=value.get('mode') or None);tag_session.room_code=value['code'];tag_session.save_slot=slot_of(value);checkpoint();result=tag_session.view(0)
   elif action=='tag-resume':
    # Hosting "Resume" (user, 2026-11-29): the saved run moves to the new room, and whoever joined plays seat 2. Both
    # profiles are the players' current ones, so the joiner never receives the previous partner's profile.
@@ -170,18 +173,19 @@ def dispatch(raw):
   if storage.read(storage.run_path(slot)) and not value.get('replace'):raise ValueError('Confirm before replacing this saved run.')
   # Easy mode (easy_mode.py): value['easy'] from the difficulty prompt before the save slot (mobile.js newRun).
   easy=bool(value.get('easy'))
-  candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)),easy=easy);candidate['_save_slot']=slot
+  # A mod mode (modes.json, mod_modes.py): value['mode'] is its id ("easy" is Easy).
+  candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)),easy=easy,mode=value.get('mode') or None);candidate['_save_slot']=slot
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
   # An easy run keeps the duelist's remembered Challenge Level.
-  if not candidate.get('easy'):profile=storage.profile();profile.setdefault('character_last_levels',{})[str(candidate['character'])]=candidate.get('challenge_level',0);storage.write(storage.ROOT/'profile.json',profile)
+  if not candidate.get('easy') and not candidate.get('mode'):profile=storage.profile();profile.setdefault('character_last_levels',{})[str(candidate['character'])]=candidate.get('challenge_level',0);storage.write(storage.ROOT/'profile.json',profile)
  elif action=='restart-run':
   # Hidden PC restart (user, 2026-11-15: hold R for 3 seconds): same duelist, variant and level in the same slot,
   # only until the first duel of the run has ended.
   if not restartable(run):raise ValueError('The run can only be restarted before the end of its first duel.')
   slot=storage.active_slot()
-  candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)),easy=bool(run.get('easy')));candidate['_save_slot']=slot
+  candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)),easy=bool(run.get('easy')),mode=run.get('mode'));candidate['_save_slot']=slot
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
@@ -229,14 +233,15 @@ def dispatch(raw):
   if content.fixed_deck(run):raise ValueError('The Dueling Engine uses a fixed deck chosen after victories.')
   # One index, or a list in order: quick deck-editor taps made while one was saving (mobile.js runDeckTaps, 2026-11-20).
   # A list is applied to a copy, so a refused add leaves the deck as it was.
-  from approved_relics import copy_limit
-  limit=copy_limit(run);selected=list(run['selected'])
+  from approved_relics import card_limit
+  selected=list(run['selected'])
   for index in (value if isinstance(value,list) else [value]):
    index=int(index)
    if index<0 or index>=len(run['pool']):raise ValueError('Unknown card')
    if index in selected:selected.remove(index);continue
-   cid=run['pool'][index]
-   if limit is not None and sum(g.limit_identity(run['pool'][i])==g.limit_identity(cid) for i in selected)>=limit:raise ValueError('Maximum three copies of a card.' if limit==3 else 'Singleton Pact allows only 1 copy of each card.')
+   cid=run['pool'][index];limit=card_limit(run,cid)
+   # A mod's deck rules (mod_deck_rules.py) can set other copy limits and Forbidden/Limited cards.
+   if limit is not None and sum(g.limit_identity(run['pool'][i])==g.limit_identity(cid) for i in selected)>=limit:raise ValueError('Maximum three copies of a card.' if limit==3 else 'Singleton Pact allows only 1 copy of each card.' if 'cursed_singleton_pact' in run.get('artifacts',[]) else 'This card is Forbidden.' if limit==0 else f'Maximum {limit} {"copy" if limit==1 else "copies"} of this card.')
    selected.append(index)
   run['selected']=selected
  elif action=='choose':
@@ -319,6 +324,10 @@ def dispatch(raw):
  elif action=='sell-relic':result=g.sell_relic(run,str(value))
  elif action=='buy-many':result=g.buy_many(run,value)
  elif action=='buy':result=g.buy(run,int(value))
+ elif action=='mod-event':
+  # A mod event's or menu button's reward (mod_events.reward, 2026-12-09): looked up by its reference in the mods' data.
+  import mod_events
+  result=mod_events.reward(run,value)
  elif action=='reset-progress':storage.reset_progress();run=None
  elif action=='golden-card':
   from golden_cards import choose

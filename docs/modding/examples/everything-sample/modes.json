@@ -1,0 +1,20 @@
+{
+  "modes": [
+    {
+      "id": "tempest",
+      "name": "Tempest Trial",
+      "description": "Start with 6,000 LP and 60 coins. Every boss brings 1 curse, and each Duel won pays 5 more coins.",
+      "lp": 6000,
+      "coins": 60,
+      "curses": 1,
+      "rules": [
+        {
+          "when": "duel_won",
+          "do": {
+            "coins": 5
+          }
+        }
+      ]
+    }
+  ]
+}

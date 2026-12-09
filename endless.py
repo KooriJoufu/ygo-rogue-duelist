@@ -13,6 +13,8 @@ def encore_record(run):
   return content.opponent_record(0,OBELISK_ID,loop=max(1,int(run.get('loop',0))))
  return CHAMPION
 def challenge(g,run):
+ # A mod mode with "endless": false ends at its last duel (modes.json, mod_modes.py).
+ if not __import__('mod_modes').endless_allowed(run):raise ValueError('This mode has no Endless Mode.')
  if run['stage']!='complete' or run.get('encore_won'):raise ValueError('Complete this loop before starting its loop challenge.')
  opponent=OBELISK_ID if run.get('loop',0)>=1 else 0
  record=content.opponent_record(0,opponent,loop=max(1,int(run.get('loop',0)))) if opponent==OBELISK_ID else CHAMPION
@@ -26,6 +28,8 @@ def challenge(g,run):
  g.save(run)
 # Loop 13 is the last loop (user, 2026-11-15, after Aporia reached it): beating its challenger ends the run.
 FINAL_LOOP=13
+# Curses each Endless loop adds to every boss (modes.json "endless": {"curses_per_loop"}, mod_modes.py).
+CURSES_PER_LOOP=3
 FINAL_TEXT='You conquered the final loop.'
 def final_loop(run):
  """Whether the run is in the final loop (run['loop'] counts from 0; players see loop+1)."""

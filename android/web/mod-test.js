@@ -77,6 +77,8 @@ async function received(e,test){
   const files=await readZip(e.data.zip),info=await inspectMod(files);
   // A new version of the same mod with no new code file restarts at once; anything else is asked again.
   const known=new Set(test?.record.code||[]);
+  // The Maker's deck test of the same mod version runs at once, without a restart (mod-deck-test.js).
+  if(test&&e.data.scenario?.deckTest&&info.hash===test.record.hash){const m=await import('./mod-deck-test.js');if(m.deckTestReady()){void m.runDeckTest(e.data.scenario.deckTest);return}}
   if(test&&info.manifest.id===test.record.id&&info.code.every(p=>known.has(p)))await startTest(info,files,test.origin,test,false,e.data.scenario);
   else ask(info,files,e.origin,test,e.data.scenario);
  }catch(error){

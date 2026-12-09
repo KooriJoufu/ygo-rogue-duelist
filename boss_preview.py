@@ -19,8 +19,9 @@ def active(run):return not run.get('encore_active') and not run.get('secret_chal
 def curse_count(run,rd):
  # Easy mode (2026-11-24): bosses have no curses.
  # Tag Easy too, like campaign_expansion's routes (count=0 for every easy run).
- if run.get('easy'):return 0
- return 1 if run.get('challenge_level',0)>=6 else min(3,(rd+1)//BOSS_EVERY)+3*run.get('loop',0)
+ # Easy's count and mod modes' own (modes.json) come from mod_modes.curse_count.
+ import mod_modes
+ return mod_modes.curse_count(run,1 if run.get('challenge_level',0)>=6 else min(3,(rd+1)//BOSS_EVERY)+mod_modes.loop_curses(run),rd)
 
 def planned(run):
  """The saved boss of this stretch, or None when there is none or it can no longer be met."""

@@ -118,10 +118,10 @@ def _make_bundles(run,count_cards,rng):
  _save_cards(run)
  return bundles
 
-def start_pool(run,rng=random,size=RANDOMIZER_POOL):
+def start_pool(run,rng=random,size=None):
  """Copycat's Randomizer: the run's pre-made cards. Packs and shop singles come from these bundles."""
  _store(run,rng)
- run['random_cards']['bundles']=_make_bundles(run,size,rng)
+ run['random_cards']['bundles']=_make_bundles(run,size or RANDOMIZER_POOL,rng)
 
 def has_pool(run):
  return bool((run.get('random_cards') or {}).get('bundles'))
@@ -226,3 +226,7 @@ def free_pack(run,rng=random):
  for _ in range(copies):
   cards=open_pack(run,rng);run['pool'].extend(cards);packs.append(dict(id=RANDOM_PACK,cards=cards))
  return packs
+
+# Mods (randomizer.json, mod_randomizer.py; user, 2026-12-09): pack size, Copycat's pool and the shop chance.
+import mod_randomizer as _mod_randomizer
+_mod_randomizer.install_random_cards(__import__(__name__))

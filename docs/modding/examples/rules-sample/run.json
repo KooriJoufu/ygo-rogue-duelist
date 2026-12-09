@@ -1,0 +1,72 @@
+{
+  "_guide": "rules: when (run_start, duel_start, duel_won, duel_lost, boss_won, run_won, run_lost), if (character, loadout, challenge_level, duel, boss, loop, opponent, relic, chance) and do. duels: who may come in a duel (opponents, add, remove; 'boss' for every boss duel) and which deck an opponent uses there (decks).",
+  "rules": [
+    {
+      "when": "run_start",
+      "if": {
+        "character": 2
+      },
+      "do": {
+        "coins": 60
+      }
+    },
+    {
+      "when": "duel_start",
+      "if": {
+        "boss": true
+      },
+      "do": {
+        "enemy_lp": {
+          "add": 1000
+        },
+        "enemy_atk": 200
+      }
+    },
+    {
+      "when": "duel_start",
+      "if": {
+        "duel": {
+          "min": 1,
+          "max": 3
+        }
+      },
+      "do": {
+        "hand": 1
+      }
+    },
+    {
+      "when": "boss_won",
+      "do": {
+        "coins": 25,
+        "count": "bosses_beaten"
+      }
+    },
+    {
+      "when": "run_won",
+      "do": {
+        "count": "runs_won"
+      }
+    },
+    {
+      "when": "duel_start",
+      "if": {
+        "duel": 9
+      },
+      "do": {
+        "master_rule": 2
+      }
+    }
+  ],
+  "duels": {
+    "1": {
+      "remove": [
+        4
+      ]
+    },
+    "3": {
+      "decks": {
+        "2": "opponent-2-tier-3"
+      }
+    }
+  }
+}

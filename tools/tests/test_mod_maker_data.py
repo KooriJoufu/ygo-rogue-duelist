@@ -32,7 +32,9 @@ if code_file.exists():
 # Hidden coin feats: never their names or hints; their ids only where an effect block happens to share one
 # ("no_monsters" is also the block "you control no monsters").
 # The relic group "last_stand" (shop weights, relics that work at low LP) shares the id of a hidden feat too.
-outside_blocks = json.dumps({k: ({**v, 'groups': None} if k == 'weights' else v) for k, v in data.items() if k not in ('blocks', 'recreations')})
+# The randomizer pages' block list (data['randomizer']['blocks']) holds the same block ids.
+outside_blocks = json.dumps({k: ({**v, 'groups': None} if k == 'weights' else {**v, 'blocks': None} if k == 'randomizer' else v)
+                             for k, v in data.items() if k not in ('blocks', 'recreations')})
 for metric, _, label, _ in duel_rewards.RULES:
     if metric in duel_rewards.SECRET:
         assert label not in text, f'the hidden coin feat "{label}" is in the Mod Maker data'

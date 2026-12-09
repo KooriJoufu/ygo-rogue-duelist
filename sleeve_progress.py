@@ -41,13 +41,13 @@ def _won_counter(key, m, opponent):
     what = key[5:]
     field = m.get('field', [])
     if what.startswith('race:'):
-        return bool(int(m.get('fieldRaces', 0) or 0) & RACES[what[5:]])
+        return bool(int(m.get('fieldRaces', 0) or 0) & RACES.get(what[5:], 0))
     if what.startswith('name:'):
         return what[5:] in field
     if what.startswith('nameHas:'):
         return any(what[8:] in name for name in field)
     return {'emptyGrave': m.get('grave') == 0, 'weakFinish': bool(m.get('weakFinish')), 'lowFinish': bool(m.get('lowFinish')),
-            'bigFinish': bool(m.get('bigFinish')), 'turns20': int(m.get('turn') or 0) >= 20}[what]
+            'bigFinish': bool(m.get('bigFinish')), 'turns20': int(m.get('turn') or 0) >= 20}.get(what, False)
 
 
 def _run_counters(run, won, boss, opponent):
@@ -142,6 +142,7 @@ def evaluate(profile, run=None):
     }
     duelists = len(set(profile.get('won_as', [])))
     level_six = _level_six(profile)
+    found = {}
     for s in SLEEVES:
         rule = s['rule']
         kind = rule['kind']
@@ -154,7 +155,11 @@ def evaluate(profile, run=None):
                 or kind == 'duelists_level' and _duelists_at(profile, rule['level']) >= rule['min']
                 or kind == 'mark' and rule['key'] in marks
                 or kind == 'shadow_betting' and (profile.get('shadow_betting_stats') or {}).get(rule['key'], 0) >= rule['min']
-                or kind == 'run' and run_flags.get(rule['key'])):
+                or kind == 'run' and run_flags.get(rule['key'])
+                # Mods' sleeves (sleeves.json, 2026-12-09): a mod counter, a number the game keeps, or any achievement.
+                or kind == 'mod' and _number(profile.get('mod:' + rule['key'])) >= rule['min']
+                or kind == 'profile' and _number(profile.get(rule['key'])) >= rule['min']
+                or kind == 'achievement' and _achievement_done(profile, rule['id'], found)):
             earned.add(s['id'])
     profile['sleeves_earned'] = sorted(earned)
     return sorted(earned - before)
@@ -221,7 +226,34 @@ def _slug(name):
     return re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', str(name).lower())).strip('-')
 
 
-CUMULATIVE = ('lifetime', 'lifetime_all', 'duelists', 'duelists_level', 'level6_all')
+def _number(value):
+    """A profile value as a number: lists (won_as...) count their entries."""
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, (list, tuple, set, dict)):
+        return len(value)
+    return 0
+
+
+def _achievement_done(profile, aid, found):
+    """A mod sleeve's "achievement" rule: a mod achievement (its own id, or mod:<mod>:<id>) or one of the game's
+    (character:<i>, sleeve:<id>...). found caches the rows for one evaluate()."""
+    if 'mod' not in found:
+        import mod_hooks
+        found['mod'] = {r['id']: r for r in mod_hooks.achievements(profile)}
+    rows = found['mod']
+    row = rows.get(aid) or next((r for i, r in rows.items() if i.endswith(':' + aid)), None)
+    if row is None and ':' in aid:
+        if 'game' not in found:
+            import achievement_model
+            found['game'] = {r['id']: r for r in achievement_model.entries(profile)}
+        row = found['game'].get(aid)
+    return bool(row and row.get('done'))
+
+
+CUMULATIVE = ('lifetime', 'lifetime_all', 'duelists', 'duelists_level', 'level6_all', 'mod', 'profile')
 
 
 def achievements(profile):
@@ -253,9 +285,14 @@ def achievements(profile):
             value, target = _level_six(profile)
         elif kind == 'duelists_level':
             value, target = _duelists_at(profile, rule['level']), rule['min']
+        elif kind == 'mod':
+            value, target = _number(profile.get('mod:' + rule['key'])), rule['min']
+        elif kind == 'profile':
+            value, target = _number(profile.get(rule['key'])), rule['min']
         else:
             value, target = int(s['id'] in earned), 1
         done = s['id'] in earned or kind in CUMULATIVE and value >= target
         rows.append(dict(id='sleeve:' + s['id'], name=s['art'], reward='Card sleeve', description=s['text'], value=target if done else min(value, target),
-                         target=target, done=done, cumulative=kind in CUMULATIVE, image=f"sleeves/cards/{s['id']}.jpg"))
+                         target=target, done=done, cumulative=kind in CUMULATIVE,
+                         image=str(s['image'])[7:] if str(s.get('image', '')).startswith('assets/') else f"sleeves/cards/{s['id']}.jpg"))
     return rows

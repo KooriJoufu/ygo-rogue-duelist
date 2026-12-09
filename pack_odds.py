@@ -29,6 +29,16 @@ def group_odds(groups):
 def inspect_pack(pid,profile):
  import campaign as g,content,unlocks,card_rarity
  p=content.PACK_BY_ID[pid]
+ # A mod pack with its own slots or size (mod_shop.py): the chances come from seeded opens of that pack.
+ import mod_shop
+ if mod_shop.custom(p):
+  odds=mod_shop.pack_odds(p,profile)
+  seen=set();rows=[]
+  for cid in p['common']+p['rare']+[int(c) for s in p.get('slots') or [] if isinstance(s.get('from'),list) for c in s['from']]:
+   identity=g.print_identity(cid) if cid in g.BY_ID else None
+   if identity is None or identity in seen:continue
+   seen.add(identity);rows.append({'id':cid,'chance':odds.get(cid,0)})
+  return rows
  overrides=p.get('rarity_weights',{})
  def unique(ids):
   out={}

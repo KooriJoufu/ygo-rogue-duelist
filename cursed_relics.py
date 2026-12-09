@@ -74,8 +74,8 @@ def finish(run,rng=random):
 def skip(run,rng=random):
  """Champion Trophy extra picks are optional; the first pick never is, except in Easy mode (easy_mode.py)."""
  offer=run.get('cursed_offer')
- import easy_mode
- if not offer or not (offer.get('picked') or easy_mode.active(run)):raise ValueError('Choose a shadow relic before continuing to the shop.')
+ import mod_modes  # Easy, and mod modes with "skip_shadow" (modes.json)
+ if not offer or not (offer.get('picked') or mod_modes.skip_shadow(run)):raise ValueError('Choose a shadow relic before continuing to the shop.')
  finish(run,rng)
 
 def require_choice(run):

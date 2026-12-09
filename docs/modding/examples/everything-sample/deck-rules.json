@@ -1,0 +1,28 @@
+{
+  "_guide": "Deck sizes, copies and banlists for runs. changes apply in order: here the minimum goes up by 2 for every boss beaten, and from Duel 7 Raigeki is Limited.",
+  "changes": [
+    {
+      "every": "boss",
+      "add": {
+        "min": 2
+      }
+    },
+    {
+      "if": {
+        "duel": {
+          "min": 7
+        }
+      },
+      "set": {
+        "banlist": "tempest"
+      }
+    }
+  ],
+  "banlists": {
+    "tempest": {
+      "limited": [
+        12580477
+      ]
+    }
+  }
+}

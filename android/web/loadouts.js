@@ -19,17 +19,21 @@ export function loadoutUnlocked(profile,character,variant,base){
  if(!variant)return true;
  if(variant===1)return !!base?.alternate&&alternateUnlocked(profile,character);
  const row=base?.extra_loadouts?.[variant-2];if(!row)return false;
+ // A mod loadout with "unlock" opens with an achievement (mod_unlocks.py fills profile.mod_locks).
+ if(row.unlock){const lock=profile?.mod_locks?.[`loadout:${character}:${row.name}`];return !!profile?.variants_unlocked||!lock||!!lock.done}
  const need=row.unlock_level??UNLOCK_LEVEL;
  return !!profile?.variants_unlocked||need<=0||(profile?.character_levels?.[character]??-1)>=need;
 }
-export function loadoutLockText(base,variant){
+export function loadoutLockText(base,variant,profile=null,character=null){
  if(variant===1)return 'Beat Challenge LVL 2 or LVL -1';
+ const row=base?.extra_loadouts?.[variant-2];
+ if(row?.unlock)return profile?.mod_locks?.[`loadout:${character}:${row.name}`]?.text||row.unlock.description||'Locked';
  return `Beat Challenge LVL ${base?.extra_loadouts?.[variant-2]?.unlock_level??UNLOCK_LEVEL}`;
 }
 // The loadout buttons. attr(variant) gives each button its action attributes (data-do / data-tag ...).
 export function loadoutSelector({profile,character,base,variant,attr,esc,skip=()=>false}){
  const list=loadoutList(base).filter(l=>!skip(l));if(list.length<2)return '';
  const locked=list.filter(l=>!loadoutUnlocked(profile,character,l.variant,base));
- const buttons=list.map(l=>{const open=!locked.includes(l);return `<button ${attr(l.variant)} class="${l.variant===variant?'active':''}" ${open?'':`disabled title="${esc(loadoutLockText(base,l.variant))}"`}>${esc(l.name)}</button>`}).join('');
- return `<div class="variant-selector${list.length>2?' variant-selector-many':''}">${buttons}${locked.length?`<small>${esc(loadoutLockText(base,locked[0].variant))}</small>`:''}</div>`;
+ const buttons=list.map(l=>{const open=!locked.includes(l);return `<button ${attr(l.variant)} class="${l.variant===variant?'active':''}" ${open?'':`disabled title="${esc(loadoutLockText(base,l.variant,profile,character))}"`}>${esc(l.name)}</button>`}).join('');
+ return `<div class="variant-selector${list.length>2?' variant-selector-many':''}">${buttons}${locked.length?`<small>${esc(loadoutLockText(base,locked[0].variant,profile,character))}</small>`:''}</div>`;
 }

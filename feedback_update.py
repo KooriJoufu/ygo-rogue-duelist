@@ -38,6 +38,10 @@ def draw_curses(rng,count,challenge_level=0,existing=(),distinct=False,excluded=
  # Curses a mod removes are never drawn (mod_hooks.REMOVED_CURSES); mod curses are in CURSES like the game's.
  import mod_hooks
  if mod_hooks.REMOVED_CURSES:excluded=set(excluded)|mod_hooks.REMOVED_CURSES
+ # Challenge Level curse pools of mods (challenges.json "curses": add / remove from a level up; mod_events, 2026-12-09).
+ if mod_hooks.enabled():
+  import mod_events
+  excluded=set(excluded)|mod_events.curse_block(challenge_level)
  unique=nonstackable_curses(challenge_level);encounter_unique=unique|{'mercy'};blocked=set(existing) if distinct else set(existing)&unique;out=[]
  for _ in range(count):
   held=set(existing)|set(out)

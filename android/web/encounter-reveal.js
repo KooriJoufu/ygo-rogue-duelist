@@ -4,6 +4,7 @@ import {coinLabel} from './coin-label.js';
 import {isFavouritePack} from './pack-favourites.js';
 import {pageRect} from './ui-zoom.js';
 import {relicImage} from './ui-art.js';
+import {modBossIntro,showModBossIntro,INTRO_MS} from './mod-boss-intro.js';
 // Favourite packs show a star on the opponent's guaranteed pack (Discord, Nov 15: players opened each pack to check).
 export const favouriteMark=id=>isFavouritePack(id)?' <span class="pack-fav-mark" title="Favourite pack" aria-label="Favourite pack">★</span>':'';
 export const escapeEncounter=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -71,7 +72,9 @@ export async function playEncounterReveal({content,opponents,run=null,voice=()=>
  const concealed=slot?[...document.querySelectorAll('.page.boss .routes')].map(el=>({el,visibility:el.style.visibility,hidden:el.getAttribute('aria-hidden')})):[];for(const x of concealed){x.el.style.visibility='hidden';x.el.setAttribute('aria-hidden','true')}
  document.body.append(overlay);const windows=[...overlay.querySelectorAll('.slot-window')],animations=[];let timer,watch,spin;
  const show=(ids)=>windows.forEach((w,n)=>{const c=content.characters[ids[n]];w.querySelector('img').src='assets/'+c.sprite;w.querySelector('img').alt=c.name;w.querySelector('strong').textContent=c.name});
- const duration=reduced?1500:finale?4000:slot?2300:2800,playBossVoice=()=>{const file=bossVoice(content,run,opponents[0],!!collectors[opponents[0]]);if(file)voice(file)};
+ // A mod's boss intro (bosses.json "intro", mod-boss-intro.js) shows when the reel lands and holds the reveal longer.
+ const intro=slot&&opponents.length===1?modBossIntro(content,opponents[0]):null,introTimer=intro?showModBossIntro(overlay,intro,reduced?0:finale?2100:1450):0;
+ const duration=(reduced?1500:finale?4000:slot?2300:2800)+(intro?INTRO_MS:0),playBossVoice=()=>{const file=bossVoice(content,run,opponents[0],!!collectors[opponents[0]]);if(file)voice(file)};
  try{
   sound(slot&&!finale?'diceroll':'nextturn',slot&&!finale?.18:.25,slot&&!finale?1450:0);const initial=(content.playable||content.characters.map((_,i)=>i)).filter(i=>!opponents.includes(i));show(slot&&!reduced?opponents.map((_,n)=>initial[n%initial.length]):opponents);
   if(finale&&!reduced){animations.push(overlay.querySelector('.final-figure').animate([{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:2100,fill:'both',easing:'linear'}));timer=setTimeout(()=>{overlay.classList.add('landed');sound('specialsummon',.3);playBossVoice()},2100)}
@@ -82,7 +85,7 @@ export async function playEncounterReveal({content,opponents,run=null,voice=()=>
   else{overlay.classList.add('landed');if(slot)playBossVoice();if(!slot){const left=overlay.querySelector('.versus-player'),right=overlay.querySelector('.versus-opponent');if(!reduced)animations.push(left.animate([{opacity:0,transform:'translateX(-90px)'},{opacity:1,transform:'translateX(0)'}],{duration:450,fill:'both',easing:'ease-out'}));timer=setTimeout(()=>{right.style.visibility='visible';right.style.opacity='1';right.removeAttribute('aria-hidden');if(!reduced)animations.push(right.animate([{opacity:0,transform:'translateX(110px) scale(.85)',filter:'brightness(3)'},{opacity:1,transform:'translateX(0) scale(1)',filter:'brightness(1)'}],{duration:550,fill:'both',easing:'cubic-bezier(.16,1,.3,1)'}));sound('specialsummon',.3)},reduced?350:850)}}
   if(!reduced)animations.push(overlay.animate([{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.83},{opacity:0}],{duration,fill:'both'}));
   await new Promise(resolve=>{let elapsed=0;watch=setInterval(()=>{elapsed+=50;if(elapsed>=duration||!active()||document.hidden||!overlay.isConnected)resolve()},50)});
- }finally{stopTick();clearTimeout(timer);clearInterval(watch);clearInterval(spin);animations.forEach(a=>a.cancel());overlay.remove();for(const x of concealed){x.el.style.visibility=x.visibility;if(x.hidden===null)x.el.removeAttribute('aria-hidden');else x.el.setAttribute('aria-hidden',x.hidden)}}
+ }finally{stopTick();clearTimeout(timer);clearTimeout(introTimer);clearInterval(watch);clearInterval(spin);animations.forEach(a=>a.cancel());overlay.remove();for(const x of concealed){x.el.style.visibility=x.visibility;if(x.hidden===null)x.el.removeAttribute('aria-hidden');else x.el.setAttribute('aria-hidden',x.hidden)}}
 }
 
 export async function playPortraitReveal({before,update,after,active=()=>true}){

@@ -81,7 +81,8 @@ for easy in (True, False):
         except ValueError:
             pass
 mobile = (ROOT / 'android/web/mobile.js').read_text(encoding='utf8')
-assert "state.run.easy?btn('Skip shadow relic','cursed-skip')" in mobile, 'the choice screen shows the Skip button'
+# Easy (or a mod mode with skip_shadow, mod-modes-ui.js canSkipShadow, 2026-12-09) shows the Skip button.
+assert "canSkipShadow(state.run,content)?btn('Skip shadow relic','cursed-skip')" in mobile, 'the choice screen shows the Skip button'
 
 # 6. No achievements or unlocks: a full easy run leaves the profile as it was, and run history marks it Easy.
 def full_run(easy):

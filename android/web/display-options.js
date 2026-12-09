@@ -114,6 +114,12 @@ addEventListener('resize',()=>{if(uiAuto)applyUiScale(0)});
 export const DECK_COLUMNS_MIN=3,DECK_COLUMNS_MAX=20;
 // '' is the default look; storage.py keeps the same list.
 export const DUEL_THEMES=[['','Default'],['duel-disk','Duel Disk'],['shadow-realm','Shadow Realm'],['clean-tournament','Clean Tournament'],['millennium-stone','Millennium Stone'],['kaiba-hologram','Kaiba Hologram'],['pixel-art','Pixel Art']];
+// Duel Looks from mods (looks.json, mod-cosmetics-ui.js): "mod:<mod>:<look>" ids after the game's. Each starts from one of
+// the game's Looks (base) and sets its own colours and pictures when chosen (apply) and takes them off again (remove).
+const MOD_LOOKS=new Map();let modLookOn=null;
+export function registerDuelLook(id,name,look){if(MOD_LOOKS.has(id))return;MOD_LOOKS.set(id,look);DUEL_THEMES.push([id,name])}
+// A mod Look without a picture of its own shows its base Look's.
+export const duelLookPreview=id=>{const look=MOD_LOOKS.get(id);return look?.preview||`assets/ui/duel-looks/${(look?look.base:id)||'default'}.webp`};
 export function applyDisplayOptions({reduceMotion:reduce=false,textSize=100,uiScale=0,deckColumns=0,deckSplit=false,duelTheme='',fpsCap=120,notchSpace=true}={}){
  globalThis.frameCap?.set(fpsCap);
  // Notch Space off (Discord 2026-11-29, Hambone): mobile.css reads the safe-area insets through --safe-*, which this zeroes.
@@ -122,8 +128,11 @@ export function applyDisplayOptions({reduceMotion:reduce=false,textSize=100,uiSc
  const html=document.documentElement;
  html.classList.toggle('text-scaled',textSize!==100);html.style.setProperty('--text-scale',textSize/100);scaleText(textSize!==100);
  applyUiScale(uiScale);
- if(duelTheme)html.dataset.duelTheme=duelTheme;else delete html.dataset.duelTheme;
- setPixelArt(duelTheme==='pixel-art');
+ const modLook=MOD_LOOKS.get(duelTheme)||null;if(modLook!==modLookOn){modLookOn?.remove();modLook?.apply();modLookOn=modLook}
+ // A mod Look that is not installed any more is the default look.
+ const theme=modLook?modLook.base:/^mod:/.test(duelTheme)?'':duelTheme;
+ if(theme)html.dataset.duelTheme=theme;else delete html.dataset.duelTheme;
+ setPixelArt(theme==='pixel-art');
  // 0 keeps each screen's own automatic grid.
  html.toggleAttribute('data-deck-columns',deckColumns>=DECK_COLUMNS_MIN);html.toggleAttribute('data-deck-split',!!deckSplit);html.style.setProperty('--deck-columns',deckColumns||'');
 }

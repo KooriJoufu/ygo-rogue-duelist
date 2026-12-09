@@ -188,7 +188,7 @@ def fuse(run):
  if made:run['fusion_events']=list(run.get('fusion_events') or [])+made;run['sleeve_relic_fusions']=int(run.get('sleeve_relic_fusions',0) or 0)+len(made)
  # The relic window shows a fused relic's pieces only once the profile knows it; that used to wait for the end of the
  # next Duel (update_profile), so a new fusion read "???" until then (Discord, 2026-11-16). Solo runs record it now.
- if made and run.get('history_mode')!='tag' and not run.get('easy'):  # Easy runs discover nothing (easy_mode, 2026-11-24)
+ if made and run.get('history_mode')!='tag' and not __import__('mod_modes').no_progress(run):  # Easy runs discover nothing (easy_mode, 2026-11-24), nor mod modes without unlocks
   try:
    import storage
    prof=storage.profile();known=set(prof.get('fused_relics',[]));new={m['relic'] for m in made}-known

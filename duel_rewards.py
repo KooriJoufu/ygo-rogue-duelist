@@ -195,6 +195,7 @@ def pace_penalty(turns,turn_offset=0):
 def progress(run,events,by_id,victory=False):
  m=metrics(run,events,by_id)
  out={label:coins for metric,threshold,label,coins in RULES if (victory or metric not in VICTORY_ONLY) and m[metric]>=threshold}
+ import mod_feats;mod_feats.add(out,m,run,events,victory)  # mods' own duel feats (feats.json, 2026-12-09)
  slow=-pace_penalty(m['turns'],run.get('first_player')==1)
  if slow:out['Slow duel']=slow
  if victory and sum(out.values())<0:out['Victory minimum']=-sum(out.values())
@@ -208,6 +209,7 @@ def score(run,events,by_id):
  m=metrics(run,events,by_id);tally={'Victory':30}
  for metric,threshold,label,coins in RULES:
   if m[metric]>=threshold:tally[label]=coins
+ import mod_feats;mod_feats.add(tally,m,run,events)  # mods' own duel feats (feats.json, 2026-12-09)
  slow=-pace_penalty(m['turns'],run.get('first_player')==1)
  if slow:tally['Slow duel']=slow
  # Pace can remove milestone earnings, never the base victory award.

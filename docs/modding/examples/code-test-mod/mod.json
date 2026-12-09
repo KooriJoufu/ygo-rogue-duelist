@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "code-test-mod",
+  "name": "Code Test Mod",
+  "version": "1.0.0",
+  "author": "YGO Rogue Duelist",
+  "description": "Checks code mods: JavaScript on the title screen, a Python hook that renames a pack, a global Lua rule, and its own save.",
+  "separateSave": true
+}

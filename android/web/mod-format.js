@@ -1,5 +1,6 @@
 // Mod format (docs/modding/DESIGN.md, 2026-12-01): the manifest, code detection and the one merge rule every mod JSON
 // file uses. Pure functions: the loader, the Mod Manager and tests share them.
+import {cleanOptions} from './mod-options.js';
 export const FORMAT=1;
 const ID=/^[a-z0-9][a-z0-9_-]{1,39}$/;
 // Any of these is code that runs with the game's own rights, so the player is asked to trust the mod first.
@@ -14,6 +15,12 @@ export function checkManifest(m){
  if(typeof m.name!=='string'||!m.name.trim())throw Error('mod.json needs a "name".');
  const clean={format:FORMAT,id:m.id,name:m.name.trim().slice(0,60),version:String(m.version||'1.0.0').slice(0,20),author:String(m.author||'').slice(0,60),description:String(m.description||'').slice(0,600),game:String(m.game||'').slice(0,20),separateSave:m.separateSave===true,requires:[],loadAfter:[],icon:typeof m.icon==='string'?m.icon:''};
  for(const key of ['requires','loadAfter'])clean[key]=(Array.isArray(m[key])?m[key]:[]).filter(x=>ID.test(String(x))).slice(0,50);
+ // Options the player sets in the Mod Manager (mod-options.js, 2026-12-09).
+ const options=cleanOptions(m.options);if(options.length)clean.options=options;
+ // Updates and patch notes (mod-updates.js, 2026-12-09): "updateUrl" is an https address of the mod's update file;
+ // "changelog" is [{version, date, notes: [...]}].
+ if(typeof m.updateUrl==='string'&&/^https:\/\/\S{3,500}$/.test(m.updateUrl.trim()))clean.updateUrl=m.updateUrl.trim();
+ if(Array.isArray(m.changelog))clean.changelog=m.changelog.filter(e=>e&&typeof e==='object'&&e.version!=null).slice(0,50).map(e=>({version:String(e.version).slice(0,20),date:String(e.date||'').slice(0,20),notes:(Array.isArray(e.notes)?e.notes:e.notes!=null?[e.notes]:[]).map(n=>String(n).slice(0,300)).slice(0,40)}));
  return clean;
 }
 
@@ -28,6 +35,7 @@ export function modIcon(files,manifest){
 }
 
 export async function inspectMod(files){
+ if(!files.has('mod.json'))throw Error('This ZIP has no mod.json. Put mod.json next to the other files of the mod (not in a folder of its own) and zip them again.');
  const manifest=checkManifest(readJSON(files,'mod.json'));
  for(const [path] of files)if(path.endsWith('.json'))readJSON(files,path);
  const code=[...files.keys()].filter(p=>CODE_FILE.test(p)).sort();
@@ -93,10 +101,11 @@ export function applyPatch(target,patch,key='id'){
 // Results upload (user, 2026-12-08): per-duelist, per-opponent and relic results from modded play stay out of the
 // vanilla stats unless every mod only changes looks or words, never a duelist, deck, card, relic, rule or code. Only
 // these parts count as that; anything else (or a code file anywhere) makes the mod one that changes play.
-const LOOKS_ONLY=/^(cards\/art\/|assets\/|sound\/|textures\/|ui\/|i18n\/)/,NOTES=/\.(md|txt)$/i;
+// Sleeves, music, opponent lines and Duel Looks (mod-cosmetics.js) change looks and sound only.
+const LOOKS_ONLY=/^(cards\/art\/|assets\/|sound\/|textures\/|ui\/|i18n\/|(sleeves|music|lines|looks)\.json$)/,NOTES=/\.(md|txt)$/i;
 export function looksOnly(files,manifest){
  const icon=String(manifest?.icon||'').replace(/^\.?\//,'');
- return [...files.keys()].every(p=>!CODE_FILE.test(p)&&(p==='mod.json'||p===icon||NOTES.test(p)&&!p.includes('/')||LOOKS_ONLY.test(p)));
+ return [...files.keys()].every(p=>!CODE_FILE.test(p)&&(p==='mod.json'||p==='changes.json'||p===icon||NOTES.test(p)&&!p.includes('/')||LOOKS_ONLY.test(p)));
 }
 export function describeMod(files){
  const has=prefix=>[...files.keys()].filter(p=>p.startsWith(prefix));
@@ -111,9 +120,18 @@ export function describeMod(files){
  const bosses=readJSON(files,'bosses.json');if(bosses)out.push(count(Object.keys(bosses).filter(k=>!k.startsWith('_')).length,'boss rule','boss rules'));
  const levels=readJSON(files,'challenges.json');if(levels)out.push(count(Object.keys(levels.levels||{}).length,'Challenge Level change','Challenge Level changes'));
  const curses=readJSON(files,'curses.json');if(curses)out.push(join(count((curses.add||[]).length,'new curse','new curses'),count(Object.keys(curses.change||{}).length,'changed curse','changed curses'),count((curses.remove||[]).length,'removed curse','removed curses'))||'curses');
+ const randomizer=readJSON(files,'randomizer.json');if(randomizer)out.push(count(Object.entries(randomizer).filter(([k,v])=>!k.startsWith('_')&&v&&typeof v==='object').reduce((n,[,v])=>n+Object.keys(v).filter(k=>!k.startsWith('_')).length,0),'card randomizer setting','card randomizer settings'));
+ const deckRules=readJSON(files,'deck-rules.json');if(deckRules)out.push(join('deck rules',count(Object.keys(deckRules.banlists||{}).length,'banlist','banlists')));
  const achievements=readJSON(files,'achievements.json');if(achievements)out.push(count((achievements.add||[]).length,'new achievement','new achievements'));
+ const modes=readJSON(files,'modes.json');if(modes)out.push(join(count((modes.modes||[]).length,'new mode','new modes'),modes.easy?'Easy mode changes':'0 ',modes.endless?'Endless Mode changes':'0 ')||'modes');
  const events=readJSON(files,'events.json');if(events)out.push(join(count((events.events||[]).length,'event','events'),count((events.emotes||[]).length,'emote','emotes'))||'events');
+ const cpu=readJSON(files,'cpu.json');if(cpu)out.push(join(count(Object.keys(cpu.cards||{}).length,'CPU hint','CPU hints'),count((cpu.combos||[]).length,'CPU combo','CPU combos'))||'CPU hints');
  const menus=readJSON(files,'menus.json');if(menus)out.push(join(count(Object.keys(menus.menus||{}).filter(k=>!k.startsWith('_')).length,'menu','menus'),count((menus.main||[]).length,'main-menu entry','main-menu entries'))||'menus');
+ // Sleeves, music, opponent lines and Duel Looks (mod-cosmetics.js).
+ const sleeves=readJSON(files,'sleeves.json');if(sleeves)out.push(join(count((sleeves.add||[]).length,'new sleeve','new sleeves'),count(Object.keys(sleeves.change||{}).length,'changed sleeve','changed sleeves'),count((sleeves.remove||[]).length,'removed sleeve','removed sleeves'))||'sleeves');
+ const music=readJSON(files,'music.json');if(music)out.push(join(count((music.tracks||[]).length,'music track','music tracks'),count(['screens','opponents','bosses','characters'].reduce((n,k)=>n+Object.keys(music[k]||{}).length,0),'music choice','music choices'))||'music');
+ const lines=readJSON(files,'lines.json');if(lines)out.push(count(Object.keys(lines.opponents||{}).length,'opponent with lines','opponents with lines'));
+ const looks=readJSON(files,'looks.json');if(looks)out.push(count((looks.add||[]).length,'Duel Look','Duel Looks'));
  const art=has('cards/art/');if(art.length)out.push(count(art.length,'card picture','card pictures'));
  const data=has('data/').filter(p=>p.endsWith('.json'));if(data.length)out.push(count(data.length,'game data file changed','game data files changed'));
  const decks=[...has('decks/'),...has('data/decks/')].filter(p=>p.endsWith('.ydk'));if(decks.length)out.push(count(decks.length,'deck','decks'));

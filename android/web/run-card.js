@@ -355,7 +355,8 @@ function deckOrder(ids,card){const kind=id=>{const c=card(id);return c.data.type
 
 export const bossDuel=n=>n%BOSS_EVERY===0;
 // A Tag run's teammate: a history row keeps mode/partner, the live run history_mode/history_partner.
-export const tagPartner=r=>(r?.mode??r?.history_mode)==='tag'?(r.partner??r.history_partner??null):null;
+// A live run's "mode" may be a mod mode's id (mod_modes.py), so its history_mode is read first; history rows keep "mode".
+export const tagPartner=r=>(r?.history_mode??r?.mode)==='tag'?(r.partner??r.history_partner??null):null;
 export function runCardName(r,content){
  const name=id=>content.characters[id]?.name||'Unknown duelist',mate=tagPartner(r),result=r.stage==='complete'||r.result==='complete'?'Win':'Loss';
  return mate==null?`YGO Rogue Duelist - ${name(r.character)} - ${result}`:`YGO Rogue Duelist - ${name(r.character)} and ${name(mate)} - Tag ${result}`;
