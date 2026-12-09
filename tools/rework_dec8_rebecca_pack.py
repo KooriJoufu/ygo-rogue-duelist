@@ -5,6 +5,10 @@ deck destruction join as commons, with her canon Dragon support (Dragon's Gunfir
 Force) and Dragons that also fill the Graveyard. The Fairy/LP-gain, Gravekeeper's and extra Spellcaster cards leave, and
 so do the anti-Graveyard cards (Necrovalley, Kycoo the Ghost Destroyer).
 
+Dec 9 (user: "add a few healing cards back to rebecca's pack"): four healing commons come back, picked for her Graveyard
+plan: Nimble Momonga (floats into more Momongas), Numinous Healer (counts the copies in her GY), Hysteric Fairy (sends 2
+monsters to the GY) and Dian Keto the Cure Master, with the IDs the pack used before Dec 8.
+
 These stay: the canon Shadow Ghoul cards; the Dragon Heiress loadout's cards (its pack_additions in
 data/character-variants.json and their Fusion parts, because both loadouts draft from this pack); and the second-source
 cards of data/character-pack-second-sources.json (Ancient Dragon, Blue-Eyes Shining Dragon with Blue-Eyes Ultimate and
@@ -20,8 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PACK = 'DRAFT-REBECCA-HAWKINS'
 REMOVE = [
     # Fairies and LP gain (her Grand Championship "Anti-Cure" deck, not this loadout)
-    'Cure Mermaid', 'Fire Princess', 'Solemn Wishes', 'Numinous Healer', 'Dian Keto the Cure Master',
-    'Poison of the Old Man', 'Nimble Momonga', 'Hysteric Fairy', 'Shining Angel', 'The Forgiving Maiden',
+    'Cure Mermaid', 'Fire Princess', 'Solemn Wishes',
+    'Poison of the Old Man', 'Shining Angel', 'The Forgiving Maiden',
     'St. Joan', 'Guardian Angel Joan', 'Gravity Bind',
     # Gravekeeper's (Necrovalley also locks her own Graveyard) and the Ghost Destroyer
     "Gravekeeper's Assailant", "Gravekeeper's Spear Soldier", "Gravekeeper's Cannonholder", "Gravekeeper's Spy",
@@ -45,6 +49,9 @@ ADD_COMMON = [
     'Twin-Headed Behemoth', 'Curse of Dragon',
 ]
 ADD_RARE = ['Mirror Force', 'Kaiser Glider', 'Tyrant Dragon']
+# Healing commons back on Dec 9, by the ID the pack held before Dec 8 (Dian Keto's is its alternate art).
+HEALING_BACK = {'Nimble Momonga': 22567609, 'Numinous Healer': 2130625, 'Hysteric Fairy': 21297224,
+                'Dian Keto the Cure Master': 84257639}
 
 
 def main():
@@ -72,6 +79,11 @@ def main():
             if key == 'rare' and cid not in pack['rare_display']:
                 pack['rare_display'].append(cid)
             pack['rarities'][str(cid)] = [rarity]
+    for name, cid in HEALING_BACK.items():
+        assert g.BY_ID[cid]['name'] == name, name
+        if not any(g.BY_ID.get(x, {}).get('name') == name for x in pack['common'] + pack['rare']):
+            pack['common'].append(cid)
+        pack['rarities'][str(cid)] = ['Common']
     if json.dumps(pack, sort_keys=True) != before:
         path.write_text(json.dumps(packs, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
         print(f"{PACK}: {len(pack['common'])} commons, {len(pack['rare'])} rares")
