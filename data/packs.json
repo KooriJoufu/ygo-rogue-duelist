@@ -8885,7 +8885,10 @@
       98045062,
       98162242
     ],
-    "rarity_source": "Original Japanese OCG set printing; YGOJSON / published set checklist"
+    "rarity_source": "Original Japanese OCG set printing; YGOJSON / published set checklist",
+    "rarity_weights": {
+      "56433456": 3
+    }
   },
   {
     "id": "JP-309",
@@ -13998,7 +14001,10 @@
     ],
     "rarity_source": "https://yugipedia.com/wiki/Green_Millennium_Puzzle_pack_(World_Championship_2004)",
     "shop_only": true,
-    "game_set": "WC2004"
+    "game_set": "WC2004",
+    "rarity_weights": {
+      "56433456": 3
+    }
   },
   {
     "id": "WC4-21",
@@ -20441,7 +20447,10 @@
     ],
     "rarity_source": "https://yugipedia.com/wiki/Purple_Millennium_Puzzle_pack_(World_Championship_2004) | https://yugipedia.com/wiki/Eye_of_Wdjat_pack_(World_Championship_2004)",
     "shop_only": true,
-    "game_set": "WC2004"
+    "game_set": "WC2004",
+    "rarity_weights": {
+      "56433456": 3
+    }
   },
   {
     "id": "DRAFT-YAMI-YUGI",
@@ -24957,6 +24966,9 @@
       "79852326": [
         "Common"
       ]
+    },
+    "rarity_weights": {
+      "56433456": 3
     }
   },
   {
@@ -30494,7 +30506,8 @@
       ]
     },
     "rarity_weights": {
-      "24094653": 2
+      "24094653": 2,
+      "56433456": 3
     }
   },
   {
@@ -32212,6 +32225,9 @@
       "75782277": [
         "Common"
       ]
+    },
+    "rarity_weights": {
+      "56433456": 3
     }
   },
   {
@@ -33267,6 +33283,9 @@
       "89801755": [
         "Common"
       ]
+    },
+    "rarity_weights": {
+      "56433456": 3
     }
   },
   {
@@ -37367,7 +37386,10 @@
       6133894
     ],
     "rarity_source": "Original set printings; YGOJSON",
-    "source_set": "cbc0889a-3443-4230-bac2-950cea6d6f79"
+    "source_set": "cbc0889a-3443-4230-bac2-950cea6d6f79",
+    "rarity_weights": {
+      "56433456": 3
+    }
   },
   {
     "id": "JP-BE2",
@@ -39431,7 +39453,10 @@
       65403020
     ],
     "rarity_source": "Original set printings; YGOJSON",
-    "source_set": "09c0ba40-bd01-4556-ada4-b599917b2557"
+    "source_set": "09c0ba40-bd01-4556-ada4-b599917b2557",
+    "rarity_weights": {
+      "56433456": 3
+    }
   },
   {
     "id": "JP-LEC",
@@ -41986,7 +42011,8 @@
     ],
     "rarity_source": "Custom pack; rarity set for this game",
     "rarity_weights": {
-      "24094653": 2
+      "24094653": 2,
+      "56433456": 3
     }
   },
   {

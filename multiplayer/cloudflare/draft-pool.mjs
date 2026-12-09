@@ -3,7 +3,10 @@ import draftRelics from './draft-relics.json' with {type:'json'};
 import cards from './collector-cards.json' with {type:'json'};
 const byId=new Map(cards.map(c=>[c.id,c]));
 const pick=(xs,random)=>xs[Math.floor(random()*xs.length)];
-const weighted=(xs,random)=>{let value=random()*xs.reduce((n,id)=>n+(catalog.weights?.[id]??1),0);for(const id of xs){value-=catalog.weights?.[id]??1;if(value<0)return id;}return xs.at(-1);};
+// over: the pack's own rarity_weights (e.g. Sanctuary in the Sky x3), on top of the card's global weight, as in
+// card_rarity.choose on the clients.
+const weightOf=(id,over)=>(catalog.weights?.[id]??1)*Number(over?.[id]??1);
+const weighted=(xs,random,over)=>{let value=random()*xs.reduce((n,id)=>n+weightOf(id,over),0);for(const id of xs){value-=weightOf(id,over);if(value<0)return id;}return xs.at(-1);};
 const secureRandom=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 // Draft loop (2026-11-13): the minimum Main Deck grows 20 → 30 → 40 over the first two drafts, then stays at 40.
 export const minDeckFor=round=>Math.min(40,20+10*Math.max(0,round|0));
@@ -15,10 +18,11 @@ export const DRAFT_RELIC_WEIGHTS=Object.fromEntries(draftRelics.map(r=>[r.key,r.
 // One 9-card booster: a rare-slot card, three Normal Monsters, then commons; never two cards of one name.
 export function openBooster(id,random=secureRandom){
  const pack=catalog.packs.find(p=>p.id===id);if(!pack)throw Error('Character booster unavailable.');const used=new Set(),out=[];
- const draw=pool=>{const available=pool.filter(id=>byId.has(id)&&!used.has(byId.get(id).name));if(!available.length)return false;const id=weighted(available,random);out.push(id);used.add(byId.get(id).name);return true;};
- draw(pack.rare?.length?pack.rare:pack.common);
+ const draw=(pool,over)=>{const available=pool.filter(id=>byId.has(id)&&!used.has(byId.get(id).name));if(!available.length)return false;const id=weighted(available,random,over);out.push(id);used.add(byId.get(id).name);return true;};
+ // The pack's rarity_weights tune the rare slot and the commons, not the three Normal Monsters (campaign_expansion).
+ const over=pack.rarity_weights;draw(pack.rare?.length?pack.rare:pack.common,over);
  const basics=[...pack.common,...(pack.rare||[])].filter(id=>byId.get(id)?.data.type&16);for(let i=0;i<3;i++)draw(basics);
- while(out.length<9)if(!draw(pack.common)&&!draw([...pack.common,...(pack.rare||[])]))throw Error('Booster has too few unique cards.');return out;
+ while(out.length<9)if(!draw(pack.common,over)&&!draw([...pack.common,...(pack.rare||[])],over))throw Error('Booster has too few unique cards.');return out;
 }
 // Copies a Main Deck can use: up to three per name, Fusion Monsters excluded.
 export function buildable(pool){const counts=new Map();for(const id of pool){const card=byId.get(id);if(card&&!(card.data.type&64))counts.set(card.name,(counts.get(card.name)||0)+1);}return [...counts.values()].reduce((n,count)=>n+Math.min(count,3),0);}
