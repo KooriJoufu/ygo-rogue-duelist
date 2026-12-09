@@ -54,14 +54,16 @@ export async function runDeckTest(raw,cards=null){
   void reply({id,state:'done',summary,warnings})};
  try{worker=new Worker(new URL('./mod-deck-test-worker.js',import.meta.url),{type:'module'})}catch{worker=null}
  if(worker){
+  const w=worker;
   worker.onmessage=({data:m})=>{
-   if(m.type==='missing')worker.postMessage({type:'script',name:m.name,text:scripts[m.name]||''});
+   // The worker says when its imports are loaded; a job sent before that was lost (2026-12-09).
+   if(m.type==='ready')w.postMessage({type:'run',cards:pool,data,scripts:subset,job});
+   else if(m.type==='missing')worker.postMessage({type:'script',name:m.name,text:scripts[m.name]||''});
    else if(m.type==='game')progress(m);
    else if(m.type==='done'){finish(m.summary);worker.terminate();worker=null}
    else if(m.type==='failed'){void fail(`The duels could not run: ${m.error}`);worker.terminate();worker=null}
   };
   worker.onerror=e=>{void fail(`The duels could not run: ${e.message||'worker error'}`);worker?.terminate();worker=null};
-  worker.postMessage({type:'run',cards:pool,data,scripts:subset,job});
   return;
  }
  // No module workers (old WebViews): on this page, one duel per tick so the screen keeps drawing.

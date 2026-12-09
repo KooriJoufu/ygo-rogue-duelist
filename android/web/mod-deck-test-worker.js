@@ -28,3 +28,5 @@ onmessage=async({data:m})=>{
   postMessage({type:'done',summary:summarize(results)});
  }catch(error){postMessage({type:'failed',error:String(error?.message||error)})}
 };
+// The page sends the job only after this: a message posted while the module's imports still load was lost (2026-12-09).
+postMessage({type:'ready'});
