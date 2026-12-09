@@ -7,7 +7,7 @@ const wasmFromBytes=new Function(fn.slice(0,fn.indexOf('\n'))+';return wasmFromB
 const bytes=new Uint8Array([0,97,115,109,1,0,0,0]);// an empty module
 const untyped=()=>Promise.resolve(new Response(bytes,{headers:{'content-type':'application/octet-stream'}}));
 await assert.rejects(WebAssembly.instantiateStreaming(untyped(),{}),/MIME|Content-Type|content type/i,'streaming refuses an untyped response');
-assert.match(src,/if\(!\/\^https\?:\$\/\.test\(location\.protocol\)\)wasmFromBytes\(\);/,'only off http(s)');
+assert.match(src,/(?:if\(!\/\^https\?:\$\/\.test\(location\.protocol\)\)|const httpPage=\/\^https\?:\$\/\.test\(location\.protocol\);if\(!httpPage\))wasmFromBytes\(\);/,'only off http(s)');
 wasmFromBytes();
 const out=await WebAssembly.instantiateStreaming(untyped(),{});assert.ok(out.instance instanceof WebAssembly.Instance);
 assert.ok(await WebAssembly.compileStreaming(untyped()) instanceof WebAssembly.Module);

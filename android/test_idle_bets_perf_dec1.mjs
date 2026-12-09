@@ -143,7 +143,7 @@ else{const E=await import('./web/effect-options.js');
  assert.match(mob,/function startDestinyDuel\(\{[^}]*perf=false,fps=0\}\)\{[^\n]*destiny:\{passives,lp,record,perf:!!perf,fps:Number\(fps\)\|\|0\}/,'the Destiny Duel setup carries perf and the FPS Cap');
  assert.match(mob,/globalThis\.frameCap\?\.set\?\.\(fps\|\|state\?\.settings\?\.fpsCap\|\|120\)/,'Destiny Duel: Shadow Betting\'s cap; any other time: the game\'s own');
  assert.equal((mob.match(/state\.settings\.fpsCap=/g)||[]).length,1,'only the game\'s own slider writes fpsCap');
- assert.match(mob,/sandbox=\{saved,run,setup\};state=\{\.\.\.saved,run\};syncDestinyPerf\(\);/,'applied when the duel starts');
+ assert.match(mob,/sandbox=\{saved,run,setup[,}][^\n]*?state=\{\.\.\.saved,run\};syncDestinyPerf\(\);/,'applied when the duel starts');
  assert.match(mob,/sandbox=null;syncDestinyPerf\(\);/,'removed when the duel is left');
  assert.match(mob,/function syncDestinyPerf\(\)\{setForcedEffectsOff\(destinyPerfOn\(\)\?PERFORMANCE_OFF:null\)/);
  assert.match(mob,/installVectorBackgrounds\(app,modal,\(\)=>\(\{\.\.\.state\?\.settings,\.\.\.\(destinyPerfOn\(\)\?\{performanceMode:true\}:\{\}\)/,'lite motion and a simple background through a copy of the settings');

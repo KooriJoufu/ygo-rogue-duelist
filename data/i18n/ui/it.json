@@ -6343,5 +6343,19 @@
  "50K player survey": "Sondaggio dei 50K giocatori",
  "50K players!": "50K giocatori!",
  "To celebrate 50K total players, I'm running a new player survey to find out what your favourite and least favourite characters, opponents and relics are now, and what I can still implement to make the game better.": "Per festeggiare i 50K giocatori totali, lancio un nuovo sondaggio per scoprire quali sono ora i vostri personaggi, avversari e reliquie preferiti e meno amati, e cosa posso ancora aggiungere per migliorare il gioco.",
- "I'll share what everyone picked once the survey closes.": "Condividerò le scelte di tutti quando il sondaggio si chiuderà."
+ "I'll share what everyone picked once the survey closes.": "Condividerò le scelte di tutti quando il sondaggio si chiuderà.",
+ "At the start of your opponent's End Phase, they send the top 2 cards of their Deck to the GY.": "All'inizio della End Phase del tuo avversario, egli manda al Cimitero le prime 2 carte del suo Deck.",
+ "At the start of your End Phase, send the top 2 cards of your Deck to the GY.": "All'inizio della tua End Phase, manda al Cimitero le prime 2 carte del tuo Deck.",
+ "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained.": "Ogni volta che guadagni LP, i mostri che controlli guadagnano ATK/DEF pari alla metà degli LP guadagnati.",
+ "Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase, take 500 damage.": "Ogni volta che perdi LP, i mostri che controlli perdono ATK/DEF pari alla metà degli LP persi. All'inizio della tua End Phase, subisci 500 danni.",
+ "Attack Position monsters your opponent controls must attack, if able.": "I mostri in Posizione di Attacco controllati dal tuo avversario devono attaccare, se possibile.",
+ "Attack Position monsters you control must also attack, if able.": "Anche i mostri in Posizione di Attacco che controlli devono attaccare, se possibile.",
+ "If you win a Duel by turn 8, double that Duel's victory coins.": "Se vinci un Duello entro il turno 8, raddoppia le monete per la vittoria di quel Duello.",
+ "If you win a Duel after turn 12, halve that Duel's victory coins.": "Se vinci un Duello dopo il turno 12, dimezza le monete per la vittoria di quel Duello.",
+ "Main monster types: Fiend, Fairy, Warrior. Archetypes: Archfiend. Support: Ritual Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "Tipi di mostro principali: Demone, Fata, Guerriero. Archetipi: Arcidemone. Supporto: Evocazione tramite Rituale, rimozione e controllo, pescaggio di carte, Magie Equipaggiamento, Carte essenziali. {0} carte diverse. Clicca per esaminarle.",
+ "Main monster types: Dragon, Zombie, Spellcaster. Archetypes: Blue-Eyes, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "Tipi di mostro principali: Drago, Zombie, Incantatore. Archetipi: Occhi Blu, Custode di Tombe. Supporto: Evocazione tramite Fusione, rimozione e controllo, Recupero di LP, pescaggio di carte, Magie Equipaggiamento, Carte essenziali. {0} carte diverse. Clicca per esaminarle.",
+ "Affected by \"The Wicked Avatar\"": "Influenzato da \"Il Malvagio Avatar\"",
+ "Affected by \"The Wicked Avatar\": cannot activate Spell/Trap Cards": "Influenzato da \"Il Malvagio Avatar\": non può attivare Carte Magia/Trappola",
+ "not allowed in the Deck": "non consentita nel Deck",
+ "at most {0} in the Deck": "al massimo {0} nel Deck"
 }

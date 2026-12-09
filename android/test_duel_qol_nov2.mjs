@@ -1,5 +1,8 @@
 // Relic trigger feedback, active effect sources, boss deck names and loading tips (2026-11-02).
 import fs from 'node:fs';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+// encounter-reveal.js imports juice.js (mod lines, Dec 9), which reads the page's root classes when it loads.
+globalThis.addEventListener??=()=>{};globalThis.removeEventListener??=()=>{};
+globalThis.document??={documentElement:{classList:{contains:()=>false,add(){},remove(){},toggle(){}},style:{setProperty(){}},dataset:{}},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[]};
 globalThis.matchMedia??=()=>({matches:false,addEventListener(){},removeEventListener(){}});
 const {MobileDuel,M,R,I,L}=await import('./web/duel.js');
 const {smartContext}=await import('./web/smart_policy.js');

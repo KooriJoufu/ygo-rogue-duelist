@@ -12,7 +12,7 @@ const e=await new MobileDuel([...meta.cards,...meta.tokenCards]).init([data,scri
 try{for(const c of cases){
  const main=shuffleCPUMainDecks([deck,deck],c.seed);
  let s=e.start(main[0],main[1],8000,8000,c.draw,c.seed,[],[],c.passives,c.enemyDraw);
- for(let i=0;i<220&&s.turn<6&&!s.finished;i++){const m=e.pending;if(!m)break;const r=m.player===0&&m.type===M.SELECT_IDLECMD&&i%3===2?{type:R.SELECT_IDLECMD,action:I.TO_EP,index:null}:e.auto(m);s=e.respond(r)}
+ for(let i=0;i<220&&s.turn<6&&!s.finished;i++){const m=e.pending;if(!m)break;const r=m.player===0&&m.type===M.SELECT_IDLECMD&&i%3===2?{type:R.SELECT_IDLECMD,action:m.to_ep===false&&m.to_bp?I.TO_BP:I.TO_EP,index:null}:e.auto(m);s=e.respond(r)}
  turns+=s.turn;
  if(e.errors.length)failed.push(`${c.relics.map(x=>x.join('+')||'-').join(' vs ')}: ${String(e.errors[0]).slice(0,160)}`);
  // The CPU starts on tails: the player's first turn is skipped.

@@ -3904,6 +3904,8 @@ export function smartContext(e,p,L,prompt=null){
     case 'fused_terrorking_magnus':v=setMatch(c,0x45)?400*field.filter(x=>face(x)&&setMatch(x,0x45)).length:0;break;
     case 'fused_spell_counter_engine':v=200*[...q(side,L.MZONE),...q(side,L.SZONE)].reduce((n,x)=>n+(Number(x.counters?.[1]??x.counters?.['1'])||0),0);break;
     // Every monster becomes the chosen Type and Attribute, so each face-up monster on both fields counts (itself included).
+    // Dimensional Sovereign (Dec 9 relic): 100 for each banished card, both players' (its engine script counts both).
+    case 'fused_dimensional_sovereign':v=100*(q(0,L.REMOVED).length+q(1,L.REMOVED).length);break;
     case 'fused_unstable_dna':v=100*(field.filter(face).length+q(1-side,L.MZONE).filter(face).length);break;
     // Genetic Override: 300 for each monster in both Monster Zones, face-down ones too.
     case 'fused_genetic_override':v=300*(field.length+q(1-side,L.MZONE).length);break;

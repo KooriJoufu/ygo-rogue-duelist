@@ -20,7 +20,7 @@ assert.match(src,/if\(a==='fusion-info'\)\{const id=el\.dataset\.relic;if\(conte
 // Nov 30: hidden while a drag onto a monster still owes its target tap (attackDrag.owesTarget).
 assert.match(src,/attackTargetSelection\(m\)&&m\.can_cancel(?:&&!attackDrag\.owesTarget)?\?duelCancel\('Cancel attack','cancel-target'\)/,'an attack can be called off');
 assert.match(src,/data-do="difficulty-level"/,'the Normal button level badge opens the level list');
-assert.match(src,/if\(a==='choose-level-start'\)\{[^\n]*newRunEasy=false;return showRunSlots\(true\)\}/,'picking a level there starts the run at Normal');
+assert.match(src,/if\(a==='choose-level-start'\)\{[^\n]*newRunEasy=false;(?:newRunMode='';)?return showRunSlots\(true\)\}/,'picking a level there starts the run at Normal');
 assert.match(src,/data-do="\$\{start\?'choose-level-start':'choose-level'\}"/);
 // Dec 1: with Boss Duel Music off (Settings > Effects), boss duels use your picks too, else the normal duel music.
 assert.match(src,/yours=state\.settings\?\.characterMusic\?\.\[run\?\.character\],mine=state\.settings\?\.opponentMusic\?\.\[musicKey\(opponent\)\];const bossDuel=\(\(run\?\.round\?\?0\)\+1\)%3===0;if\(!bossDuel\|\|!effectOn\('bossMusic'\)\)\{if\(has\(yours\)\)return yours;if\(has\(mine\)\)return mine\}/,'your duelist\'s track, then the opponent\'s pick, except in boss duels (unless Boss Duel Music is off)');

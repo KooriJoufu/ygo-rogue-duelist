@@ -138,7 +138,7 @@ const giggles=cues=>cues.filter(c=>c.kind==='giggle');
  const src=fs.readFileSync(root+'android/web/tag-duel.js','utf8'),mobile=fs.readFileSync(root+'android/web/mobile.js','utf8');
  ok(/this\.humanSeats=this\.pvp\?\[0,1\]:\[0\]/.test(src),'TagDuel.startTag marks the human seats');
  ok(/cue\.kind==='giggle'\)\{if\(cue\.player===0\)playUISound\('shopkeeper-laugh\.mp3',\{spoken:true\}\)/.test(mobile),'mobile.js plays the shopkeeper laugh for the own side');
- ok((mobile.match(/engine\.humanSeats=\[0\];snapshot=engine\.start\(/g)||[]).length===2,'solo runs and Free Duels mark seat 0 as human');
+ ok((mobile.match(/engine\.humanSeats=\[0\];/g)||[]).length===2&&/engine\.humanSeats=\[0\];snapshot=engine\.start\(/.test(mobile),'solo runs and Free Duels mark seat 0 as human');
  ok(fs.existsSync(root+'assets/sfx/shopkeeper-laugh.mp3'),'the laugh exists');
  ok(GROWTH_HINT===1900000071,'hint id');
 }

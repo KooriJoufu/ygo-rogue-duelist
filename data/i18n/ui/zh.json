@@ -6401,5 +6401,19 @@
  "50K player survey": "5万玩家问卷",
  "50K players!": "玩家突破5万！",
  "To celebrate 50K total players, I'm running a new player survey to find out what your favourite and least favourite characters, opponents and relics are now, and what I can still implement to make the game better.": "为庆祝累计玩家突破5万，我发起了一份新的玩家问卷，想了解你们现在最喜欢和最不喜欢的角色、对手和遗物，以及还可以加入什么让游戏变得更好。",
- "I'll share what everyone picked once the survey closes.": "问卷结束后，我会公布大家的选择。"
+ "I'll share what everyone picked once the survey closes.": "问卷结束后，我会公布大家的选择。",
+ "At the start of your opponent's End Phase, they send the top 2 cards of their Deck to the GY.": "对方结束阶段开始时，对方从自身卡组上面把2张卡送去墓地。",
+ "At the start of your End Phase, send the top 2 cards of your Deck to the GY.": "自己结束阶段开始时，从自己卡组上面把2张卡送去墓地。",
+ "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained.": "每次自己回复基本分，自己场上的怪兽的攻击力·守备力上升回复数值的一半。",
+ "Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase, take 500 damage.": "每次自己基本分减少，自己场上的怪兽的攻击力·守备力下降减少数值的一半。自己结束阶段开始时，自己受到500伤害。",
+ "Attack Position monsters your opponent controls must attack, if able.": "对方场上的攻击表示怪兽可能的话必须作出攻击。",
+ "Attack Position monsters you control must also attack, if able.": "自己场上的攻击表示怪兽也是可能的话必须作出攻击。",
+ "If you win a Duel by turn 8, double that Duel's victory coins.": "在第8回合以内赢得决斗的场合，那场决斗的胜利金币变成2倍。",
+ "If you win a Duel after turn 12, halve that Duel's victory coins.": "在第12回合之后赢得决斗的场合，那场决斗的胜利金币减半。",
+ "Main monster types: Fiend, Fairy, Warrior. Archetypes: Archfiend. Support: Ritual Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主要怪兽种族：恶魔族、天使族、战士族。系列：恶魔。支援：仪式召唤、除去与控制、抽卡、装备魔法、泛用卡。{0}种不同的卡。点击查看。",
+ "Main monster types: Dragon, Zombie, Spellcaster. Archetypes: Blue-Eyes, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主要怪兽种族：龙族、不死族、魔法师族。系列：青眼、守墓。支援：融合召唤、除去与控制、回复基本分、抽卡、装备魔法、泛用卡。{0}种不同的卡。点击查看。",
+ "Affected by \"The Wicked Avatar\"": "受到「邪神 神之化身」的影响",
+ "Affected by \"The Wicked Avatar\": cannot activate Spell/Trap Cards": "受到「邪神 神之化身」的影响：不能把魔法·陷阱卡发动",
+ "not allowed in the Deck": "不能放入卡组",
+ "at most {0} in the Deck": "卡组中最多{0}张"
 }

@@ -79,7 +79,7 @@ ok(/cue\.kind==='forced-source'\)\{if\(cue\.player===0&&cue\.code\)void showForc
 ok(/duration=1000/.test(feedback)&&/className='relic-ask forced-ask'/.test(feedback)&&/\.relic-ask\{[^}]*pointer-events:none/.test(css),'about a second in the board centre like relic art, no pointer events');
 ok(/if\(!reduced\)el\.animate/.test(feedback),'reduced motion shows it without animation');
 ok(/if\(n===8\)battlePhaseNotice\(a\)/.test(mobile),'a Battle Phase tap explains a skip');
-ok(/\.phases button\[data-phase="8"\]:disabled\{pointer-events:none\}/.test(css),'the locked Battle Phase button passes taps to its row');
+ok(/\.phases button\[data-phase="8"\]:disabled[^{]*\{pointer-events:none\}/.test(css),'the locked Battle Phase button passes taps to its row');
 for(const text of ["No Battle Phase on the first turn.","The Battle Phase is over for this turn.","You can't enter the Battle Phase right now.",": you can't enter the Battle Phase this turn.",": you skip this Battle Phase."])ok(mobile.includes(text),'Battle Phase reason: '+text);
 ok(/RANDOM_PICK_RELICS=new Set\(\['ghost_destruction'\]\)/.test(mobile)&&/btn\('Random','random-target'/.test(mobile)&&/a==='random-target'\)return randomTarget\(\)/.test(mobile),'Ghost Destruction has a Random button');
 

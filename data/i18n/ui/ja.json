@@ -6399,5 +6399,19 @@
  "50K player survey": "5万人プレイヤーアンケート",
  "50K players!": "プレイヤー5万人突破！",
  "To celebrate 50K total players, I'm running a new player survey to find out what your favourite and least favourite characters, opponents and relics are now, and what I can still implement to make the game better.": "累計プレイヤー5万人を記念して、新しいアンケートを実施します。今のお気に入りと苦手なキャラクター、対戦相手、レリック、そしてゲームをもっと良くするために追加してほしいものを教えてください。",
- "I'll share what everyone picked once the survey closes.": "アンケート終了後に、みんなの回答を公開します。"
+ "I'll share what everyone picked once the survey closes.": "アンケート終了後に、みんなの回答を公開します。",
+ "At the start of your opponent's End Phase, they send the top 2 cards of their Deck to the GY.": "相手エンドフェイズ開始時に、相手は自身のデッキの上からカードを2枚墓地へ送る。",
+ "At the start of your End Phase, send the top 2 cards of your Deck to the GY.": "自分エンドフェイズ開始時に、自分のデッキの上からカードを2枚墓地へ送る。",
+ "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained.": "自分がLPを回復する度に、自分フィールドのモンスターの攻撃力・守備力は回復した数値の半分アップする。",
+ "Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase, take 500 damage.": "自分のLPが減る度に、自分フィールドのモンスターの攻撃力・守備力は減った数値の半分ダウンする。自分エンドフェイズ開始時に、自分は500ダメージを受ける。",
+ "Attack Position monsters your opponent controls must attack, if able.": "相手フィールドの攻撃表示モンスターは可能なら攻撃しなければならない。",
+ "Attack Position monsters you control must also attack, if able.": "自分フィールドの攻撃表示モンスターも可能なら攻撃しなければならない。",
+ "If you win a Duel by turn 8, double that Duel's victory coins.": "8ターン目までにデュエルに勝利した場合、そのデュエルの勝利時のコインは2倍になる。",
+ "If you win a Duel after turn 12, halve that Duel's victory coins.": "12ターン目より後にデュエルに勝利した場合、そのデュエルの勝利時のコインは半分になる。",
+ "Main monster types: Fiend, Fairy, Warrior. Archetypes: Archfiend. Support: Ritual Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主なモンスターの種族：悪魔族、天使族、戦士族。カテゴリ：デーモン。サポート：儀式召喚、除去とコントロール、ドロー、装備魔法、汎用カード。{0}種類のカード。クリックで詳細を表示。",
+ "Main monster types: Dragon, Zombie, Spellcaster. Archetypes: Blue-Eyes, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主なモンスターの種族：ドラゴン族、アンデット族、魔法使い族。カテゴリ：ブルーアイズ、墓守。サポート：融合召喚、除去とコントロール、LP回復、ドロー、装備魔法、汎用カード。{0}種類のカード。クリックで詳細を表示。",
+ "Affected by \"The Wicked Avatar\"": "「邪神アバター」の効果を受けている",
+ "Affected by \"The Wicked Avatar\": cannot activate Spell/Trap Cards": "「邪神アバター」の効果を受けている：魔法・罠カードを発動できない",
+ "not allowed in the Deck": "デッキに入れられない",
+ "at most {0} in the Deck": "デッキに{0}枚まで"
 }

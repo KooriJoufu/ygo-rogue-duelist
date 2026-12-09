@@ -6401,5 +6401,19 @@
  "50K player survey": "5만 플레이어 설문",
  "50K players!": "플레이어 5만 명 달성!",
  "To celebrate 50K total players, I'm running a new player survey to find out what your favourite and least favourite characters, opponents and relics are now, and what I can still implement to make the game better.": "누적 플레이어 5만 명을 기념해 새 플레이어 설문을 진행합니다. 지금 가장 좋아하는 캐릭터, 상대, 유물과 가장 싫어하는 것, 그리고 게임을 더 좋게 만들기 위해 추가했으면 하는 것을 알려 주세요.",
- "I'll share what everyone picked once the survey closes.": "설문이 끝나면 모두의 선택을 공개하겠습니다."
+ "I'll share what everyone picked once the survey closes.": "설문이 끝나면 모두의 선택을 공개하겠습니다.",
+ "At the start of your opponent's End Phase, they send the top 2 cards of their Deck to the GY.": "상대 엔드 페이즈 개시시에, 상대는 자신의 덱 위에서 카드를 2장 묘지로 보낸다.",
+ "At the start of your End Phase, send the top 2 cards of your Deck to the GY.": "자신 엔드 페이즈 개시시에, 자신의 덱 위에서 카드를 2장 묘지로 보낸다.",
+ "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained.": "자신이 LP를 회복할 때마다, 자신 필드의 몬스터의 공격력 / 수비력은 회복한 수치의 절반만큼 올린다.",
+ "Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase, take 500 damage.": "자신의 LP가 줄어들 때마다, 자신 필드의 몬스터의 공격력 / 수비력은 줄어든 수치의 절반만큼 내린다. 자신 엔드 페이즈 개시시에, 자신은 500 데미지를 받는다.",
+ "Attack Position monsters your opponent controls must attack, if able.": "상대 필드의 공격 표시 몬스터는 가능하면 공격해야 한다.",
+ "Attack Position monsters you control must also attack, if able.": "자신 필드의 공격 표시 몬스터도 가능하면 공격해야 한다.",
+ "If you win a Duel by turn 8, double that Duel's victory coins.": "8턴째까지 듀얼에 승리했을 경우, 그 듀얼의 승리 코인을 2배로 한다.",
+ "If you win a Duel after turn 12, halve that Duel's victory coins.": "12턴째가 지난 후에 듀얼에 승리했을 경우, 그 듀얼의 승리 코인을 절반으로 한다.",
+ "Main monster types: Fiend, Fairy, Warrior. Archetypes: Archfiend. Support: Ritual Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "주요 몬스터 종족: 악마족, 천사족, 전사족. 테마: 데몬. 서포트: 의식 소환, 제거와 컨트롤, 드로우, 장착 마법, 범용 카드. 서로 다른 카드 {0}종. 클릭해서 자세히 보세요.",
+ "Main monster types: Dragon, Zombie, Spellcaster. Archetypes: Blue-Eyes, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "주요 몬스터 종족: 드래곤족, 언데드족, 마법사족. 테마: 푸른 눈, 묘지기. 서포트: 융합 소환, 제거와 컨트롤, LP 회복, 드로우, 장착 마법, 범용 카드. 서로 다른 카드 {0}종. 클릭해서 자세히 보세요.",
+ "Affected by \"The Wicked Avatar\"": "「사신 아바타」의 효과를 받고 있다",
+ "Affected by \"The Wicked Avatar\": cannot activate Spell/Trap Cards": "「사신 아바타」의 효과를 받고 있다: 마법 / 함정 카드를 발동할 수 없다",
+ "not allowed in the Deck": "덱에 넣을 수 없음",
+ "at most {0} in the Deck": "덱에 최대 {0}장"
 }
