@@ -88,3 +88,24 @@ function activationCost(info,spell){
  if(!top)return '';
  return (spell?COST.spell:COST.trap).replace('{0}',top[0]).replace('{1}',top[1]).replace('{2}',lp);
 }
+
+// flag Dec 9 (c26c782639, "Can't attack and can find no effect for why"): during your Battle Phase, a monster of yours
+// the engine lists no attack for gets a greyed Attack that explains why. Read-only, like the greyed Activate. Only
+// reasons the state proves are named: Defense Position, and a relic of yours that forbids direct attacks (Anime Rule #2)
+// while your opponent controls no monsters. {0} is the relic.
+export const ATTACK_REASONS={
+ defense:'Monsters in Defense Position can’t attack.',
+ noDirect:'{0}: monsters you control can’t attack directly, and your opponent controls no monsters.',
+ generic:'This monster can’t attack right now. It may have attacked already this turn, or a card, relic or curse stops it.',
+};
+// info: {loc, seq, position, pending, opponentMonsters, modifiers, relicName, relicText, M, L}
+export function attackBlock(info){
+ const {loc,seq,pending:m,M,L}=info;
+ if(loc!==L.MZONE||m?.player!==0||m.type!==M.SELECT_BATTLECMD||m.attacks?.some(c=>own(c,loc,seq)))return '';
+ if(!(Number(info.position)&0x3))return ATTACK_REASONS.defense;
+ if(!info.opponentMonsters){
+  const key=(info.modifiers?.activeRelics?.[0]||[]).find(k=>/cannot attack directly/i.test(info.relicText?.(k)||''));
+  if(key)return ATTACK_REASONS.noDirect.replace('{0}',info.relicName?.(key)||key);
+ }
+ return ATTACK_REASONS.generic;
+}

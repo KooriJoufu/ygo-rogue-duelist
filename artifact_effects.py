@@ -332,7 +332,10 @@ e:SetOperation(function()
  local chosen=g:Select(0,1,1,nil)
  Duel.SendtoHand(chosen,nil,REASON_EFFECT)
 end) Duel.RegisterEffect(e,0) end'''
- if kind=='countdown':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_ADJUST) e:SetOperation(function(e) e:Reset() local c=Duel.CreateToken(0,95308449) Duel.SendtoHand(c,0,REASON_RULE) end) Duel.RegisterEffect(e,0) end'''
+ # Final Hour (itch Dec 9, Voidmaster94; the user: "will change it"): the Deck's "Final Countdown", not a new one from outside
+ # the Duel, so the copy the relic adds to the card pool matters. Nothing when the Deck has none. Once per Tag member.
+ if kind=='countdown':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+e:SetOperation(function(e) e:Reset() local tc=Duel.GetFirstMatchingCard(Card.IsCode,0,LOCATION_DECK,0,nil,95308449) if tc then --[[relic-hint]] Duel.SendtoHand(tc,0,REASON_RULE) end end) Duel.RegisterEffect(e,0) end'''
  if kind=='field_double':return '''do
  for _,code in ipairs({EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE}) do
   local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(code) e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
@@ -402,7 +405,7 @@ end'''
 # EVENT_STARTUP runs once with the first duelist active. Ten-thousand Hands only searched the first duelist's Deck (no
 # Ritual cards there), so the partner holding Black Illusion Ritual got nothing. The "to your starting hand" relics now run
 # once per team member (Duel.TagSwap); a 1-duelist side has GetPlayersCount 1 and nothing changes.
-TEAM_HAND_KINDS={'starting_field_spell','starting_low_level','starting_union','starting_ritual','starting_level_up'}
+TEAM_HAND_KINDS={'starting_field_spell','starting_low_level','starting_union','starting_ritual','starting_level_up','countdown'}
 def each_team_member(lua):
  head='e:SetOperation(function(e) e:Reset() ';tail=' end) Duel.RegisterEffect(e,0) end'
  if not lua or head not in lua or not lua.endswith(tail):return lua

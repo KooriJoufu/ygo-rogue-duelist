@@ -11,6 +11,7 @@ import {isDuelAdmin,isRunAdmin,showAdminText} from './room-admin.js';
 import {CHAT_HISTORY,CHAT_FRAME_MAX,frameTooLarge,readChatFrame,hubChatSender,isSpectatorSeat} from './chat-core.js';
 import {receiveChatFrame,chatHistoryFrames} from './online-chat.js';
 import {UNSAFE_KEYS} from './safe-json.js';
+import {noteTagResult} from './online-record.js';
 const isChatKind=m=>!!m&&typeof m==='object'&&(m.kind==='chat'||m.kind==='chat-history');
 const encode=value=>JSON.parse(JSON.stringify(value,(_,v)=>typeof v==='bigint'?{__bigint:String(v)}:v));
 // Prototype keys are dropped, never written back (a partner's "__proto__" key would otherwise set the frame's prototype).
@@ -215,6 +216,10 @@ export class TagSession {
   // Let the last blows of a finished duel play before the screen changes.
   if(leaving&&this.engine)await Promise.race([this.presented,new Promise(resolve=>setTimeout(resolve,15000))]);
   this.view=message.view;await this.ensureRandom(this.view.randomBoosters);if(leaving)clearDuelEmotes();this.peer.setPhase(this.view.phase);
+  // Online stats (Discord Dec 9): the guest counts the duel when the host's view leaves it. A surrender (or a link that
+  // missed the last steps) leaves the guest's engine unfinished: the final duel's view names its winner, and against the
+  // CPU a lost duel ends the run (phase gameover).
+  if(leaving&&this.engine){const e=this.engine,w=e.finished?.player;this.noteResult(w===0||w===1?w:e.pvp?this.view.finale?.winner:this.view.phase==='gameover'?1:0);}
   if(leaving){this.engine?.destroy();this.engine=null;this.log=[]}
   this.onView(this.view);
   if(!leaving&&message.duel){
@@ -286,11 +291,14 @@ export class TagSession {
   this.presented=Promise.resolve(this.onDuel(e.snapshotFor(this.seat),e.cuesFor?.(this.seat,cues)??cues)).catch(error=>this.onStatus('error',error.message));
   return this.presented;
  }
+ // Online stats (Discord Dec 9, online-record.js): one result per Tag duel, keyed by room code and duel seed.
+ noteResult(winner){const e=this.engine;if(e)noteTagResult({code:this.code,seed:this.duelSeed,pvp:!!e.pvp,seat:this.seat,winner});}
  finishWhenShown(){
   if(this.finishing)return;this.finishing=true;
   this.presented.then(()=>this.enqueue(async()=>{
    try{const e=this.engine;if(!e?.finished)return;
     const result=e.finished;await saveRecording(e);if(e.replayRecord)this.tell({kind:'replay',record:e.replayRecord});
+    this.noteResult(result.player);
     await this.backend('tag-finish',{winner:result.player,reason:result.reason,lp:e.lp[0],events:e.summary()});
     e.destroy();this.engine=null;this.log=[];await this.broadcast();
    }finally{this.finishing=false}
@@ -320,6 +328,7 @@ export class TagSession {
   if(request.action==='surrender'){
    if(!this.engine||this.view.phase!=='duel')throw Error('No active duel.');
    if(this.engine.replayRecord){this.engine.replayRecord.ended=true;await saveRecording(this.engine);this.tell({kind:'replay',record:this.engine.replayRecord})}
+   this.noteResult(this.engine.pvp?1-seat:1);
    await this.backend('tag-finish',{winner:this.engine.pvp?1-seat:1,lp:this.engine.lp[0],events:this.engine.summary(),reason:0});this.engine.destroy();this.engine=null;this.log=[];await this.broadcast();return {ok:true};
   }
   // A guest outbox saved by an older page. Duel answers now travel in the log.

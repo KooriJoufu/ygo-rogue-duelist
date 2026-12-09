@@ -101,7 +101,7 @@ function localParts(units,local,spellTrap){
 const show=(units,local,i)=>local?.[i]?.text||units[i]?.text||'';
 
 // entries: [{description}] for the activations of one card. ctx: {code, name(code), text(code), spellTrap(code),
-// describe(desc), isSystem(key), hasCard(code), script(code), randomized(code), alias(code), union(code),
+// describe(desc), isSystem(key), hasCard(code), script(code), randomized(code), effectTexts(code), alias(code), union(code),
 // localText(code) (null in English), localRelic(text), relics:[{key,name,text}]}
 // Returns [{head, source, text, number}] in the order of `entries`.
 export function effectChoices(entries,ctx){
@@ -121,6 +121,16 @@ export function effectChoices(entries,ctx){
    const quoted=`"${cardName}"`,relics=(ctx.relics||[]).filter(r=>r.text?.includes(quoted));
    if(relics.length){const best=relics.map(r=>({r,s:Math.max(0,...splitEffects(r.text,{spellTrap:true}).map(u=>matchScore(head,u.text)))})).sort((a,b)=>b.s-a.s)[0];
     out[i]={head,source:best.r.name,text:relicPart(best.r,head,ctx)};return}
+  }
+  // A randomized card's effect k uses its string k (randomizer.lua R.BuildReal; the first uses string 0) and shows that
+  // effect's own text; its plain activation (a lasting card's, an Equip Spell's) shows its lasting effects (flag Dec 9,
+  // 47859d3323: the effects were matched by position among those usable at the time, so the texts did not match).
+  const texts=randomized?ctx.effectTexts?.(code):null;
+  if(texts?.length){
+   const k=where.owner&&ownCode(where.owner)?(where.index===0?1:where.index>=2?where.index:0):0,x=k?texts[k-1]:null;
+   if(x?.[0]){out[i]={head,source:'',text:x[0],part:x[1]||k};return}
+   if(where.none||where.system){const lasting=texts.filter(t=>t[2]!=='activated'&&t[0]).sort((a,b)=>a[1]-b[1]);
+    out[i]={head,source:'',text:lasting.map(t=>t[0]).join(' ')||clean(ctx.text(code)),part:lasting[0]?.[1]||0};return}
   }
   own.push({i,head,key:String(entry.description??'')});
  });

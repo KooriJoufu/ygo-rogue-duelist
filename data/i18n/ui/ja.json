@@ -6309,5 +6309,20 @@
  "WIND monsters you control gain 400 ATK. Each time you Normal or Flip Summon a WIND monster: You can target 1 card your opponent controls; return it to the hand. When an opponent's monster declares an attack on a WIND monster you control, while it is the only monster you control: You can make that attack a direct attack.": "自分フィールドの風属性モンスターの攻撃力は400アップする。自分が風属性モンスターを通常召喚・反転召喚する度に、相手フィールドのカード1枚を対象として発動できる。そのカードを持ち主の手札に戻す。自分フィールドのモンスターが風属性モンスター1体のみの場合、そのモンスターに相手モンスターが攻撃宣言した時に発動できる。その攻撃を直接攻撃にする。",
  "Gaia's Bulwark": "大地母神の城壁",
  "EARTH monsters you control gain 400 ATK/DEF. Any battle damage your opponent takes from battles involving a Defense Position EARTH monster you control is doubled. Your opponent must conduct their Battle Phase, if able, and monsters they control must attack, if able. At the start of your opponent's Battle Phase, change all monsters they control to face-up Attack Position.": "自分フィールドの地属性モンスターの攻撃力・守備力は400アップする。自分フィールドの守備表示の地属性モンスターが関わる戦闘で相手が受ける戦闘ダメージは倍になる。相手は可能ならバトルフェイズを行わなければならず、相手フィールドのモンスターは可能なら攻撃しなければならない。相手バトルフェイズ開始時に、相手フィールドのモンスターを全て表側攻撃表示にする。",
- "Pyro monsters you control gain 600 ATK. FIRE monsters you control gain 200 ATK/DEF. Each time a Pyro monster you control destroys an opponent's monster by battle: Inflict 1000 damage to your opponent.": "自分フィールドの炎族モンスターの攻撃力は600アップする。自分フィールドの炎属性モンスターの攻撃力・守備力は200アップする。自分フィールドの炎族モンスターが戦闘で相手モンスターを破壊する度に、相手に1000ダメージを与える。"
+ "Pyro monsters you control gain 600 ATK. FIRE monsters you control gain 200 ATK/DEF. Each time a Pyro monster you control destroys an opponent's monster by battle: Inflict 1000 damage to your opponent.": "自分フィールドの炎族モンスターの攻撃力は600アップする。自分フィールドの炎属性モンスターの攻撃力・守備力は200アップする。自分フィールドの炎族モンスターが戦闘で相手モンスターを破壊する度に、相手に1000ダメージを与える。",
+ "At the start of your opponent's first turn, they apply the effect of \"Final Countdown\" without paying its cost: after 15 turns have passed (counting that turn as the 1st turn), they win the Duel.": "相手の最初のターン開始時に、相手はコストを払わずに「終焉のカウントダウン」の効果を適用する：15ターン後（そのターンを1ターン目とする）、相手はデュエルに勝利する。",
+ "Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.": "呪い「ガラクタ」：「ハズレカード」パックのランダムなカードが、このデュエルの間だけデッキに加えられた。",
+ "Spellcaster and \"Dark Magician\" monsters you control gain 300 ATK. \"Dark Magician\" monsters you control gain 300 more ATK.": "自分フィールドの魔法使い族モンスター及び「ブラック・マジシャン」モンスターの攻撃力は300アップする。自分フィールドの「ブラック・マジシャン」モンスターの攻撃力はさらに300アップする。",
+ "Spellcaster and \"Dark Magician\" monsters you control gain 600 ATK. When you Normal Summon a Spellcaster monster: You can Special Summon 1 \"Dark Magician\" monster from your Deck, and add 1 card that mentions \"Dark Magician\" from your Deck to your hand. When a \"Dark Magician\" monster you control is destroyed and sent to the GY: Special Summon 1 monster that mentions \"Dark Magician\" from your Deck or Extra Deck, ignoring its Summoning conditions.": "自分フィールドの魔法使い族モンスター及び「ブラック・マジシャン」モンスターの攻撃力は600アップする。魔法使い族モンスターを通常召喚した場合に発動できる。デッキから「ブラック・マジシャン」モンスター1体を特殊召喚し、「ブラック・マジシャン」のカード名が記されたカード1枚をデッキから手札に加える。自分フィールドの「ブラック・マジシャン」モンスターが破壊され墓地へ送られた場合に発動する。「ブラック・マジシャン」のカード名が記されたモンスター1体をデッキまたはエクストラデッキから召喚条件を無視して特殊召喚する。",
+ "When acquired, add 1 \"Final Countdown\" to your card pool. At the start of each Duel, add 1 \"Final Countdown\" from your Deck to your hand.": "入手時、「終焉のカウントダウン」1枚を自分のカードプールに加える。各デュエルの開始時に、自分のデッキから「終焉のカウントダウン」1枚を手札に加える。",
+ "Monsters in Defense Position can’t attack.": "守備表示のモンスターは攻撃できません。",
+ "{0}: monsters you control can’t attack directly, and your opponent controls no monsters.": "{0}：自分のモンスターは直接攻撃できず、相手フィールドにモンスターがいません。",
+ "This monster can’t attack right now. It may have attacked already this turn, or a card, relic or curse stops it.": "このモンスターは今は攻撃できません。このターンすでに攻撃したか、カード・レリック・呪いによって攻撃できません。",
+ "Online duels": "オンラインデュエル",
+ "Wins and losses in online duels on this device. Every finished duel counts once; watching a room never counts.": "この端末でのオンラインデュエルの勝敗です。終了したデュエルはそれぞれ1回だけ数えられ、観戦は数えられません。",
+ "No online duels yet.": "オンラインデュエルはまだありません。",
+ "Tag Duels: final duel": "タッグデュエル：最終デュエル",
+ "Draft Duels (1v1)": "ドラフトデュエル (1v1)",
+ "Draft Duels (2v2)": "ドラフトデュエル (2v2)",
+ "Waiting for your opponent’s game to catch up. Try again in a moment.": "相手のゲームが追いつくのを待っています。少し待ってからもう一度お試しください。"
 }

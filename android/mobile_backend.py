@@ -322,6 +322,9 @@ def dispatch(raw):
  elif action=='settings':storage.write(storage.ROOT/'settings.json',value)
  elif action=='notices':
   p=storage.profile();result=p.pop('achievement_notices',[]);storage.write(storage.ROOT/'profile.json',p)
+ elif action=='online-result':
+  # Device stats > Online (Discord Dec 9): finished online duels from online-record.js; keys guard against repeats.
+  p=storage.profile();result=storage.add_online_results(p,value);storage.write(storage.ROOT/'profile.json',p)
  elif action=='sleeve-mark':
   import sleeve_progress
   p=storage.profile();result=sleeve_progress.mark(p,str(value));storage.write(storage.ROOT/'profile.json',p)
@@ -366,6 +369,8 @@ def dispatch(raw):
    result=dict(cleared=content.CHARACTERS[cleared[0]]['name'],level=cleared[1])
  else:raise ValueError('Unknown mobile action')
  if action in {'active-curses','peek-deck','tag-view','tag-receipt','tag-auto-preview'}:return partial(result)
+ # Only the profile changed; the reply is the new tally, and the saves folder is stored as usual.
+ if action=='online-result':return partial(result,persist=True)
  if run and action not in {'import-profile','init','select-slot','new','settings','notices','remember-level','unlock-cpu-viewer','cheat'} and not action.startswith('tag-'):g.save(run)
  if action=='mark':return partial(persist=True,runPatch={'card_marks':run['card_marks']})
  if action=='deck-slots':return partial(persist=True,runPatch={'deck_slots':run['deck_slots']})

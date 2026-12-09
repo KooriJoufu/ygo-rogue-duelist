@@ -59,7 +59,7 @@ const body=new El('body'),document={createElement:t=>new El(t),body},staged=[];
 const pops=()=>body.children.filter(c=>c.className.split(' ').includes('action-pop'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const env={document,engine,M,R,I,B,L,effectChoices,procedureChoices,systemStrings,content:meta,busy:false,lesson:null,state:{settings:{}},esc,localCardText:()=>null,tr:x=>x,
- card:c=>byId.get(Number(c)),setPreview(){},inspect(){},activationReason:()=>'',greyedActivate(){},pageRect:()=>({left:300,top:300,width:60,height:80}),pageWidth:()=>900,pageHeight:()=>420,
+ card:c=>byId.get(Number(c)),setPreview(){},inspect(){},activationReason:()=>'',attackReason:()=>'',greyedActivate(){},pageRect:()=>({left:300,top:300,width:60,height:80}),pageWidth:()=>900,pageHeight:()=>420,
  removeActions:()=>pops().forEach(p=>p.remove()),promptKey:()=>engine.pending,stageChoice:(response,label,code,source)=>staged.push({response,label,code,source}),offerChain:()=>true,
  respond:r=>engine.respond(r),renderDuel(){},summonWayChoice:()=>false};
 const line=start=>{const i=src.indexOf(start);assert.ok(i>=0,start);return src.slice(i,src.indexOf('\n',i))};
@@ -126,9 +126,10 @@ let report=[];
  const parts=splitEffects(dealt.card.desc).filter(u=>u.activatable).map(u=>u.text);
  assert.deepEqual(info.map(x=>x.text).sort(),parts.sort(),'the generated text, one effect each: '+dealt.card.desc);
  assert.ok(info.some(x=>/700 ATK/.test(x.text))&&info.some(x=>/battle position/.test(x.text)));
- // Both effects share the card's one string, so they show "Effect 1/2" and go by their place on the card: the entry
- // that says 700 ATK must be the effect that gives 700 ATK.
- assert.deepEqual(info.map(x=>x.head).sort(),['Effect 1','Effect 2']);
+ // Each effect has its own string (flag Dec 9, 47859d3323: they all shared string 0 and went by their place among the
+ // usable effects): the 1st is named by its label, the 2nd ("Activate", generic) shows "Effect 2". The entry that says
+ // 700 ATK must be the effect that gives 700 ATK.
+ assert.deepEqual(info.map(x=>x.head).sort(),['Effect 2','Gain ATK']);
  const seq=zoneActs(m,code,L.MZONE)[0].sequence,before=engine.query(0,L.MZONE)[seq].attack;
  engine.respond(info.find(x=>/700 ATK/.test(x.text)).response);
  playUntil(()=>true);assert.equal(engine.query(0,L.MZONE)[seq].attack,before+700,'the 700 ATK entry activates the 700 ATK effect');

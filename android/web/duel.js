@@ -371,6 +371,8 @@ export class MobileDuel extends DuelEngine {
    // Acid Trap Hole and similar effects flip a card up and back down in one resolution.
    if(!!(previous&5)&&!!(current&10))this.visuals.push({kind:'flip-hide',card:{controller:m.controller,location:m.location,sequence:m.sequence}});this.visuals.push({kind:'set',card:{controller:m.controller,location:m.location,sequence:m.sequence},text:(m.controller===0?'Your monster':'Opponent’s monster')+' changes position'});}
   if((m.type===M.SUMMONING||m.type===M.SET&&m.location===L.MZONE)&&m.controller!==undefined)(this.normalSummonTurn??=[0,0])[m.controller]=this.turn;
+  // flag Dec 9 (fc57eb9ee3): which monster the Normal Summon or Set put down this turn (smart_policy: no Dark Hole on it).
+  if((m.type===M.SUMMONING||m.type===M.SET&&m.location===L.MZONE)&&m.controller!==undefined)(this.normalSummoned??=[null,null])[m.controller]={turn:this.turn,code:m.code,sequence:m.sequence};
   if(m.type===M.SET)this.visuals.push({kind:'set',card:{controller:m.controller,location:m.location,sequence:m.sequence},text:m.controller===0?'You set a card':'Opponent sets a card'});
   if(m.type===M.MOVE&&m.from.location){const reason=m.reason??(m.wire?.length>=29?new DataView(Uint8Array.from(m.wire).buffer).getUint32(25,true):0);
    // A token leaving the field has no destination; only its destruction or Tribute is shown.
@@ -878,7 +880,13 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    // The core may withhold both phase-advance actions when an effect mandates
    // an attack. Preserve that rule, but never force an attack when the player
    // can legally move to Main Phase 2 or the End Phase.
-   if(!best&&!m.to_m2&&!m.to_ep&&m.attacks.length){const forced=m.attacks.map((c,i)=>({i,a:own.find(x=>x.sequence===c.sequence)||c,power:atk(own.find(x=>x.sequence===c.sequence)||c)})).filter(x=>{const targets=enemy.filter(t=>x.power>strength(t));return !targets.length||targets.some(t=>!smart.attackBackfires(x.a,t))}).sort((a,b)=>b.power-a.power);best=forced[0]||null;}
+   // flag Dec 9 (6aa32c3f6a): Berserk Gorilla must attack and its only target was Amazoness Swords Woman. Every attack backfired,
+   // so none was picked and the CPU answered "End Phase", which the core refuses: the duel sat still ("no move for 10
+   // seconds"); before that Exiled Force (1000) was sent into the 1500 Swords Woman as the "safe" attack. An attack is the
+   // only legal answer: one that wins its battle cleanly first (strongest), then one that destroys a monster whose battle
+   // damage comes back to us but leaves us alive, then the rest (weakest first: the least damage).
+   if(!best&&!m.to_m2&&!m.to_ep&&m.attacks.length){const rank=x=>{const beaten=enemy.filter(t=>x.power>strength(t));if(beaten.some(t=>!smart.attackBackfires(x.a,t)))return 3;if(beaten.some(t=>smart.battleDamage(x.power-strength(t))<this.lp[p]))return 2;return 1};
+    const forced=m.attacks.map((c,i)=>{const a=own.find(x=>x.sequence===c.sequence)||c;return {i,a,power:atk(a)}}).map(x=>({...x,rank:rank(x)})).sort((a,b)=>b.rank-a.rank||(a.rank===3?b.power-a.power:a.power-b.power));best=forced[0]||null;}
    return best?{type:R.SELECT_BATTLECMD,action:B.SELECT_BATTLE,index:best.i}:{type:R.SELECT_BATTLECMD,action:m.to_m2?B.TO_M2:B.TO_EP,index:null}}
   if(m.type===M.SELECT_SUM){
    // Keep engine legality checks, but try expendable materials before valuable bodies.
@@ -932,7 +940,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
       const damage=smart.battleDamage((field.position&1)||smart.pierce(attacker)?Math.max(0,power-opposing):0);
       if(damage>0&&damage>=this.lp[1-p]&&smart.attackAllowed(attacker,false)&&smart.attackScore(attacker,field,{dmg:damage})>-99999){x.score=100000000+damage;continue;}
      }
-     if(targetAttack&&field&&smart.attackBackfires(this.query(p,L.MZONE)[this.attacker.sequence]||this.attacker,field)){x.score=-Infinity;continue;}
+     if(targetAttack&&field&&smart.attackBackfires(this.query(p,L.MZONE)[this.attacker.sequence]||this.attacker,field)&&!smart.backfireFinishes(this.query(p,L.MZONE)[this.attacker.sequence]||this.attacker,field)){x.score=-Infinity;continue;} // flag Dec 9 (78b20bfd2a): unless it opens lethal
      if(targetAttack&&field&&this.expertTarget?.turn===this.turn&&this.expertTarget.attacker===this.attacker?.sequence&&this.expertTarget.target===c.sequence){x.score=10000000;continue;}
      if(targetAttack&&field&&visible(field)&&this.battleProtected?.[1-p]){x.score=-Infinity;continue;}
      if(targetAttack&&field&&tradeTarget(this.attacker.attack,field,this.query(p,L.MZONE)[this.attacker.sequence]||this.attacker)){x.score=5000+Math.min(4000,this.attacker.attack);continue;}

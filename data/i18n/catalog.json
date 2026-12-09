@@ -32482,5 +32482,95 @@
   "en": "Pyro monsters you control gain 600 ATK. FIRE monsters you control gain 200 ATK/DEF. Each time a Pyro monster you control destroys an opponent's monster by battle: Inflict 1000 damage to your opponent.",
   "kind": "exact",
   "ctx": "relic effect (wildfire)"
+ },
+ {
+  "group": "curse",
+  "en": "At the start of your opponent's first turn, they apply the effect of \"Final Countdown\" without paying its cost: after 15 turns have passed (counting that turn as the 1st turn), they win the Duel.",
+  "kind": "exact",
+  "ctx": "Dec 9 review: amplified Time Limit text and Junk duel-start hint"
+ },
+ {
+  "group": "curse",
+  "en": "Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.",
+  "kind": "exact",
+  "ctx": "Dec 9 review: amplified Time Limit text and Junk duel-start hint"
+ },
+ {
+  "group": "relic",
+  "en": "Spellcaster and \"Dark Magician\" monsters you control gain 300 ATK. \"Dark Magician\" monsters you control gain 300 more ATK.",
+  "kind": "exact",
+  "ctx": "Magician Staff relic text (artifact_text.py), Discord Dec 9"
+ },
+ {
+  "group": "relic",
+  "en": "Spellcaster and \"Dark Magician\" monsters you control gain 600 ATK. When you Normal Summon a Spellcaster monster: You can Special Summon 1 \"Dark Magician\" monster from your Deck, and add 1 card that mentions \"Dark Magician\" from your Deck to your hand. When a \"Dark Magician\" monster you control is destroyed and sent to the GY: Special Summon 1 monster that mentions \"Dark Magician\" from your Deck or Extra Deck, ignoring its Summoning conditions.",
+  "kind": "exact",
+  "ctx": "Immortal Dark Magic fused relic text (relic_fusions.py), Discord Dec 9"
+ },
+ {
+  "group": "relic",
+  "en": "When acquired, add 1 \"Final Countdown\" to your card pool. At the start of each Duel, add 1 \"Final Countdown\" from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "Final Hour relic text (artifact_expansion.py), itch Dec 9"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters in Defense Position can’t attack.",
+  "kind": "exact",
+  "ctx": "greyed Attack reason (activation-reasons.js), flag Dec 9"
+ },
+ {
+  "group": "ui",
+  "en": "{0}: monsters you control can’t attack directly, and your opponent controls no monsters.",
+  "kind": "pattern",
+  "ctx": "greyed Attack reason (activation-reasons.js), flag Dec 9; {0} is a relic"
+ },
+ {
+  "group": "ui",
+  "en": "This monster can’t attack right now. It may have attacked already this turn, or a card, relic or curse stops it.",
+  "kind": "exact",
+  "ctx": "greyed Attack reason (activation-reasons.js), flag Dec 9"
+ },
+ {
+  "group": "ui",
+  "en": "Online duels",
+  "kind": "exact",
+  "ctx": "online-record.js Device stats Online tab (Discord Dec 9, 2026-12-09)"
+ },
+ {
+  "group": "ui",
+  "en": "Wins and losses in online duels on this device. Every finished duel counts once; watching a room never counts.",
+  "kind": "exact",
+  "ctx": "online-record.js Device stats Online tab (Discord Dec 9, 2026-12-09)"
+ },
+ {
+  "group": "ui",
+  "en": "No online duels yet.",
+  "kind": "exact",
+  "ctx": "online-record.js Device stats Online tab (Discord Dec 9, 2026-12-09)"
+ },
+ {
+  "group": "ui",
+  "en": "Tag Duels: final duel",
+  "kind": "exact",
+  "ctx": "online-record.js Device stats Online tab (Discord Dec 9, 2026-12-09)"
+ },
+ {
+  "group": "ui",
+  "en": "Draft Duels (1v1)",
+  "kind": "exact",
+  "ctx": "online-record.js Device stats Online tab (Discord Dec 9, 2026-12-09)"
+ },
+ {
+  "group": "ui",
+  "en": "Draft Duels (2v2)",
+  "kind": "exact",
+  "ctx": "online-record.js Device stats Online tab (Discord Dec 9, 2026-12-09)"
+ },
+ {
+  "group": "ui",
+  "en": "Waiting for your opponent’s game to catch up. Try again in a moment.",
+  "kind": "exact",
+  "ctx": "Draft/Collector duel answer held for the hub (collector-ui.js HUB_HANDOVER_WAIT), Discord Dec 9"
  }
 ]

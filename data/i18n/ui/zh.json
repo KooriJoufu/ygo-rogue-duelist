@@ -6311,5 +6311,20 @@
  "WIND monsters you control gain 400 ATK. Each time you Normal or Flip Summon a WIND monster: You can target 1 card your opponent controls; return it to the hand. When an opponent's monster declares an attack on a WIND monster you control, while it is the only monster you control: You can make that attack a direct attack.": "自己场上的风属性怪兽的攻击力上升400。每次自己把风属性怪兽通常召唤·反转召唤，以对方场上1张卡为对象才能发动。那张卡回到持有者手卡。自己场上的怪兽只有1只风属性怪兽的场合，对方怪兽向那只怪兽攻击宣言时才能发动。那次攻击变成直接攻击。",
  "Gaia's Bulwark": "盖亚壁垒",
  "EARTH monsters you control gain 400 ATK/DEF. Any battle damage your opponent takes from battles involving a Defense Position EARTH monster you control is doubled. Your opponent must conduct their Battle Phase, if able, and monsters they control must attack, if able. At the start of your opponent's Battle Phase, change all monsters they control to face-up Attack Position.": "自己场上的地属性怪兽的攻击力·守备力上升400。自己场上的守备表示的地属性怪兽进行战斗让对方受到的战斗伤害变成2倍。对方可能的话必须进行战斗阶段，对方场上的怪兽可能的话必须作出攻击。对方战斗阶段开始时，对方场上的怪兽全部变成表侧攻击表示。",
- "Pyro monsters you control gain 600 ATK. FIRE monsters you control gain 200 ATK/DEF. Each time a Pyro monster you control destroys an opponent's monster by battle: Inflict 1000 damage to your opponent.": "自己场上的炎族怪兽的攻击力上升600。自己场上的炎属性怪兽的攻击力·守备力上升200。每次自己场上的炎族怪兽战斗破坏对方怪兽，给与对方1000伤害。"
+ "Pyro monsters you control gain 600 ATK. FIRE monsters you control gain 200 ATK/DEF. Each time a Pyro monster you control destroys an opponent's monster by battle: Inflict 1000 damage to your opponent.": "自己场上的炎族怪兽的攻击力上升600。自己场上的炎属性怪兽的攻击力·守备力上升200。每次自己场上的炎族怪兽战斗破坏对方怪兽，给与对方1000伤害。",
+ "At the start of your opponent's first turn, they apply the effect of \"Final Countdown\" without paying its cost: after 15 turns have passed (counting that turn as the 1st turn), they win the Duel.": "对方的最初回合开始时，对方不支付代价适用「终焉的倒计时」的效果：15回合后（那个回合作为第1回合计算），对方赢得决斗。",
+ "Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.": "诅咒「垃圾」：「烂卡」卡包的随机卡已洗入你的卡组，仅限本次决斗。",
+ "Spellcaster and \"Dark Magician\" monsters you control gain 300 ATK. \"Dark Magician\" monsters you control gain 300 more ATK.": "自己场上的魔法师族怪兽以及「黑魔术师」怪兽的攻击力上升300。自己场上的「黑魔术师」怪兽的攻击力再上升300。",
+ "Spellcaster and \"Dark Magician\" monsters you control gain 600 ATK. When you Normal Summon a Spellcaster monster: You can Special Summon 1 \"Dark Magician\" monster from your Deck, and add 1 card that mentions \"Dark Magician\" from your Deck to your hand. When a \"Dark Magician\" monster you control is destroyed and sent to the GY: Special Summon 1 monster that mentions \"Dark Magician\" from your Deck or Extra Deck, ignoring its Summoning conditions.": "自己场上的魔法师族怪兽以及「黑魔术师」怪兽的攻击力上升600。魔法师族怪兽通常召唤的场合才能发动。从卡组把1只「黑魔术师」怪兽特殊召唤，从卡组把1张有「黑魔术师」的卡名记述的卡加入手卡。自己场上的「黑魔术师」怪兽被破坏送去墓地的场合发动。从卡组或额外卡组把1只有「黑魔术师」的卡名记述的怪兽无视召唤条件特殊召唤。",
+ "When acquired, add 1 \"Final Countdown\" to your card pool. At the start of each Duel, add 1 \"Final Countdown\" from your Deck to your hand.": "①：获得这个遗物时，把1张「终焉的倒计时」加入自己的卡池。②：每场决斗开始时，从自己卡组把1张「终焉的倒计时」加入手卡。",
+ "Monsters in Defense Position can’t attack.": "守备表示的怪兽不能攻击。",
+ "{0}: monsters you control can’t attack directly, and your opponent controls no monsters.": "{0}：自己场上的怪兽不能直接攻击，而对方场上没有怪兽。",
+ "This monster can’t attack right now. It may have attacked already this turn, or a card, relic or curse stops it.": "这只怪兽现在不能攻击。它可能在这个回合已经攻击过，或者被卡片、遗物或诅咒阻止。",
+ "Online duels": "在线决斗",
+ "Wins and losses in online duels on this device. Every finished duel counts once; watching a room never counts.": "此设备上在线决斗的胜负记录。每场结束的决斗只计一次；观战从不计入。",
+ "No online duels yet.": "尚无在线决斗。",
+ "Tag Duels: final duel": "双打决斗：最终决斗",
+ "Draft Duels (1v1)": "轮抽决斗 (1v1)",
+ "Draft Duels (2v2)": "轮抽决斗 (2v2)",
+ "Waiting for your opponent’s game to catch up. Try again in a moment.": "正在等待对手的游戏同步。请稍后再试。"
 }

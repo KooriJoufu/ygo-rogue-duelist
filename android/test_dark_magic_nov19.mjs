@@ -46,7 +46,7 @@ const steps=(list,{pick=[]}={})=>{const done=new Set();return (e,m)=>{
  if(m.type===M.SELECT_CARD)for(const code of pick){const at=m.selects.map((c,i)=>[c,i]).filter(([c])=>c.code===code).map(([,i])=>i).slice(0,m.max);if(at.length&&at.length>=m.min)return {type:R.SELECT_CARD,indicies:at}}
  return null}};
 
-// 1. Spellcaster monsters you control gain 600 ATK; others do not.
+// 1. Spellcaster and "Dark Magician" monsters you control gain 600 ATK; others do not (Dark Magician Knight: test_flags_dec9.mjs).
 {
  let seen=null;
  const e=await duel({script:runScript([RELIC])+'\n'+setup([[DM,'field'],[OX,'field']]),deck:deckOf([DM,OX]),enemy:fill(WABOKU),drive(e,m){

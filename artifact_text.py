@@ -69,5 +69,6 @@ def description(key,info,previous):
  if key in KEYS:return previous
  text=patterns.get(kind,previous)
  # Magician Staff (2026-11-16 balance picks): "Dark Magician" monsters get a second bonus on top.
- if kind=='atk' and p.get('dark_magician'):text+=f' "Dark Magician" monsters you control gain {n(p["dark_magician"])} more ATK.'
+ # Discord Dec 9 (TimeLord): "Dark Magician" monsters of every Type get the first bonus too, so the text names them there.
+ if kind=='atk' and p.get('dark_magician'):text=f'{label} and "Dark Magician" monsters you control gain {n(a)} ATK. "Dark Magician" monsters you control gain {n(p["dark_magician"])} more ATK.'
  return text

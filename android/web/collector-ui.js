@@ -29,6 +29,7 @@ import {clockText,isLow,pauseInfo,awayCharged,pauseBar,pauseBarMarkup,ownDeckMar
 import {cardMark,nextMark,markTile,paintMarks} from './card-marks.js';
 import {searchMarks} from './card-search.js';
 import {listingFields,listingBody,RoomBrowser,LIST_REFRESH} from './room-list.js';
+import {noteRoomResults} from './online-record.js';
 // With the room hub open, polls only guard against a missed nudge.
 // Same sorts as Draft Duels; the saved Sort and Deck status are shared with solo and Tag (deck-sort-preference.js).
 const COLLECTOR_DECK_SORTS=['Newest','Default','Name','Type','Attribute','ATK','DEF','Level','Oldest'],COLLECTOR_SEARCH='collector-deck';
@@ -37,6 +38,8 @@ const wire=value=>JSON.parse(JSON.stringify(value,(_,v)=>typeof v==='bigint'?{__
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(text,action,extra='')=>`<button data-collector="${action}" ${extra}>${text}</button>`;
 // Same sentence as collector.py BETWEEN_DUELS (Discord, 2026-11-25: importing a run mid-duel showed a traceback).
+// Discord Dec 9: an answer held while the hub still names the other player as the actor (request, duel-response).
+const HUB_HANDOVER_WAIT='Waiting for your opponent’s game to catch up. Try again in a moment.';
 const BETWEEN_DUELS='You can only import a run between duels, not during a duel. Finish the duel first, then import the run.';
 // Monster / Spell / Trap counts of the Main Deck, as in the Free Duels deck editor (CITYDRIVER, 2026-11-26).
 const typeBreakdown=(ids,lookup)=>{const n=bit=>ids.filter(id=>(lookup(id)?.data?.type??0)&bit).length;return `<p class="cde-breakdown collector-breakdown">${[['m',1,'Monsters'],['s',2,'Spells'],['t',4,'Traps']].map(([k,bit,label])=>`<span class="cde-type cde-${k}"><span>${label}</span><b>${n(bit)}</b></span>`).join('')}</p>`};
@@ -90,6 +93,9 @@ export class CollectorUI {
  pollDelay(){return this.hub?.isOpen?SAFETY_POLL:OFFLINE_POLL;}
  // Hub state outranks a poll reply, which can be older and never carries the duel log.
  hydrate(result){
+ // Online stats (Discord Dec 9): every accept() of a player's room reply, Draft and Ultimate Collector alike. Spectators
+ // get a spectate ticket instead and never come here.
+ noteRoomResults(!!this.isDraft,result);
  const r=result.room;if(!r?.hub)return;
  if(r.phase==='duel'){
   const log=this.duelLog;
@@ -163,7 +169,8 @@ export class CollectorUI {
   log.confirmed=Math.max(log.confirmed,m.n+1);log.outbox.delete(m.n);
   this.enqueue(()=>this.updateDuel(this.room));return;
  }
- if(m.t==='reject'){if(log&&m.game===log.game)this.rebuild();else this.nudge();}
+ // A refused answer also votes the actor again after the rebuild (Discord Dec 9: the first vote was already spent).
+ if(m.t==='reject'){this.clockSent=null;if(log&&m.game===log.game)this.rebuild();else this.nudge();}
  }
  // Replays the confirmed log into a fresh engine. Anything the hub refused is dropped and its prompt returns.
  // Quick answers in a row (Chain Sometimes passes, forced picks) reach the hub as one bundle, which it stores in one
@@ -245,6 +252,11 @@ export class CollectorUI {
  async request(action,value){if(action==='emote'){if(this.room?.phase!=='duel'||!validEmote(value))return;if(Date.now()-(this.lastEmote||0)<1500)return;this.lastEmote=Date.now();this.hubSend({t:'emote',emoji:value,game:this.room.game});}else if(action==='duel-response'){
  // A repeated tap lands here after the prompt was answered, so it is ignored rather than reported.
  const r=this.room,log=this.duelLog,number=this.applied,map=duelMap(r),slot=map.slot(this.seat);if(!this.game||this.game.respondingSeat!==slot||value.number!==number)return;
+ // Discord Dec 9 (Dare Destroyer, Draft): a start-of-Duel relic prompt (Pyramid of Lightning's zone) can belong to the
+ // player going second while the hub still holds the first player as the actor. Sending it then was refused, the duel
+ // was rebuilt and the same prompt came back, again and again. While the hub has every answer and names someone else,
+ // the answer waits here (the prompt stays) and the timer vote that hands the turn over is sent again.
+ const hub=this.hubInfo;if(hub&&hub.game===r.game&&log.confirmed===number&&Number.isInteger(hub.actor)&&hub.actor!==this.seat){this.clockSent=null;this.shown=-1;await this.updateDuel(r);throw Error(HUB_HANDOVER_WAIT);}
  const response=wire(value.response);
  // The prompt was cleared on the tap, so a refused answer has to put it back.
  try{this.game.respondFor(slot,number,decode(structuredClone(response)));}catch(error){this.shown=-1;await this.updateDuel(r);throw error;}

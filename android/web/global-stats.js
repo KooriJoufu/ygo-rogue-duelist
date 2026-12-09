@@ -6,7 +6,8 @@ const CONSENT='ygo-usage-stats-enabled',key='ygo-global-stats-v1',queueKey='ygo-
 const fields=['runs','duels','wins','losses','seconds','firstTimePlayers'];
 const empty=()=>Object.fromEntries(fields.map(k=>[k,0]));
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
-export const statsEnabled=()=>localStorage.getItem(CONSENT)!=='false';
+// Discord Dec 9 (Chris, iPhone): Settings failed with "null is not an object (evaluating 'localStorage.getItem')".
+export const statsEnabled=()=>{try{return localStorage.getItem(CONSENT)!=='false'}catch{return true}};
 let controller=null,saved=read(key);
 if(!saved?.counts||!Array.isArray(saved.seen))saved={counts:empty(),seen:[]};
 // Preserve personal counters and event deduplication, but discard the old network identity.

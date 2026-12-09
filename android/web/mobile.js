@@ -1,3 +1,5 @@
+// Before anything: window.localStorage never reads as null (storage-guard.js, Discord Dec 9).
+import './storage-guard.js';
 // Before anything else: the enabled mods are read and merged into the game's files as they load (mod-loader.js).
 import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,bootFinished,modEvents,modTestScenario} from './mod-loader.js';
 import {openModManager} from './mod-manager.js';
@@ -11,7 +13,7 @@ import {activeEffectsMarkup,changesStats} from './active-effects.js';
 import {loadingTip} from './loading-tips.js';
 import {relicEyeIcon} from './relic-eye-icon.js';
 import {replayVersion} from './replay-version.js';
-import {loadEngineData} from './engine.js';
+import {loadEngineData,engineErrorText,isCoreCrash,dropSharedCore} from './engine.js';
 import {setLiveRitualSummons,ritualScarCount,unsealedArtifacts} from './feedback-ui.js';
 import {frameLevelName,deckCardMarkup,modifiedCard,deckStats,attributeOrder,misprintNoticeLine,bossStatCurses,bossCurseNote,statOrder,deckStatsKey} from './feedback-ui.js';
 import {iconChoices,iconChoiceGrid} from './type-attribute-icons.js';
@@ -88,13 +90,14 @@ import {showShadowVictory,clearShadowVictory} from './shadow-victory.js';
 import {mountRunCard,copyRunCard,saveRunCard,runCardName} from './run-card.js';
 import {fitButtonLabels} from './label-fit.js';
 import {bountyBanner} from './bounty-banner.js';
-import {activationBlock,SET_TURN_TEXT} from './activation-reasons.js';
+import {activationBlock,attackBlock,SET_TURN_TEXT} from './activation-reasons.js';
 import {explainOnlineError,explainNetworkError} from './online-status.js';
 import {mountRunProgress} from './run-progress.js';
 import {coinScorecardMarkup} from './coin-scorecard.js';
 import {pendingRelicChoice,relicOfferMarkup,weightPickMarkup,cardPick,cardPickMarkup,cardPickResults,namePick,namePickMarkup,namePickResults} from './choice-relics-ui.js';
 
 import {DraftUI} from './draft-ui.js';
+import {setOnlineResultSink,onlineRecordMarkup} from './online-record.js';
 
 import {openEmotePicker,showDuelEmote,clearDuelEmotes,setEmoteVolumeReader,positionDuelEmotes,showSpeechBubble} from './duel-emotes.js';
 import {setupModUI,observe as observeModEvents,openModMenu,isModMenuAction} from './mod-events.js';
@@ -1541,6 +1544,8 @@ const sleeveSetting=()=>{const chosen=chosenSleeve(state.settings,state.profile,
 document.addEventListener('change',async e=>{if(e.target.name!=='sleeve-sort')return;state.settings.sleeveUnlockedFirst=e.target.checked;const box=e.target.closest('.set-sleeves');if(box)box.outerHTML=sleeveSetting();await command('settings',state.settings)});
 document.addEventListener('click',e=>{const locked=e.target.closest?.('[data-sleeve-locked]');if(locked){e.preventDefault();const raw=locked.dataset.sleeveLocked;toast(sleeveCondition(content,/^\d+$/.test(raw)?Number(raw):raw),{replace:true})}});
 document.addEventListener('sleeve-mark',e=>{if(['draft'].includes(e.detail))void command('sleeve-mark',e.detail)});
+// Online wins and losses (Discord Dec 9, online-record.js): the profile keeps them, the reply is the new tally.
+setOnlineResultSink(entries=>command('online-result',entries).then(record=>{if(record&&state?.profile)state.profile.online_record=record}));
 document.addEventListener('change',async e=>{if(e.target.name!=='card-sleeve')return;const raw=e.target.value,key=/^-?\d+$/.test(raw)?Number(raw):raw;if(key!==-1&&!sleeveUnlocked(state.profile,key))return;state.settings.sleeve=key;await command('settings',state.settings)});
 // A sleeve unlocked by anything the player did (not a sync or an import) gets its own popup.
 function announceSleeves(before,action){if(!before||['init','import-profile','select-slot'].includes(action)||String(action).startsWith('device-sync')||String(action).startsWith('cloud'))return;for(const id of state?.profile?.sleeves_earned||[])if(!before.has(id))toast(`Card sleeve unlocked: ${sleeveName(content,id)}`)}
@@ -1579,8 +1584,12 @@ function duelSettingsMarkup(){
 // duel's Character tab. The duel's character is the run's (in Tag, this player's own run).
 // Final Countdown's turns left, under the turn number (CITYDRIVER, Discord 2026-11-18). The activation turn counts as
 // turn 1 and the duel ends at the end of turn 20, so the last turn shows 1.
+// Discord Dec 9 (Nori): the chips sit in their own row below the turn pill (mobile.css .final-countdowns), not inside it.
 function finalCountdownChips(){
  const list=engine?.finalCountdowns||[],turn=engine?.turn||0;
+ return list.length?`<div class="final-countdowns">${finalCountdownChipList(list,turn)}</div>`:'';
+}
+function finalCountdownChipList(list,turn){
  return list.map(x=>{const left=Math.max(0,20-(turn-x.turn)),mine=x.player===0;
   return `<span class="final-countdown ${mine?'own':'enemy'} ${left<=3?'urgent':''}" title="Final Countdown (${mine?'yours':'opponent'}): ${left} turns left" aria-label="Final Countdown (${mine?'yours':'opponent'}): ${left} turns left"><i aria-hidden="true">⌛</i>${left}</span>`}).join('');
 }
@@ -1717,7 +1726,7 @@ async function startLesson(returnTo='title'){
   engine.visuals=cues;await playDuelCues();if(!lesson||screen!=='duel')return;
   renderDuel();await lesson.coach.tour();if(!lesson)return;
   scheduleAI();
- }catch(e){console.error(e);await leaveLesson();toast('Tutorial could not start: '+e.message)}finally{busy=false}
+ }catch(e){console.error(e);await leaveLesson();toast('Tutorial could not start: '+engineErrorText(e,engine))}finally{busy=false}
 }
 // The scripted opponent, the prompts the tutorial answers itself, and the guided step for everything else.
 function scheduleLesson(){
@@ -1791,7 +1800,7 @@ async function startSandbox(setup){
   toast(first===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');render();
   if(snapshot.finished){busy=false;await finishSandbox(snapshot.finished.player);return}
   await playDuelCues();scheduleAI();
- }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(sandbox)await leaveSandbox('setup');else{state=saved;if(setup.destiny)await openDuelBets();else await openSandbox()}toast('Free Duel could not start: '+(e?.message||String(e)))}finally{busy=false}
+ }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(sandbox)await leaveSandbox('setup');else{state=saved;if(setup.destiny)await openDuelBets();else await openSandbox()}toast('Free Duel could not start: '+engineErrorText(e,engine))}finally{busy=false}
 }
 async function finishSandbox(winner){
  if(duelEnding||!sandbox)return;duelEnding=true;await waitForInspection();clearTimeout(aiTimer);await finishDuelAnimations(engine);if(!sandbox)return;
@@ -1822,6 +1831,10 @@ async function leaveLesson(next=null){
  go(next||(l.returnTo==='characters'?'title':l.returnTo)||'title');
 }
 
+// Discord Dec 9 (WhiteTetsu): with the Junk curse, Stinkers cards turned up in the opening hand with nothing saying why
+// (only the curse icon in the strip). The duel's first moment names the curse.
+const JUNK_HINT='Junk curse: random Stinkers cards were shuffled into your Deck for this Duel.';
+const junkCursed=run=>(run?.curses||[]).includes('junk');
 async function startDuel(resume=false,opponent=null){busy=true;app.innerHTML=`<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h1>ENTERING THE DUEL</h1><p>Loading the offline EDOPro core…</p><p class="loading-tip">${esc(loadingTip())}</p></section>`;try{
 
  if(!resume){resetChainMode();await command('choose',opponent);await command('begin');warmOpponents([state.run.opponent]);warmDeckArt([...(state.run.mobile_duel?.enemy||[]),...(state.run.mobile_duel?.enemyExtra||[])].slice(0,80));await playEncounterReveal({content,run:state.run,collectors:state.run.fallen_routes,players:[state.run.character],opponents:[state.run.opponent],lp:[state.run.mobile_duel.lp,state.run.mobile_duel.enemyLP],sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),active:()=>screen==='routes'||screen==='ending'})}
@@ -1832,12 +1845,14 @@ async function startDuel(resume=false,opponent=null){busy=true;app.innerHTML=`<s
 
  if(resume)for(const r of d.responses)snapshot=engine.respond(decode(r));
 
- engine.signatureCards=duelSignatureMonsters();lastLP=[...snapshot.lp];lastPhase=snapshot.phase;equipSelection=null;screen='duel';duelEnding=false;preview=state.run.pool[0];if(!resume)toast(state.run.first_player===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');if(resume)engine.visuals=[];render();if(resume)await updateCoinMilestones(true);if(snapshot.finished){await completeDuel(snapshot.finished.player);return}await playDuelCues();scheduleAI();
+ engine.signatureCards=duelSignatureMonsters();lastLP=[...snapshot.lp];lastPhase=snapshot.phase;equipSelection=null;screen='duel';duelEnding=false;preview=state.run.pool[0];if(!resume)toast(state.run.first_player===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');if(!resume&&junkCursed(state.run))toast(JUNK_HINT);if(resume)engine.visuals=[];render();if(resume)await updateCoinMilestones(true);if(snapshot.finished){await completeDuel(snapshot.finished.player);return}await playDuelCues();scheduleAI();
 
  }catch(e){
   // Discord 2026-11-12 (boblogin80, iPhone): "Duel could not start: undefined" kept coming back. The thrown value was not
   // an Error, so show what it was, and once the duel exists on the backend, try again on a fresh engine before giving up.
-  const message=e?.message||String(e??'unknown error');
+  // Discord Dec 9 (Chris, iPhone): a WebAssembly.Exception has no message ("[object WebAssembly.Exception]"); say what the
+  // core was doing, and retry on a fresh core instance, since the shared one may be broken after it.
+  const message=engineErrorText(e,engine);if(isCoreCrash(e))dropSharedCore();
   if(!startDuelRetrying&&state.run?.mobile_duel){startDuelRetrying=true;try{engine?.destroy?.()}catch{}engine=null;busy=false;try{return await startDuel(true)}finally{startDuelRetrying=false}}
   console.error('Duel could not start',e);toast('Duel could not start: '+message);screen='routes';render()}finally{busy=false}}
 let startDuelRetrying=false;
@@ -1918,7 +1933,12 @@ function activationReason(player,loc,seq,code){
  const setTurnException=!!(f?.status&0x10)&&[...(me.spells||[]),...(me.monsters||[])].some(x=>x&&x.position&5&&SET_TURN_TEXT.test(card(x.code)?.desc||''));
  return activationBlock({setTurnException,type:c?.data?.type??engine.cards?.get?.(code)?.data?.type,desc:c?.desc,loc,seq,faceDown:!!f&&!(f.position&5),status:f?.status,pending:engine.pending,turnPlayer:engine.player,phase:engine.phase,lp:snapshot.lp?.[0]??engine.lp?.[0],spells:snapshot.players[0]?.spells,modifiers:engine.aiModifiers,relicName:k=>content.artifacts?.[k]?.[0],curseName:k=>content.curses?.[k]?.[0],M,L});
 }
-function greyedActivate(pop,reason,el){const b=document.createElement('button');b.textContent='Activate';b.className='greyed';b.setAttribute('aria-disabled','true');
+// flag Dec 9 (c26c782639): the same greyed button for a monster of yours that cannot attack now (attackBlock).
+function attackReason(player,loc,seq){
+ if(player!==0||loc!==L.MZONE||!engine||!snapshot||engine.finished)return '';
+ return attackBlock({loc,seq,position:snapshot.players[0]?.monsters?.[seq]?.position,pending:engine.pending,opponentMonsters:(snapshot.players[1]?.monsters||[]).filter(Boolean).length,modifiers:engine.aiModifiers,relicName:k=>content.artifacts?.[k]?.[0],relicText:k=>content.artifacts?.[k]?.[2],M,L});
+}
+function greyedActivate(pop,reason,el,label='Activate'){const b=document.createElement('button');b.textContent=label;b.className='greyed';b.setAttribute('aria-disabled','true');
  // Never responds to the engine: the tap only shows the reason under the button.
  b.onclick=e=>{e.stopPropagation();let n=pop.querySelector('.action-note');if(!n){n=document.createElement('p');n.className='action-note';n.setAttribute('aria-live','polite');b.after(n)}n.textContent=reason;if(el.isConnected)pop.style.top=Math.max(4,pageRect(el).top-pop.offsetHeight-8)+'px'};
  return b}
@@ -1932,7 +1952,7 @@ function chooserContext(code){
  const known=c=>card(c)||engine?.cards?.get?.(c);
  // Other languages: the card's localized text (i18n card data) and the relic's translated text, used part by part
  // when they split into as many parts as the English text.
- return {code,relics,name:c=>known(c)?.name||'',text:c=>known(c)?.desc||'',spellTrap:c=>!(Number(known(c)?.data?.type)&1),describe:d=>engine?.description?.(d)||'',isSystem:k=>k in systemStrings,hasCard:c=>!!known(c),script:c=>engine?.scripts?.[`c${c}.lua`]||'',randomized:c=>!!known(c)?.randomized,alias:c=>Number(engine?.data?.[c]?.alias)||0,
+ return {code,relics,name:c=>known(c)?.name||'',text:c=>known(c)?.desc||'',spellTrap:c=>!(Number(known(c)?.data?.type)&1),describe:d=>engine?.description?.(d)||'',isSystem:k=>k in systemStrings,hasCard:c=>!!known(c),script:c=>engine?.scripts?.[`c${c}.lua`]||'',randomized:c=>!!known(c)?.randomized,effectTexts:c=>known(c)?.randomized?.effect_texts||null,alias:c=>Number(engine?.data?.[c]?.alias)||0,
   union:c=>!!(Number(known(c)?.data?.type)&0x400),localText:c=>{const k=known(c);return k&&!k.randomized?localCardText(k)?.desc||null:null},localRelic:text=>{const v=tr(text);return v&&v!==text?v:null},
   facts:c=>{const k=known(c);return {race:k?.race||'',attribute:k?.attribute||'',level:Number(k?.level)||0,type:k?.type||''}}};
 }
@@ -1976,6 +1996,7 @@ function showCardActions(el,player,loc,seq,code){setPreview(code,el);removeActio
   b.textContent=heads.indexOf(heads[i])!==heads.lastIndexOf(heads[i])&&effectName(a)||heads[i];b.onclick=e=>{e.stopPropagation();removeActions();stageChoice(a.response,a.label,code,where)};pop.append(b)}
 
  const reason=busy||state.settings.explainActions===false?'':activationReason(player,loc,seq,code);if(reason)pop.prepend(greyedActivate(pop,reason,el));
+ const attackWhy=busy||state.settings.explainActions===false?'':attackReason(player,loc,seq);if(attackWhy)pop.prepend(greyedActivate(pop,attackWhy,el,'Attack'));
  const b=document.createElement('button');b.textContent='Inspect';b.onclick=()=>inspect(code);pop.append(b);document.body.append(pop);const r=pageRect(el),h=pop.offsetHeight;pop.style.left=Math.max(3,Math.min(pageWidth()-pop.offsetWidth-3,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=Math.max(4,r.top-h-8)+'px';lesson?.coach.sync();
 
 }
@@ -2142,7 +2163,7 @@ function renderDuel(){if(!snapshot)return;attackDrag.afterRender();handDrag.afte
 
  rows.push(`<div class="phases">${phases.map(([n,label])=>`<button data-phase="${n}" class="${(n===8?s.phase>=8&&s.phase<256:s.phase===n)?'active':''}" ${phaseAction(n)?'':'disabled'}>${label}</button>`).join('')}${selectionEntries(m).length&&!attackTargetSelection(m)&&selectionEntries(m).every(x=>boardEntry(x.c))?fieldSelectionControls(m):''}${attackTargetSelection(m)&&m.can_cancel&&!attackDrag.owesTarget?duelCancel('Cancel attack','cancel-target'):''}</div>`);
 
-renderDuelDOM(app,`<div class="duel"><aside class="inspection">${previewMarkup()}</aside><div class="portrait-relics">${duelCurseMarkup()}${relicIndicatorMarkup()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37+7)%100}%;--y:${(i*19+3)%100}%;--delay:-${(i*1.7).toFixed(2)}s;--duration:${10+i%6}s;--mote-steps:${2*(10+i%6)}"></i>`).join('')}</div><div class="lpbar"><div class="life"><strong>${lpText(s.lp[0])}</strong><span>${esc(own.name)}</span></div><div class="turn">TURN<b>${displayTurn}</b>${finalCountdownChips()}</div><div class="life enemy"><span>${r.encore_active&&!angryGrandpa(r)?'World Champion':esc(opponent.name)}</span><strong>${lpText(s.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${s.players[1].hand.map(c=>engine.handRevealed?.(0,c)?`<button data-inspect="${c.code}" aria-label="Inspect revealed card"><img src="${image(c.code)}" alt="${esc(engine.name(c.code))}"></button>`:`<img src="${enemyBack}" alt="Hidden card">`).join('')}</div><img class="field-character" src="assets/${opponent.sprite}">${r.fallen_routes?.[r.opponent]?'<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>':''}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join('')}</div></div>${promptMarkup(m)}<div class="hand"${handStyle}>${s.players[0].hand.map((c,i)=>{if(!c)return '';if(!c.code)return `<button type="button" class="hand-hidden" tabindex="-1" aria-label="Hidden card"><img src="${backFor(0)}" alt=""></button>`;const target=selectionEntries(m).find(x=>handEntry(x.c)&&x.c.sequence===i);return `<button data-hand="${i}" ${target?`data-field-target="${target.i}" class="selectable${pickSet.has(target.i)?' target-picked':''}"`:''} data-code="${c.code}" data-preview="${c.code}" data-frame="${cardFrame(c.code)}"><img src="${image(c.code)}" alt="${esc(card(c.code)?.name)}">${levelChangeMarkup(c)}${engine.misprintedHands?.[0]?.has(i)?`<span class="hand-misprint" aria-label="Misprinted card">Misprint · ${statText(c.attack)} / ${statText(c.defense)}</span>`:''}</button>`}).join('')}</div><div class="duel-tools duel-tools-left">${relicIndicatorMarkup()}</div><div class="duel-tools duel-tools-right">${tagUI?`<span class="duel-room-code" aria-label="Room code">${esc(tagUI.session?.code||'')}</span>`:''}${cheatVisible()?cheatButton():''}${tagUI?(syncOnlineChat(tagUI),chatDuelButton()):''}${squareBtn('Log','log',logBoxIcon,'duel-log-button')}${squareBtn('Options','duel-options',navigationIcons.settings,'duel-options-button')}</div></section></div>`);
+renderDuelDOM(app,`<div class="duel"><aside class="inspection">${previewMarkup()}</aside><div class="portrait-relics">${duelCurseMarkup()}${relicIndicatorMarkup()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37+7)%100}%;--y:${(i*19+3)%100}%;--delay:-${(i*1.7).toFixed(2)}s;--duration:${10+i%6}s;--mote-steps:${2*(10+i%6)}"></i>`).join('')}</div><div class="lpbar"><div class="life"><strong>${lpText(s.lp[0])}</strong><span>${esc(own.name)}</span></div><div class="turn">TURN<b>${displayTurn}</b></div>${finalCountdownChips()}<div class="life enemy"><span>${r.encore_active&&!angryGrandpa(r)?'World Champion':esc(opponent.name)}</span><strong>${lpText(s.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${s.players[1].hand.map(c=>engine.handRevealed?.(0,c)?`<button data-inspect="${c.code}" aria-label="Inspect revealed card"><img src="${image(c.code)}" alt="${esc(engine.name(c.code))}"></button>`:`<img src="${enemyBack}" alt="Hidden card">`).join('')}</div><img class="field-character" src="assets/${opponent.sprite}">${r.fallen_routes?.[r.opponent]?'<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>':''}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join('')}</div></div>${promptMarkup(m)}<div class="hand"${handStyle}>${s.players[0].hand.map((c,i)=>{if(!c)return '';if(!c.code)return `<button type="button" class="hand-hidden" tabindex="-1" aria-label="Hidden card"><img src="${backFor(0)}" alt=""></button>`;const target=selectionEntries(m).find(x=>handEntry(x.c)&&x.c.sequence===i);return `<button data-hand="${i}" ${target?`data-field-target="${target.i}" class="selectable${pickSet.has(target.i)?' target-picked':''}"`:''} data-code="${c.code}" data-preview="${c.code}" data-frame="${cardFrame(c.code)}"><img src="${image(c.code)}" alt="${esc(card(c.code)?.name)}">${levelChangeMarkup(c)}${engine.misprintedHands?.[0]?.has(i)?`<span class="hand-misprint" aria-label="Misprinted card">Misprint · ${statText(c.attack)} / ${statText(c.defense)}</span>`:''}</button>`}).join('')}</div><div class="duel-tools duel-tools-left">${relicIndicatorMarkup()}</div><div class="duel-tools duel-tools-right">${tagUI?`<span class="duel-room-code" aria-label="Room code">${esc(tagUI.session?.code||'')}</span>`:''}${cheatVisible()?cheatButton():''}${tagUI?(syncOnlineChat(tagUI),chatDuelButton()):''}${squareBtn('Log','log',logBoxIcon,'duel-log-button')}${squareBtn('Options','duel-options',navigationIcons.settings,'duel-options-button')}</div></section></div>`);
 
  if(m?.type===M.SELECT_CHAIN&&m.player===0&&m!==chainBuzzed&&offerChain(m)){chainBuzzed=m;juice.buzz(25)}
 
@@ -2794,7 +2815,7 @@ function ensureFusionCue(owner,before,after){
 // Online answers apply at once, but an animation may still be running: the prompt must not wait on screen for it.
 function clearAnsweredPrompt(){removeActions();for(const prompt of document.querySelectorAll('.duel-main .selection-dialog,.duel-main .field-selection,.duel-main .return-prompt,.duel-main .reaction-prompt,.duel-main .field-reaction,.duel-main .reaction-picker,.duel-main .reaction-orb,.duel-main>.prompt'))prompt.remove()}
 
-async function respond(response){if(inspectionPaused())return;clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=null;stagedChoice=null;promptHidden=false;tributeDefaultPrompt=null;if(tagUI&&screen==='duel'){if(!tagUI.session?.duelReady)return toast('Reconnecting…');pickSet.clear();placeSet=[];clearAnsweredPrompt();try{const result=await tagUI.session.request('duel-response',{number:snapshot.tag.responseNumber,response});if(result?.stale&&screen==='duel')renderDuel()}catch(error){toast(error.message);if(screen==='duel')renderDuel()}return}if(busy||screen!=='duel')return;if(lesson&&!lesson.script.check(engine,response)){lesson.coach.nudge();renderDuel();return}busy=true;chainOverride=false;removeActions();pickSet.clear();placeSet=[];clearAnsweredPrompt();const playerAction=engine.pending?.player===0&&snapshot.player===0;try{const beforeSnapshot=snapshot,before={turn:snapshot.turn,phase:snapshot.phase};snapshot=engine.respond(response);const taught=lesson?.script.done();ensureFusionCue(engine,beforeSnapshot,snapshot);if(lesson){lesson.coach.setStep(null);if(taught?.after)lesson.coach.say(taught.after);await playDuelCues(playerAction,true);if(!lesson||screen!=='duel')return;if(snapshot.finished){await finishLesson(snapshot.finished.player);return}renderDuel();scheduleAI();return}if(sandbox){if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await finishSandbox(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel'||!sandbox)return;renderDuel();scheduleAI();return}await command('response',{response:encode(response),checkpoint:phaseCheckpoint(before,snapshot)});if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await completeDuel(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel')return;renderDuel();scheduleAI()}catch(e){toast('Selection could not resolve: '+e.message);renderDuel()}finally{busy=false}}
+async function respond(response){if(inspectionPaused())return;clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=null;stagedChoice=null;promptHidden=false;tributeDefaultPrompt=null;if(tagUI&&screen==='duel'){if(!tagUI.session?.duelReady)return toast('Reconnecting…');pickSet.clear();placeSet=[];clearAnsweredPrompt();try{const result=await tagUI.session.request('duel-response',{number:snapshot.tag.responseNumber,response});if(result?.stale&&screen==='duel')renderDuel()}catch(error){toast(error.message);if(screen==='duel')renderDuel()}return}if(busy||screen!=='duel')return;if(lesson&&!lesson.script.check(engine,response)){lesson.coach.nudge();renderDuel();return}busy=true;chainOverride=false;removeActions();pickSet.clear();placeSet=[];clearAnsweredPrompt();const playerAction=engine.pending?.player===0&&snapshot.player===0;try{const beforeSnapshot=snapshot,before={turn:snapshot.turn,phase:snapshot.phase};snapshot=engine.respond(response);const taught=lesson?.script.done();ensureFusionCue(engine,beforeSnapshot,snapshot);if(lesson){lesson.coach.setStep(null);if(taught?.after)lesson.coach.say(taught.after);await playDuelCues(playerAction,true);if(!lesson||screen!=='duel')return;if(snapshot.finished){await finishLesson(snapshot.finished.player);return}renderDuel();scheduleAI();return}if(sandbox){if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await finishSandbox(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel'||!sandbox)return;renderDuel();scheduleAI();return}await command('response',{response:encode(response),checkpoint:phaseCheckpoint(before,snapshot)});if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await completeDuel(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel')return;renderDuel();scheduleAI()}catch(e){toast('Selection could not resolve: '+engineErrorText(e,engine));renderDuel()}finally{busy=false}}
 
 // Every new duel starts on Chain sometimes (Discord 2026-12-05, Rob: a No chain from the last duel lost the next one to a
 // missed trigger; the user: "I'll make this the default actually rather than adding a setting"). Resumed duels keep theirs.
@@ -3453,7 +3474,11 @@ let lastTouchAt=-1e9;document.addEventListener('touchstart',()=>{lastTouchAt=per
 let modalOpenedAt=-1e9;new MutationObserver(()=>{if(modal.open)modalOpenedAt=performance.now()}).observe(modal,{attributes:true,attributeFilter:['open']});
 const rightClickCloses=()=>modal.open&&performance.now()-modalOpenedAt>=300;
 document.addEventListener('contextmenu',e=>{
- if(e.pointerType==='touch'||e.pointerType==='pen'||performance.now()-lastTouchAt<2500||!rightClickCloses())return;
+ if(e.pointerType==='touch'||e.pointerType==='pen'||performance.now()-lastTouchAt<2500)return;
+ // Discord Dec 9 (WhiteTetsu, Firefox): a right-click meant as cancel opened the browser's menu when it landed on a button
+ // in the window or came in its first 300 ms. While a window is open the browser menu never opens; text fields keep it.
+ if(document.querySelector('dialog[open]')&&!e.target.closest?.('input,textarea,select,[contenteditable="true"]'))e.preventDefault();
+ if(!rightClickCloses())return;
  if(e.target.closest?.('[data-inspect],[data-preview],[data-hand],[data-zone],.cardbtn,button,a,input,select,textarea,.sleeve-picker'))return;
  const go=escapeTarget();if(go){e.preventDefault();go()}
 });
@@ -3526,7 +3551,9 @@ document.addEventListener('contextmenu',e=>{
 });
 
 // Enter in a search box presses its Search button (user, 2026-11-18): Collection and the Ultimate Collector screen.
-const SEARCH_BUTTONS={'collection-search':'[data-do="collection-search"]','collector-search':'[data-collector="search"]'};
+// Discord Dec 9 (Qetali, browser): Enter after typing a code presses its button too (cloud save, Link devices, Testing
+// Code, Ultimate Collector room code; Tag's room code already did).
+const SEARCH_BUTTONS={'collection-search':'[data-do="collection-search"]','collector-search':'[data-collector="search"]','cloud-restore-code':'[data-do="cloud-restore-find"]','device-link-code':'[data-do="device-sync-join"]','cheat-code':'[data-do="cheat"]','collector-code':'[data-collector="join-room"]'};
 document.addEventListener('keydown',e=>{const target=e.key==='Enter'&&!e.isComposing&&SEARCH_BUTTONS[e.target?.id];if(!target)return;const button=document.querySelector(target);if(!button)return;e.preventDefault();button.click()});
 window.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target?.dataset?.do==='duel-emotes'){e.preventDefault();action('duel-emotes',e.target);return;}if(['Enter',' '].includes(e.key)&&e.target?.dataset?.do==='device-secret'){e.preventDefault();action('device-secret',e.target);return;}});
 
@@ -4260,7 +4287,7 @@ function renderPersonalStats(){
 
  const metrics=[['Active hours played',Math.round(personalPlaySeconds()/360)/10],['Runs started',Math.max(p.runs||0,rows.length,p.wins||0)],['Runs won',p.wins||0],['Duels won',p.victories||0],['Recorded runs lost',rows.length-won],['Characters unlocked',p.unlocked?.length||0],['Most coins held',p.max_gold||0],['Most relics held',p.max_artifacts||0],['Singles bought',p.singles_bought||0],['Starter decks bought',p.decks_bought||0]];
 
- shell('Stats',`${statsNavigation('personal')}<div class="scroll personal-stats">${statsSince(Number.isFinite(first)&&first*1000)}<div class="personal-stat-grid">${metrics.map(([name,n])=>`<article class="panel"><strong>${Number(n).toLocaleString()}</strong><span>${name}</span></article>`).join('')}</div><section class="device-records"><div class="device-record-tabs" role="tablist">${[['collectors','Fallen Ultimate Collectors'],['opponents','Opponents']].map(([k,label])=>btn(label,'device-stats-tab',`data-tab="${k}" role="tab" aria-selected="${k===deviceStatsTab}"`,k===deviceStatsTab?'primary':'')).join('')}</div>${deviceStatsTab==='opponents'?`<section id="opponent-records">${opponentRecordMarkup(rows)}</section>`:'<section id="defeated-collectors"><h2>Defeated Ultimate Collector duelists</h2><p>Loading records…</p></section>'}</section></div>`);
+ shell('Stats',`${statsNavigation('personal')}<div class="scroll personal-stats">${statsSince(Number.isFinite(first)&&first*1000)}<div class="personal-stat-grid">${metrics.map(([name,n])=>`<article class="panel"><strong>${Number(n).toLocaleString()}</strong><span>${name}</span></article>`).join('')}</div><section class="device-records"><div class="device-record-tabs" role="tablist">${[['collectors','Fallen Ultimate Collectors'],['opponents','Opponents'],['online','Online']].map(([k,label])=>btn(label,'device-stats-tab',`data-tab="${k}" role="tab" aria-selected="${k===deviceStatsTab}"`,k===deviceStatsTab?'primary':'')).join('')}</div>${deviceStatsTab==='online'?`<section id="online-records">${onlineRecordMarkup(p.online_record,esc)}</section>`:deviceStatsTab==='opponents'?`<section id="opponent-records">${opponentRecordMarkup(rows)}</section>`:'<section id="defeated-collectors"><h2>Defeated Ultimate Collector duelists</h2><p>Loading records…</p></section>'}</section></div>`);
 
  if(deviceStatsTab==='collectors')void loadDefeatedCollectors();
 

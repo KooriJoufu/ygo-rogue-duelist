@@ -4147,7 +4147,12 @@ def ritual_text(spell,monster):
 
 def _strings(card):
  label='Ritual Summon' if card['slot']=='s_ritual' else next((ACTS[p['k']]['label'] for p in card['parts']['acts'] if 'label' in ACTS.get(p['k'],{})),'Activate')
- return [label,f"Pay LP to keep \"{card['name']}\"?"]+['']*14
+ out=[label,f"Pay LP to keep \"{card['name']}\"?"]+['']*14
+ # flag Dec 9: a dealt card's 2nd to 15th effects each use their own string (randomizer.lua R.BuildReal: effect k, string k),
+ # so the effect chooser can tell them apart and show each one's own text (as_game_card: randomized.effect_texts)
+ for k,e in enumerate(card.get('effects') or [],1):
+  if 2<=k<=15:out[k]=next((ACTS[p['k']]['label'] for p in e.get('acts',[]) if 'label' in ACTS.get(p['k'],{})),'Activate')
+ return out
 
 def as_game_card(card):
  """The card as the game stores cards (content.json entry, engine row, script)."""
@@ -4155,6 +4160,7 @@ def as_game_card(card):
  entry.update(race=card.get('race') if card['kind']=='monster' else card['sub'],attribute=card.get('attribute',''),level=card.get('level',0),
   atk=card.get('atk',0),defense=card.get('defense',0),sets=[],strings=card['strings'],image=f"assets/cards/{card['art_from']}.jpg",date='',
   randomized={k:card[k] for k in ('kind','frame','sub','slot','type_line','name_from','art_from','atk_from','def_from','materials','ritual_spell','ritual_for','flavor') if k in card})
+ if len(card.get('effects') or [])>1:entry['randomized']['effect_texts']=effect_texts(card)   # the effect chooser (flag Dec 9)
  entry['data']=_engine_data(card)
  return {'card':entry,'script':card_script(card)}
 
@@ -4719,14 +4725,29 @@ def _rule_text(e,card):
   if p.get('k')=='upkeep':out.append(f"During your Standby Phase, pay {p.get('n',500)} LP or destroy this card.")
  return ' '.join(out)
 
+_DISPLAY_ORDER=lambda e:{'rule':0,'continuous':1,'activated':2}.get(e['kind'],3)
+def _one_effect_text(e,base):
+ if e['kind']=='rule' or e.get('whole') and any(p['k'] in LUA_RULES or OWN_TRIGGER.match({**ACTS,**AURAS}.get(p['k'],{}).get('text','')) for p in e.get('acts',[])):
+  return _rule_text(e,base)
+ try:return effect_text({**base,'parts':{c:e.get(c,[]) for c in CATEGORIES}})
+ except Exception:return ''
+
+def effect_texts(card):
+ """Each effect's own text, in the order the script builds the effects (randomizer.lua R.BuildReal), with its place on the
+ printed card and its kind: [[text, n, kind], ...]. The effect chooser shows the activated effect's own text (flag Dec 9, 47859d3323: a
+ randomized "Begone, Knave" listed its effects by position among those usable at the time, so the texts did not match)."""
+ if not card.get('effects'):return []
+ base={'slot':card['slot'],'name':card['name']}
+ texts=[_tidy(_one_effect_text(e,base)) for e in card['effects']]
+ shown=sorted(range(len(texts)),key=lambda i:_DISPLAY_ORDER(card['effects'][i]))
+ place={i:n+1 for n,i in enumerate(i for i in shown if texts[i])}
+ return [[t,place.get(i,0),e['kind']] for i,(t,e) in enumerate(zip(texts,card['effects']))]
+
 def _deal_text(card):
  base={'slot':card['slot'],'name':card['name']};lines=[]
- order=sorted(card['effects'],key=lambda e:{'rule':0,'continuous':1,'activated':2}.get(e['kind'],3))
+ order=sorted(card['effects'],key=_DISPLAY_ORDER)
  for e in order:
-  if e['kind']=='rule' or e.get('whole') and any(p['k'] in LUA_RULES or OWN_TRIGGER.match({**ACTS,**AURAS}.get(p['k'],{}).get('text','')) for p in e.get('acts',[])):
-   lines.append(_rule_text(e,base));continue
-  try:t=effect_text({**base,'parts':{c:e.get(c,[]) for c in CATEGORIES}})
-  except Exception:t=''
+  t=_one_effect_text(e,base)
   if t:lines.append(t)
  text=_tidy(' '.join(x for x in lines if x))
  slot=card['slot']

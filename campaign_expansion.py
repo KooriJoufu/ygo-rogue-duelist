@@ -113,6 +113,16 @@ def pack_archetype_relics(pack_id):
   if len({c['name'] for c in cards if test(c)})>=PACK_ARCHETYPE_CARDS:out.append(key)
  _pack_relics[pack_id]=out;return out
 
+def pack_main_relics(pack_id):
+ """Fortune's Favorite's starting relic (Discord Dec 9, Septarium: Mako's packs started with Toon World for 2 Toon cards).
+ Only the relics that fit the pack's main archetypes: at least half as many of the pack's cards as the best fit."""
+ import campaign as g,archetype_relics
+ pack=PACK_BY_ID.get(pack_id) or {}
+ cards=[g.BY_ID[cid] for cid in {*pack.get('common',[]),*pack.get('rare',[])} if cid in g.BY_ID]
+ fit={key:len({c['name'] for c in cards if archetype_relics.weight_test(key,{'pool':[],'artifacts':[]})(c)}) for key in pack_archetype_relics(pack_id)}
+ best=max(fit.values(),default=0)
+ return [key for key,n in fit.items() if 2*n>=best]
+
 def install(g):
  g.CARDS=json.loads((g.ROOT/'data/era-cards.json').read_text(encoding='utf8'))+custom_cards.CARDS
  g.BY_ID={c['id']:c for c in g.CARDS};g.BY_NAME={c['name']:c for c in g.CARDS}
@@ -329,7 +339,7 @@ def install(g):
   pack_relics=[]
   if char.get('one_character_packs'):
    choices=[p['id'] for p in PACKS if p['id'].startswith('DRAFT-') and pack_archetype_relics(p['id'])]
-   one=rng.choice(choices);pack_ids=[one]*4;pack_relics=pack_archetype_relics(one)
+   one=rng.choice(choices);pack_ids=[one]*4;pack_relics=pack_main_relics(one)
   # Copycat's Randomizer: its packs come from the run's own randomized cards, made once the run exists (below).
   if char.get('randomized'):random_cards.uninstall()
   for _ in range(0 if char.get('randomized') else 500):

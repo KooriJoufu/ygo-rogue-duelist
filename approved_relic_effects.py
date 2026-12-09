@@ -580,7 +580,8 @@ def immortal_dark_magic():
  again, and each Deck/Extra Deck summon needs a new "Dark Magician" monster destroyed. "Dark Magician" monsters and cards that
  mention it are Magician's Bond's and Master and Apprentice's (DARK_MAGICIANS or the archetype, DARK_MAGICIAN_MENTIONS)."""
  dm,mentions=codes(DARK_MAGICIANS),codes(DARK_MAGICIAN_MENTIONS)
- return stat('EFFECT_UPDATE_ATTACK',600,'c:IsRace(RACE_SPELLCASTER)')+f'''
+ # Discord Dec 9 (TimeLord): "Dark Magician" monsters of every Type gain the 600 ATK too.
+ return stat('EFFECT_UPDATE_ATTACK',600,f'(c:IsRace(RACE_SPELLCASTER) or c:IsCode({dm}) or c:IsSetCard({DARK_MAGICIAN_SET}))')+f'''
 do local function magician(c,e,tp) return c:IsMonster() and (c:IsCode({dm}) or c:IsSetCard({DARK_MAGICIAN_SET})) and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
 local function search(c) return c:IsCode({mentions}) and c:IsAbleToHand() end
 local function caster(c) return c:IsControler(0) and c:IsFaceup() and c:IsRace(RACE_SPELLCASTER) end

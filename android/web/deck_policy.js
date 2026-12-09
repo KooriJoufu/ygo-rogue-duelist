@@ -679,6 +679,10 @@ export function deckPolicy(x){
   }
   // Union monsters: equip onto a partner (the engine offers only legal equips); keep an equipped Union in place,
   // and keep it as a monster when it completes a contact fusion worth summoning instead.
+  // flag Dec 9 (5bee6c78ac): with Share the Pain in hand and a monster of theirs to take, a Union beside its only partner stays a
+  // monster to be the Tribute. Equipped, Des Dendle left Vampiric Orchis as our lone monster: Share the Pain Tributed it and the
+  // Union went with it (two cards for their Dark Magician, and no attacker left).
+  if(monster(c)&&isUnion(c)&&c.location===L.MZONE&&e.player===p&&mainPhase&&hand.some(x=>name(x)==='Share the Pain')&&live(enemy).some(monster)&&live(own).filter(monster).length===2)return -1;
   if(monster(c)&&isUnion(c))return c.location===L.MZONE&&mainPhase&&!q(p,L.EXTRA).some(f=>contactMaterials(f).includes(n)&&contactFusionUseful(f,contactMaterials(f).filter(m=>!live(own).some(x=>name(x)===m)&&prompt?.summons?.some(x=>name(x)===m))))?82:-1;
   // Union support.
   if(n==='Formation Union'){

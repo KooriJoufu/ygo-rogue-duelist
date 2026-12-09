@@ -255,6 +255,39 @@ def run_history():
  return sorted(rows,key=lambda row:row.get('finished_at') or row.get('started_at') or 0,reverse=True)
 
 
+ONLINE_MODES=('tag','tag-finale','draft','draft-2v2','collector')
+ONLINE_SEEN_MAX=500
+
+
+def add_online_results(p, entries):
+ """Stats > Device stats > Online (Discord Dec 9, mango): one win or loss per finished online duel, sent by
+ android/web/online-record.js. Each entry's key (mode, room code, duel number and end time or seed) is remembered, so
+ a reconnect or a repeated poll never counts a duel twice. Returns the tally {mode: {'w', 'l'}}."""
+ record=merge_online_records(p.get('online_record'),None)
+ seen=[k for k in (p.get('online_seen') or []) if isinstance(k,str)];known=set(seen)
+ for entry in entries if isinstance(entries,list) else []:
+  if not isinstance(entry,dict):continue
+  mode,key=entry.get('mode'),entry.get('key')
+  if mode not in ONLINE_MODES or not isinstance(key,str) or not key or len(key)>160 or key in known:continue
+  known.add(key);seen.append(key)
+  row=record.setdefault(mode,{'w':0,'l':0});row['w' if entry.get('won') is True else 'l']+=1
+ p['online_record']=record;p['online_seen']=seen[-ONLINE_SEEN_MAX:]
+ return record
+
+
+def merge_online_records(a, b):
+ """Per mode, the larger win and loss counts of two tallies (bad rows are skipped)."""
+ out={}
+ for source in (a,b):
+  if not isinstance(source,dict):continue
+  for mode,row in source.items():
+   if mode not in ONLINE_MODES or not isinstance(row,dict):continue
+   mine=out.setdefault(mode,{'w':0,'l':0})
+   for k in ('w','l'):
+    if type(row.get(k)) is int and 0<=row[k]<=10**9:mine[k]=max(mine[k],row[k])
+ return out
+
+
 def merge_room_profile(incoming, current=None):
  """A Tag/Draft room hands back the profile it snapshotted when the room was made, plus that room's progress. A resumed
  old room must not roll newer progress back: unlocks, clears and counters only ever grow, and anything the room's copy
@@ -275,6 +308,12 @@ def merge_room_profile(incoming, current=None):
   if current.get(key):merged[key]=current[key]
  for key in ('wins','runs','victories'):
   if isinstance(current.get(key),(int,float)) and isinstance(incoming.get(key),(int,float)):merged[key]=max(current[key],incoming[key])
+ # Online wins and losses (Discord Dec 9) only grow too: the room's copy predates the duels counted since.
+ record=merge_online_records(incoming.get('online_record'),current.get('online_record'))
+ if record:merged['online_record']=record
+ seen=[k for k in (incoming.get('online_seen') or []) if isinstance(k,str)];known=set(seen)
+ seen+=[k for k in (current.get('online_seen') or []) if isinstance(k,str) and k not in known]
+ if seen:merged['online_seen']=seen[-ONLINE_SEEN_MAX:]
  rows=incoming.get('run_history');old=current.get('run_history')
  if isinstance(rows,list) and isinstance(old,list):
   ids={r.get('id') for r in rows if isinstance(r,dict) and r.get('id')}

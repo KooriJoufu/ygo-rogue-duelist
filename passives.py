@@ -116,12 +116,16 @@ e:SetCondition(function(e,tp,eg) return not used and eg:IsExists(echo,1,nil) end
 e:SetOperation(function(e,tp,eg) local g=eg:Filter(echo,nil) local c=g:GetFirst() if c then used=true local token=Duel.CreateToken(0,c:GetOriginalCode()) Duel.SendtoHand(token,0,REASON_EFFECT) end end)
 Duel.RegisterEffect(e,0) local special=e:Clone() special:SetCode(EVENT_SPSUMMON_SUCCESS) Duel.RegisterEffect(special,0) local flip=e:Clone() flip:SetCode(EVENT_FLIP_SUMMON_SUCCESS) Duel.RegisterEffect(flip,0) end""")
   elif kind=='atk':
-   stat('EFFECT_UPDATE_ATTACK',amount,condition)
    # Magician Staff: "Dark Magician" monsters (approved_relic_effects.DARK_MAGICIANS) gain a second bonus.
    if params.get('dark_magician'):
     # Name Changer's "Dark Magician" pick counts too (Septarium, Discord 2026-11-26), as for the other Dark Magician relics.
     from approved_relic_effects import DARK_MAGICIANS,DARK_MAGICIAN_SET
-    stat('EFFECT_UPDATE_ATTACK',int(params['dark_magician']),'(c:IsCode('+','.join(map(str,DARK_MAGICIANS))+') or c:IsSetCard('+DARK_MAGICIAN_SET+'))')
+    magician='(c:IsCode('+','.join(map(str,DARK_MAGICIANS))+') or c:IsSetCard('+DARK_MAGICIAN_SET+'))'
+    # Discord Dec 9 (TimeLord): "Dark Magician" monsters of any Type get the first bonus too, so a Warrior one
+    # (Dark Magician Knight, a Name Changer pick) gains both, as the text says.
+    stat('EFFECT_UPDATE_ATTACK',amount,f'({condition}) or {magician}')
+    stat('EFFECT_UPDATE_ATTACK',int(params['dark_magician']),magician)
+   else:stat('EFFECT_UPDATE_ATTACK',amount,condition)
   elif kind=='def':stat('EFFECT_UPDATE_DEFENSE',amount)
   elif kind=='both':
    stat('EFFECT_UPDATE_ATTACK',amount,condition);stat('EFFECT_UPDATE_DEFENSE',amount,condition)

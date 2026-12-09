@@ -92,7 +92,7 @@
     "mage": {
       "name": "Magician Staff",
       "price": 70,
-      "description": "Spellcaster monsters you control gain 300 ATK. \"Dark Magician\" monsters you control gain 300 more ATK.",
+      "description": "Spellcaster and \"Dark Magician\" monsters you control gain 300 ATK. \"Dark Magician\" monsters you control gain 300 more ATK.",
       "art": "Mage Power",
       "effect": "atk",
       "amount": 300,
@@ -893,7 +893,7 @@
     "final_hour": {
       "name": "Final Hour",
       "price": 150,
-      "description": "When acquired, add 1 \"Final Countdown\" to your card pool. At the start of each Duel, add 1 \"Final Countdown\" to your hand.",
+      "description": "When acquired, add 1 \"Final Countdown\" to your card pool. At the start of each Duel, add 1 \"Final Countdown\" from your Deck to your hand.",
       "art": "Final Countdown",
       "effect": "countdown",
       "amount": 1,

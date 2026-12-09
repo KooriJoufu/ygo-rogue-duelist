@@ -13737,6 +13737,10 @@ local function activation(c,rand)
 	return e
 end
 
+--Single effects that real cards apply outside the zone the card is played to (flag Dec 9): checked while the card is
+--Summoned from the hand (Great Maju Garzett's material check, Summon locks) or used as material from the hand or GY.
+local ANYWHERE={[EFFECT_MATERIAL_CHECK]=true,[EFFECT_CANNOT_SUMMON]=true,[EFFECT_CANNOT_MSET]=true,[EFFECT_SPSUMMON_CONDITION]=true,
+	[EFFECT_CANNOT_SPECIAL_SUMMON]=true,[EFFECT_LIMIT_SUMMON_PROC]=true,[EFFECT_FUSION_SUBSTITUTE]=true}
 local function aura(c,rand,act)
 	local field=rand.slot=='s_field'
 	local cond=#rand.conds>0 and function(e) return states_ok(rand,e,e:GetHandlerPlayer()) end or nil
@@ -13745,8 +13749,18 @@ local function aura(c,rand,act)
 		local e=Effect.CreateEffect(c)
 		R.Aura[p.k](e,p,field,c)
 		if e:IsHasType(EFFECT_TYPE_FIELD) then e:SetRange(home(rand.slot)) end
-		if e:IsHasType(EFFECT_TYPE_SINGLE) then e:SetProperty(EFFECT_FLAG_SINGLE_RANGE) e:SetRange(LOCATION_MZONE) end
-		if cond then e:SetCondition(cond) end
+		--flag Dec 9: a single effect applies where the card is (an Equip Spell's in the Spell & Trap Zone), keeps the
+		--properties it set, and one that waits for an event (it leaves the field) or applies outside the field
+		--(ANYWHERE) gets no range, as on real cards. It was always "Monster Zone only": Great Maju Garzett's ATK never set.
+		if e:IsHasType(EFFECT_TYPE_SINGLE) and not e:IsHasType(EFFECT_TYPE_CONTINUOUS|EFFECT_TYPE_TRIGGER_O|EFFECT_TYPE_TRIGGER_F)
+			and not ANYWHERE[e:GetCode()] then
+			e:SetProperty(e:GetProperty()|EFFECT_FLAG_SINGLE_RANGE) e:SetRange(home(rand.slot))
+		end
+		--the dealt condition joins the effect's own condition instead of replacing it (flag Dec 9)
+		if cond then
+			local own=e:GetCondition()
+			e:SetCondition(own and function(...) return own(...) and cond(...) end or cond)
+		end
 		c:RegisterEffect(e)
 		end
 	end
@@ -13921,7 +13935,9 @@ local function activated(c,id,rand)
 	--a cost paid with this card from the hand ("You can discard this card; ...") is used from the hand
 	for _,p in ipairs(rand.costs) do if R.Cost[p.k] and R.Cost[p.k].hand then range=LOCATION_HAND end end
 	local e=Effect.CreateEffect(c)
-	e:SetDescription(aux.Stringid(id,0))
+	--flag Dec 9: the 2nd to 15th effects of a dealt card use their own string (R.BuildReal desc), so the effect chooser
+	--tells them apart (randomizer.py _strings, as_game_card effect_texts)
+	e:SetDescription(aux.Stringid(id,rand.desc or 0))
 	local cat=0
 	for _,p in ipairs(rand.acts) do cat=cat|(R.Act[p.k].catf and R.Act[p.k].catf(p) or R.Act[p.k].cat) end
 	local w=wrapper(rand)
@@ -13934,7 +13950,9 @@ local function activated(c,id,rand)
 		if R.Act[p.k].player_target then prop=prop|EFFECT_FLAG_PLAYER_TARGET end
 		if R.Act[p.k].both_side then prop=prop|EFFECT_FLAG_BOTH_SIDE end
 	end
-	if ONE_SHOT[slot] and not rand.real_field_ignition then
+	--flag Dec 9 (6168b92732, Dark Coffin): an event about this card itself ("When this Set card is destroyed and sent to
+	--the GY") is a trigger of the card, like the real Dark Coffin, not a Trap activation: a card in the GY cannot be activated.
+	if ONE_SHOT[slot] and not rand.real_field_ignition and not (evt and evt.single) then
 		e:SetType(EFFECT_TYPE_ACTIVATE)
 		e:SetCode(evt and evt.code or EVENT_FREE_CHAIN)
 	elseif not evt then
@@ -14182,16 +14200,20 @@ function R.Build(c,s,id)
 		c:RegisterEffect(e)
 	end
 	local slot,act=rand.slot,nil
-	if slot=='s_equip' then
-		if not rand.equip_ready then
-			local eo=limit(rand,'equip_only')
-			if eo then aux.AddEquipProcedure(c,eo.who=='opp' and 1 or nil,function(tc) return real_sel(tc,eo) end)
-			else aux.AddEquipProcedure(c) end
-		end
-	elseif slot=='s_cont' or slot=='s_field' or slot=='t_cont' then act=activation(c,rand) end
+	--one plain activation for a lasting Spell/Trap: a later effect of the card uses the first one's (flag Dec 9: each
+	--effect added another "Activate", and the effect chooser listed them as the card's other effects)
+	if slot=='s_cont' or slot=='s_field' or slot=='t_cont' then act=c:GetActivateEffect() or activation(c,rand) end
 	if #rand.acts>0 then
 		local k=rand.acts[1].k
 		if R.Aura[k] or R.Rule[k] then aura(c,rand,act) else activated(c,id,rand) end
+	end
+	--An Equip Spell's activation comes after its effects (flag Dec 9, f0f6b8cfec): a whole Equip Spell block that equips
+	--with its own activation (Flint, Ekibyo Drakmord) gets no second, plain equip procedure, which equipped the card
+	--without the block's effect ("doesn't lower ATK or stop attacks"); a later effect of the card adds none either.
+	if slot=='s_equip' and not rand.equip_ready and not c:GetActivateEffect() then
+		local eo=limit(rand,'equip_only')
+		if eo then aux.AddEquipProcedure(c,eo.who=='opp' and 1 or nil,function(tc) return real_sel(tc,eo) end)
+		else aux.AddEquipProcedure(c) end
 	end
 	local up=other(rand,'upkeep')
 	if up then upkeep(c,id,rand,up) end
@@ -20434,6 +20456,7 @@ function R.BuildReal(c,s,id)
 			acts=effect.acts or {},
 			limits=effect.limits or {},
 			others=effect.others or {},
+			desc=index>=2 and index<=15 and index or 0,
 		}
 		if equip_limit then
 			if index==1 then
