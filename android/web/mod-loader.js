@@ -13,6 +13,7 @@ import {patchCampaign as patchCampaignFiles,patchContent as patchContentFile,pat
 // that module, which pulls in cloud code that tests run without a browser cannot load.
 const isStandalone=()=>globalThis.SHADOW_BETTING_APP===true||new URLSearchParams(globalThis.location?.search||'').has('shadow-betting');
 import {cardImages} from './card-assets.js';
+import {modCardPicture} from './mod-card-picture.js';
 import {patchRandomTable} from './mod-randomizer.js';
 import {keepEnglish,addLanguage,isModLanguage} from './i18n.js';
 import {levelText} from './challenge-level.js';
@@ -91,12 +92,22 @@ async function activate(enabled){
   addLanguage(m[1],info.name,info.locale,info.flag?state.assets.get(String(info.flag).replace(/^\.\//,'')):null);
  }
  for(const [id,url] of state.cardArt)cardImages.set(id,url);
- installFetch();installStyles();if(state.assets.size)installObserver();
+ installFetch();installStyles();if(state.assets.size){observing=true;installObserver()}
 }
 
 // ---- Merging into the game's files (mod-merge.js) ------------------------------------------------------------------
 const patchCampaign=files=>patchCampaignFiles(files,state.mods,state.problems);
-const patchContent=content=>patchContentFile(content,state.mods,state.problems,new Set(state.cardArt.keys()));
+let observing=false;
+const patchContent=content=>{
+ const before=new Set([...content.cards,...(content.tokenCards||[])].map(c=>Number(c.id))),out=patchContentFile(content,state.mods,state.problems,new Set(state.cardArt.keys()));
+ // A card a mod adds without a picture gets a drawn stand-in (mod-card-picture.js), or the card preloader stops the game.
+ for(const card of [...out.cards,...(out.tokenCards||[])]){
+  const id=Number(card.id);if(before.has(id)||state.cardArt.has(id))continue;
+  const url=modCardPicture(card);state.cardArt.set(id,url);state.assets.set(`assets/cards/${id}.jpg`,url);cardImages.set(id,url);card.image=`assets/cards/${id}.jpg`;
+  if(!observing){observing=true;installObserver()}
+ }
+ return out;
+};
 const patchEngineData=data=>patchEngineFile(data,state.mods);
 // Scripts Python wrote for cards made from blocks (refreshContentFromPython) join the mods' own Lua.
 const patchScripts=scripts=>patchScriptFile(scripts,state.mods,state.generatedScripts);
