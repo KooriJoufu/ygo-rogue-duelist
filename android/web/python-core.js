@@ -40,7 +40,10 @@ export function pythonCore({stderr=line=>console.warn(line),remember=()=>{}}={})
    if(result&&typeof result==='object'&&typeof result.toJs==='function'){try{return result.toJs({dict_converter:Object.fromEntries})}finally{result.destroy?.()}}
    return result;
   },
-  // One small slice of the caches a duel's finish fills on its first run (mobile_backend.warm); false when all are done.
-  warm(){if(!py||warmStep<0||!py.globals.has('mobile_backend'))return false;try{const more=py.runPython(`mobile_backend.warm(${warmStep})`);warmStep=more?warmStep+1:-1;return !!more}catch(error){warmStep=-1;console.warn('Python warm-up:',error?.message||error);return false}},
+  // Page mode only (python-host.js): the Pyodide object itself, for the memory soak tools.
+  pyodide(){return py},
+  // One small slice of the caches a duel's finish fills on its first run (mobile_backend.warm, once it exists); false when
+  // all are done or there is nothing to warm.
+  warm(){if(!py||warmStep<0||!py.globals.has('mobile_backend'))return false;if(!warmStep&&!py.runPython("hasattr(mobile_backend,'warm')")){warmStep=-1;return false}try{const more=py.runPython(`mobile_backend.warm(${warmStep})`);warmStep=more?warmStep+1:-1;return !!more}catch(error){warmStep=-1;console.warn('Python warm-up:',error?.message||error);return false}},
  };
 }

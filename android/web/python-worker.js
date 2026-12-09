@@ -18,3 +18,6 @@ onmessage=({data:{id,op,args=[]}})=>{
   finally{waiting--;if(!waiting&&op!=='start')warmLater()}
  });
 };
+// The module loaded: python-host.js waits for this before it sends 'start' (a WebView that cannot run module workers
+// never says it, and the page starts Python itself).
+postMessage({type:'ready'});

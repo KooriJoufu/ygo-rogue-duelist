@@ -9,21 +9,22 @@ import vm from 'node:vm';
 const source=fs.readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8');
 const line=start=>{const i=source.indexOf(start);assert.ok(i>=0,'missing in mobile.js: '+start);return source.slice(i,source.indexOf('\n',i))};
 const block=start=>{const i=source.indexOf(start);assert.ok(i>=0,'missing in mobile.js: '+start);const rest=source.slice(i),end=rest.search(/\r?\n\r?\n/);return end<0?rest:rest.slice(0,end)};
-const code=[line('const SAVE_FAILED='),line('const DUEL_SAVE_ACTIONS='),line('function duelSaveFailed('),line('async function persist('),line('function command('),block('async function executeCommand('),line('async function respond(')].join('\n');
+const code=[line('const SAVE_FAILED='),line('const DUEL_SAVE_ACTIONS='),line('function duelSaveFailed('),line('async function persist('),line('const SLOT_COMMANDS='),line('let slotCommands='),line('function command('),block('async function executeCommand('),line('async function respond(')].join('\n');
 
 function duel(){
  const files={'run.json':'{"turn":1}','profile.json':'{"wins":3}'};
  const ctx={JSON,Error,Promise,Set,Object,console:{warn(){}},toasts:[],scheduled:0,rendered:0,writes:[],failNext:0,pyError:null,files,
-  py:{globals:{set(){}},FS:{readdir:()=>Object.keys(files),readFile:name=>files[name.split('/').at(-1)]},
-   async runPythonAsync(){if(ctx.pyError)throw Error(ctx.pyError);files['run.json']=JSON.stringify({turn:++ctx.turn});return JSON.stringify({result:null})}},
+  // python-host.js: saves() is every save file as JSON text, run() answers a command.
+  py:{async saves(){return JSON.stringify(files)},
+   async run(){if(ctx.pyError)throw Error(ctx.pyError);files['run.json']=JSON.stringify({turn:++ctx.turn});return JSON.stringify({result:null})}},
   turn:1,state:{run:{duel:{id:'duel-1'}},profile:{}},lesson:null,sandbox:null,tagUI:null,screen:'duel',duelEnding:false,
   // The Windows launcher's bridge: a store that times out (rejects) or reports a failed write.
   window:{ShadowNative:{}},ShadowNative:{store:async data=>{if(ctx.failNext>0){ctx.failNext--;throw Error('Local save timed out')}ctx.writes.push(data);return true}},
   modSave:{active:()=>false},storeWithRoom(){},localStorage:{},noteLocalSave(){},uploadAllowed:()=>false,deviceBackup:{queue(){},saveNow(){}},
   runPlayId:()=>null,pendingRunSeconds:()=>0,clearRunSeconds(){},applyCommandUpdate:s=>s,syncRandomCards:async()=>false,fetchRandomCards(){},drawInBackground(){},warmLocalizedCards(){},
-  announceSleeves(){},loadActiveFavourites(){},noteDeviceSyncChange(){},recordStat(){},resetDraftFilters(){},recordCpuResult(){},recordRunResult(){},
+  announceSleeves(){},noteModCommand(){},loadActiveFavourites(){},noteDeviceSyncChange(){},recordStat(){},resetDraftFilters(){},recordCpuResult(){},recordRunResult(){},
   inspectionPaused:()=>false,clearTimeout(){},removeActions(){},clearAnsweredPrompt(){},ensureFusionCue(){},encode:x=>x,phaseCheckpoint:()=>null,isCardWin:()=>false,
-  playDuelCues:async()=>{},waitForInspection:async()=>{},completeDuel:async()=>{},renderDuel(){ctx.rendered++},scheduleAI(){ctx.scheduled++},toast(text){ctx.toasts.push(String(text))},
+  engineErrorText:e=>e instanceof Error?e.message:String(e),playDuelCues:async()=>{},waitForInspection:async()=>{},completeDuel:async()=>{},renderDuel(){ctx.rendered++},scheduleAI(){ctx.scheduled++},toast(text){ctx.toasts.push(String(text))},
   engine:{pending:{player:1},respond:()=>({turn:1,phase:1,player:1,finished:null})},snapshot:{turn:1,phase:1,player:1}};
  vm.createContext(ctx);
  vm.runInContext(`let lastPersistedData=null,commandQueue=Promise.resolve(),busy=false,manualChainTimer=0,manualChainPrompt=null,heldChainPrompt=null,stagedChoice=null,promptHidden=false,tributeDefaultPrompt=null,chainOverride=false,pickSet=new Set(),placeSet=[];

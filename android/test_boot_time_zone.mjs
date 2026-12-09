@@ -56,11 +56,12 @@ for(const [locale,zone] of [['he-IL','Asia/Jerusalem'],['th-TH','Asia/Bangkok'],
 }
 Date.prototype.toLocaleTimeString=node;
 
-// The details say the phone's language; mobile.js installs the fix before Python starts.
+// The details say the phone's language; python-core.js (in the Python worker, or on the page) installs the fix before
+// Python starts.
 ok(details({version:'1',error:'x',nav:{userAgent:'',language:'ar-SA'}}).includes('\nLanguage: ar-SA\n'),'details language line');
-const mobile=readFileSync(fileURLToPath(new URL('./web/mobile.js',import.meta.url)),'utf8');
-const fix=mobile.indexOf(' asciiTimeZoneNames();'),load=mobile.indexOf('py=await loadPyodide(');
-ok(fix>0&&load>fix&&mobile.slice(fix,load).split('\n').length<6,'mobile.js installs it just before loadPyodide');
+const core=readFileSync(fileURLToPath(new URL('./web/python-core.js',import.meta.url)),'utf8');
+const fix=core.indexOf(' asciiTimeZoneNames();'),load=core.indexOf('py=await loadPyodide(');
+ok(fix>0&&load>fix&&core.slice(fix,load).split('\n').length<6,'python-core.js installs it just before loadPyodide');
 
 rmSync(temp,{recursive:true,force:true});
 console.log(`PASS boot time zone: ${checks} checks`);

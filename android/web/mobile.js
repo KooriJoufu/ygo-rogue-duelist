@@ -31,7 +31,6 @@ import {sortRelicCollection,isShadowRelic,relicKinds} from './relic-collection.j
 
 import {applyCommandUpdate,phaseCheckpoint} from './state-update.js';
 
-import {installMemfsRenameCleanup} from './memfs-cleanup.js';
 
 import {deckMinimum,deckMinimumNotice,copyLimitText,copyLimit,fixedDeck,cardLimit,stackLimit,tapLimit,deckMaximum,copyLimitToast,banMark} from './deck-minimum.js';
 import {modLockText} from './mod-unlocks.js';
@@ -237,8 +236,8 @@ import {cardImages,preloadCards} from './card-assets.js';
 import {setupLocalizedCards,resetLocalizedCards,localizedImage,warmLocalizedCards,prioritizeLocalizedCard} from './localized-cards.js';
 import {RANDOM_PACK,RANDOM_PACK_TEXT,setupRandomCards,syncRandomCards,prepareEngine,drawRandomCards,needsDrawing,drawInBackground,hatLoading,addDraftRandomCards} from './random-cards.js';
 
-import {loadPyodide} from './pyodide/pyodide.mjs';
-import {asciiTimeZoneNames,prepareStdlib,stderrTail,details as bootDetails,startupRetried,clearRetry,retryOnce,copyText} from './boot-diagnostics.js';
+import {startPython} from './python-host.js';
+import {stderrTail,details as bootDetails,startupRetried,clearRetry,retryOnce,copyText} from './boot-diagnostics.js';
 // Startup stage and Python diagnostics for the "Could not start" screen (boot-diagnostics.js).
 let bootDiag=null;
 
@@ -389,14 +388,20 @@ const SAVE_FAILED='Could not save the game on this device, so your latest change
 // thrown before persist and still reaches the caller.
 const DUEL_SAVE_ACTIONS=new Set(['response','duel-checkpoint','finish']);let duelSaveWarned=null;
 function duelSaveFailed(error){console.warn('Duel save failed:',error?.message||error);const key=state?.run?.duel?.id??engine??'duel';if(duelSaveWarned===key)return;duelSaveWarned=key;toast(SAVE_FAILED)}
-async function persist(cloudCheckpoint=false){const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint&&uploadAllowed('backup'))deviceBackup.queue(data);return;}if(modSave.active()){await modSave.store(data)}else if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{storeWithRoom(localStorage,'shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;noteLocalSave();if(uploadAllowed('backup'))deviceBackup.queue(data)}
+async function persist(cloudCheckpoint=false){const data=await py.saves();if(data===lastPersistedData){if(cloudCheckpoint&&uploadAllowed('backup'))deviceBackup.queue(data);return;}if(modSave.active()){await modSave.store(data)}else if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{storeWithRoom(localStorage,'shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;noteLocalSave();if(uploadAllowed('backup'))deviceBackup.queue(data)}
 
 let commandQueue=Promise.resolve();
 
 // The run's randomized cards (random-cards.js), fetched outside the command queue because a command is running.
-async function fetchRandomCards(){py.globals.set('request_json',JSON.stringify({action:'random-cards'}));return JSON.parse(await py.runPythonAsync('mobile_backend.dispatch(request_json)')).result}
+async function fetchRandomCards(){return JSON.parse(await py.run('mobile_backend.dispatch(request_json)',{request_json:JSON.stringify({action:'random-cards'})})).result}
 
-function command(action,value){const payload=JSON.stringify({action,value});const job=commandQueue.then(()=>executeCommand(payload));commandQueue=job.catch(()=>{});return job}
+// Python answers from its worker (python-host.js, 2026-12-09), so the screen keeps taking taps while a command runs. A
+// tap that names a shop slot or a pick would act on what was drawn before the answer (a reroll, then a buy of the old
+// slot's index), so those wait until the command before them has been answered and drawn.
+const SLOT_COMMANDS=new Set(['buy','buy-many','shop-reroll','sell-relic','relic-lock','relic-banish','reward-accept','card-pick','cursed-choose','cursed-reroll','cursed-skip','boss-reroll']);
+const SLOT_ACTIONS=new Set(['buy','buy-selected','confirm-deck-purchase','shop-reroll','sell-relic','relic-lock','relic-banish','reward-accept','card-pick-confirm','cursed-choose','cursed-reroll','cursed-skip','boss-reroll']);
+let slotCommands=0;
+function command(action,value){const payload=JSON.stringify({action,value});const job=commandQueue.then(()=>executeCommand(payload));commandQueue=job.catch(()=>{});if(SLOT_COMMANDS.has(action)){slotCommands++;const done=()=>{slotCommands--};job.then(done,done)}return job}
 
 async function executeCommand(payload){const statsRequest=JSON.parse(payload),statsDuel=state?.run?.duel?.id,cpuDuel=!lesson&&state?.run?.duel,cpuCharacter=state?.run?.character;
  // A finished duel hands the run's active playtime to the campaign (Discord 2026-12-08, thewildlink; run-playtime.js).
@@ -3235,6 +3240,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-fav-done]'))closeFavouritePicker()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&favPicker){e.preventDefault();e.stopPropagation();closeFavouritePicker()}},true);
 async function action(a,el={dataset:{}},silent=false){
+ if(slotCommands&&SLOT_ACTIONS.has(a))return;
  // The header X on Settings is its Back button (user, 2026-11-24): opened from a run (or a Tag room) it returns there
  // instead of leaving to the main menu; opened from the main menu, Back goes to the main menu anyway.
  if(a==='title'&&screen==='settings')a='settings-back';
@@ -3695,21 +3701,20 @@ async function boot(){try{
  document.querySelector('#loading-status').textContent='Step 3 of 6 · Starting campaign runtime…';
  // Python reads its standard library from python_stdlib.zip. It is checked first and the checked bytes are what Pyodide
  // loads. The exit(1) reports (Discord, 2026-11-17 to 11-20) came from phones in Arabic and other languages whose time
- // zone names Python could not read: asciiTimeZoneNames() gives Pyodide English names (boot-diagnostics.js).
+ // zone names Python could not read: asciiTimeZoneNames() gives Pyodide English names (python-core.js, boot-diagnostics.js).
  // The Linux app serves the game over its own ygo:// scheme, and WebKitGTK gives those responses no Content-Type header,
  // so WebAssembly.instantiateStreaming refuses the wasm ("Unexpected response MIME type", Discord 2026-11-23: stuck on
  // Starting campaign runtime). Off http(s), read the bytes first; the web and Android builds are unchanged.
- if(!/^https?:$/.test(location.protocol))wasmFromBytes();
- asciiTimeZoneNames();
- const pyIndex=new URL('pyodide/',location.href).href,stdlib=await prepareStdlib(pyIndex,{retry:startupRetried()}),pyErrors=stderrTail();
- bootDiag={stage:'python',zip:stdlib.report,stderr:pyErrors.lines};
- try{py=await loadPyodide({indexURL:pyIndex,...stdlib.options,stderr:pyErrors.write});stdlib.started()}catch(error){stdlib.failed();throw error}finally{stdlib.release()}
- bootDiag.stage='campaign';installMemfsRenameCleanup(py.FS);
+ // Python runs in its own worker (python-host.js, 2026-12-09: a purchase, a reroll or a duel's finish froze the screen
+ // for 0.5-2 s on slow phones); a WebView that cannot run it starts Python on the page as before. ?python=page forces that.
+ const httpPage=/^https?:$/.test(location.protocol);if(!httpPage)wasmFromBytes();
+ const pyIndex=new URL('pyodide/',location.href).href,pyErrors=stderrTail();
+ bootDiag={stage:'python',zip:null,stderr:pyErrors.lines};
+ try{py=await startPython({indexURL:pyIndex,retry:startupRetried(),fromBytes:!httpPage,stderr:pyErrors.write,...(new URLSearchParams(location.search).get('python')==='page'?{worker:false}:{})})}catch(error){bootDiag.zip=error?.report||null;throw error}
+ bootDiag.zip=py.report;bootDiag.stage='campaign';
 
- py.FS.mkdirTree('/game/data');py.FS.mkdirTree('/game/data/decks');py.FS.mkdirTree('/game/saves');py.FS.mkdirTree('/game/runtime');
-
- // Mods add files in their own folders (/game/mods/<mod>/...), so a nested path makes its folder first.
- for(const [name,text] of Object.entries(files)){if(name.includes('/'))py.FS.mkdirTree('/game/'+name.slice(0,name.lastIndexOf('/')));py.FS.writeFile('/game/'+name,text)}
+ // Mods add files in their own folders (/game/mods/<mod>/...); python-core.js makes each nested path's folder first.
+ await py.files(files);
 
  await cloudSyncBeforeLoad(cloudSyncCheck);
  // A mod with its own save (mod.json "separateSave") never reads or writes the normal save (mod-loader.js modSave).
@@ -3717,11 +3722,11 @@ async function boot(){try{
 
  let saved={};try{saved=JSON.parse(stored)}catch{throw Error('Saved progress could not be read. It has not been overwritten.')}
 
- for(const [name,text] of Object.entries(saved))if(/^[\w-]+\.(json|bak)$/.test(name))py.FS.writeFile('/game/saves/'+name,text);
+ await py.restoreSaves(saved);
 
  document.querySelector('#loading-status').textContent='Step 4 of 6 · Restoring campaign…';
 
- await py.runPythonAsync("import sys\nsys.path.insert(0,'/game')\nimport mobile_backend");await refreshContentFromPython(py,content);await command('init');applyCompatibilityMode();applyEffectOptions(state.settings.effectsOff);applyOrientation();applyDisplayOptions(state.settings);setJapaneseNames(state.settings.japaneseNames,japaneseNames);if(preloadVisuals&&!state.settings.simpleBackgrounds&&!state.settings.performanceMode&&!compatibilityEnabled()){document.querySelector('#loading-status').textContent='Step 4 of 6 · Loading background videos…';await preloadAllBackgrounds(({loaded,total})=>{document.querySelector('#loading-count').textContent=`${loaded} / ${total} backgrounds loaded`;const bar=document.querySelector('#loading-progress');bar.max=total;bar.value=loaded;});}
+ await py.run("import sys\nsys.path.insert(0,'/game')\nimport mobile_backend");await refreshContentFromPython(py,content);await command('init');applyCompatibilityMode();applyEffectOptions(state.settings.effectsOff);applyOrientation();applyDisplayOptions(state.settings);setJapaneseNames(state.settings.japaneseNames,japaneseNames);if(preloadVisuals&&!state.settings.simpleBackgrounds&&!state.settings.performanceMode&&!compatibilityEnabled()){document.querySelector('#loading-status').textContent='Step 4 of 6 · Loading background videos…';await preloadAllBackgrounds(({loaded,total})=>{document.querySelector('#loading-count').textContent=`${loaded} / ${total} backgrounds loaded`;const bar=document.querySelector('#loading-progress');bar.max=total;bar.value=loaded;});}
 
  document.querySelector('#loading-status').textContent='Step 5 of 6 · Loading sounds and selected assets…';
 
@@ -4522,7 +4527,7 @@ function firefoxNotice(){
 // The save as it is on this device, offered to cloud save. Turning cloud save on (or starting with it on) used to upload
 // nothing until the next duel ended, so typing your own code in Restore found no save (Knightbloo, Discord 2026-11-28).
 // The upload is skipped when this exact save was already sent with this code (device-backup.js).
-function queueCloudSave(){try{const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});if(uploadAllowed('backup'))deviceBackup.queue(JSON.stringify(files))}catch(error){console.warn('Cloud save:',error.message)}}
+function queueCloudSave(){py.saves().then(data=>{if(uploadAllowed('backup'))deviceBackup.queue(data)}).catch(error=>console.warn('Cloud save:',error?.message||error))}
 // Cloud save on two devices (NickDemon, Discord 2026-12-01: the older PC's save overwrote the other one's progress).
 // device-backup.js compares the saves once per start and uploads nothing until this settles it. A difference found while
 // the game loads is settled before the saves are read, so using the cloud save needs no reload: only the cloud changed,

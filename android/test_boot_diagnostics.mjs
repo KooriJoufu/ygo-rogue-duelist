@@ -56,9 +56,12 @@ ok(retryOnce({storage,reload})===false&&reloads===1,'second failure shows the er
 clearRetry(storage);ok(!startupRetried(storage)&&retryOnce({storage,reload})===true,'cleared after a good start');
 ok(retryOnce({storage:null,reload})===false,'no sessionStorage: no retry loop');
 
-// mobile.js loads the checked bytes, retries only Python failures, and offers Copy details.
+// python-core.js (in the Python worker, or on the page) loads the checked bytes; mobile.js passes the retry flag, keeps
+// the stdlib report for the details, retries only Python failures, and offers Copy details.
 const mobile=readFileSync(fileURLToPath(new URL('./web/mobile.js',import.meta.url)),'utf8');
-ok(mobile.includes('stdlib=await prepareStdlib(pyIndex,{retry:startupRetried()})')&&mobile.includes('py=await loadPyodide({indexURL:pyIndex,...stdlib.options,stderr:pyErrors.write});stdlib.started()}catch(error){stdlib.failed();throw error}finally{stdlib.release()}'),'stdlib wiring (test_boot_stdlib_fallback.mjs boots it)');
+const core=readFileSync(fileURLToPath(new URL('./web/python-core.js',import.meta.url)),'utf8');
+ok(core.includes('const stdlib=await prepareStdlib(indexURL,{retry,storage});')&&core.includes('try{py=await loadPyodide({indexURL,...stdlib.options,stderr});stdlib.started()}')&&core.includes('catch(error){stdlib.failed();throw Object.assign(error instanceof Error?error:Error(String(error)),{report:stdlib.report})}')&&core.includes('finally{stdlib.release()}'),'stdlib wiring (test_boot_stdlib_fallback.mjs boots it)');
+ok(mobile.includes('py=await startPython({indexURL:pyIndex,retry:startupRetried(),')&&mobile.includes('catch(error){bootDiag.zip=error?.report||null;throw error}')&&mobile.includes('bootDiag.zip=py.report;'),'mobile.js keeps the stdlib report for the details');
 ok(mobile.includes('<p>The game engine could not start on this device. Your saves are safe.</p>'),'plain message after the retry');
 ok(mobile.includes("bootDiag?.stage==='python'&&retryOnce(")&&mobile.includes('id="copy-boot-details"')&&mobile.includes('startDeviceSync();clearRetry();'),'error screen wiring');
 console.log(`PASS boot diagnostics: ${checks} checks`);

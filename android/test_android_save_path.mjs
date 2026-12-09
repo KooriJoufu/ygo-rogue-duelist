@@ -6,10 +6,13 @@ import vm from 'node:vm';
 const source=fs.readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8');
 const start=source.indexOf('async function persist(');
 const persist=source.slice(start,source.indexOf('\n',start));
+const core=fs.readFileSync(new URL('./web/python-core.js',import.meta.url),'utf8');
+assert.ok(core.includes("for(const name of py.FS.readdir(SAVES))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile(SAVES+'/'+name,{encoding:'utf8'});return JSON.stringify(files)"),'python-core.js saves() keeps only .json and .bak files');
 function sandbox({native}={}){
  const files={'run.json':'{"gold":40}','profile.json':'{"wins":3}','profile.bak':'{"wins":2}','notes.txt':'not a save'};
  const ctx={JSON,Error,stored:[],queued:[],local:new Map(),files,
-  py:{FS:{readdir:()=>Object.keys(files),readFile:name=>files[name.split('/').at(-1)]}},
+  // python-host.js: saves() is the .json and .bak files as JSON text (python-core.js reads them, checked below).
+  py:{async saves(){return JSON.stringify(Object.fromEntries(Object.entries(files).filter(([name])=>name.endsWith('.json')||name.endsWith('.bak'))))}},
   deviceBackup:{queue:data=>ctx.queued.push(data)},
   localStorage:{setItem:(k,v)=>ctx.local.set(k,v)},
   // What persist has called since (mods, upload guard, local save time; storeWithRoom since 2026-12-08, here without a
