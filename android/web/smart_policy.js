@@ -624,7 +624,7 @@ export function smartContext(e,p,L,prompt=null){
   // it is a plain Level 4 body, not a stranded Level 7 (all-decks sweep, 2026-11-19: Bandit Keith held it for turns
   // with an empty field).
   if(n==='Fusilier Dragon, the Dual-Mode Beast'&&c.location===L.HAND&&own.length<2)return true;
-  const required=n==='The Wicked Eraser'?3:effectiveLevel(c,true)>6?2:effectiveLevel(c,true)>4?1:0;
+  const required=n==='The Wicked Eraser'||n==='The Wicked Avatar'||n==='The Wicked Dreadroot'?3:effectiveLevel(c,true)>6?2:effectiveLevel(c,true)>4?1:0;
   if(required){
    // A borrowed monster (Brain Control, Change of Heart, Snatch Steal) is paid first: it costs us nothing (flag c9299a1c2a, 2026-11-07).
    const eligible=own.filter(x=>!(effectsEnabled(p)&&(name(x)==='Relinquished'||face(x)&&name(x)==='Reaper on the Nightmare'||face(x)&&name(x)===BATTLEGUARD_PARTNER[n]))&&!doomTarget(x)&&!noTributeSummon(x)).sort((a,b)=>(borrowedMonster(b)-borrowedMonster(a))||Math.max(atk(a),a.defense??0)-Math.max(atk(b),b.defense??0));
@@ -2347,7 +2347,7 @@ export function smartContext(e,p,L,prompt=null){
      name(x)==='Breaker the Magical Warrior'&&theirBack.length>0||
      name(x)==='Jinzo'&&theirBack.some(y=>face(y)&&(data(y).type&4))||
      name(x)==='Cure Mermaid'&&firePrincess));
-    const tributeNeeded=(e.cpuReviewRules?.holdRevival===false||!!prompt?.summons?.length)&&hand.some(x=>{const need=egyptianGods.has(name(x))||name(x)==='The Wicked Eraser'?3:effectiveLevel(x,true)>6?2:effectiveLevel(x,true)>4?1:0;return need>own.length&&(projectedAttack(x)>strongest||summonUtility(x));});
+    const tributeNeeded=(e.cpuReviewRules?.holdRevival===false||!!prompt?.summons?.length)&&hand.some(x=>{const need=egyptianGods.has(name(x))||name(x)==='The Wicked Eraser'||name(x)==='The Wicked Avatar'||name(x)==='The Wicked Dreadroot'?3:effectiveLevel(x,true)>6?2:effectiveLevel(x,true)>4?1:0;return need>own.length&&(projectedAttack(x)>strongest||summonUtility(x));});
     // A ritual or fusion with identified materials is an immediate use, unlike
     // a speculative extra body. Keep this conservative when a combo is possible.
     const materialUse=hand.some(x=>(data(x).type&2)&&(data(x).type&0x80))&&hand.some(x=>data(x).type&0x80&&data(x).type&1)||hand.some(x=>name(x)==='Polymerization')&&q(p,L.EXTRA).some(x=>available.some(y=>(e.cards.get(x.code)?.desc||'').split('\n')[0].includes('"'+name(y)+'"')));
@@ -3635,6 +3635,9 @@ export function smartContext(e,p,L,prompt=null){
    if(n==='The Winged Dragon of Ra')return Math.max(0,(e.lp?.[p]??0)-100);
    if(n==='Gren Maju Da Eiza')return on?400*q(p,L.REMOVED).length:0;
    if(n==='The Wicked Eraser')return on?1000*(enemy.length+theirBack.length):0;
+   // The Wicked Avatar (added 2026-12-09): the highest face-up ATK on the field +100, other Avatars aside. Its 3 Tributes are
+   // our weakest monsters, so only the ones left beside it count on our side.
+   if(n==='The Wicked Avatar'){if(!on)return 0;const kept=own.filter(x=>face(x)&&name(x)!==n).map(atk).sort((a,b)=>b-a).slice(0,Math.max(0,own.length-3));return Math.max(0,...enemy.filter(x=>face(x)&&name(x)!==n).map(atk),...kept)+100;}
    if(n==='Maju Garzett')return on&&own.length>=2?own.map(x=>printed(x,'attack')).sort((a,b)=>a-b).slice(0,2).reduce((a,b)=>a+b,0):0;
    return null;
   }

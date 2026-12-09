@@ -110374,5 +110374,51 @@
       "",
       ""
     ]
+  },
+  {
+    "id": 21208154,
+    "name": "The Wicked Avatar",
+    "desc": "Cannot be Special Summoned. Must be Normal Summoned/Set by Tributing 3 monsters. If this card is Normal Summoned: Your opponent cannot activate Spell/Trap Cards until the end of their 2nd turn after this effect's activation. This card's ATK/DEF are equal to the highest ATK on the field +100, except \"The Wicked Avatar\".",
+    "type": "Effect Monster",
+    "race": "Fiend",
+    "attribute": "DARK",
+    "level": 10,
+    "atk": -2,
+    "defense": -2,
+    "date": "2006-12-16",
+    "sets": [],
+    "image": "https://images.ygoprodeck.com/images/cards/21208154.jpg",
+    "data": {
+      "code": 21208154,
+      "alias": 0,
+      "setcodes": [],
+      "type": 33,
+      "level": 10,
+      "attribute": 32,
+      "race": "8",
+      "attack": -2,
+      "defense": -2,
+      "lscale": 0,
+      "rscale": 0,
+      "link_marker": 0
+    },
+    "strings": [
+      "Affected by \"The Wicked Avatar\"",
+      "Affected by \"The Wicked Avatar\": cannot activate Spell/Trap Cards",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]
   }
 ]
