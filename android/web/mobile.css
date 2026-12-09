@@ -4960,7 +4960,7 @@ button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:un
 /* UI decisions 2026-12-01 (developer). A mandatory effect's card choice: its card pops up for 2 seconds, never in the way
    (selection-feedback.js forcedSourceArt). The locked Battle Phase button passes taps to its row, which says why in the
    top-right toast (mobile.js battlePhaseNotice). */
-.phases button[data-phase="8"]:disabled{pointer-events:none}
+.phases button[data-phase="8"]:disabled,.phases button[data-phase="256"]:disabled,.phases button[data-phase="512"]:disabled{pointer-events:none}
 /* Mods (mod-manager.js, 2026-12-01): an icon under the Discord icon opens the Mod Manager. */
 .mods-button{position:absolute;top:calc(max(12px,var(--safe-top)) + 46px);left:max(12px,var(--safe-left));z-index:25;width:38px;height:38px;min-height:0;display:grid;place-items:center;padding:8px;color:#c7cbff;background:#111b2ecc;border:0;border-radius:10px}
 .mods-button svg{width:100%;height:100%}.title .mods-button:hover{background:#1d3b47}

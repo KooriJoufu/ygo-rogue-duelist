@@ -32239,6 +32239,36 @@
  },
  {
   "group": "relic",
+  "en": "Monsters you control can make 1 more attack during each Battle Phase than they otherwise could. You cannot Set monsters or Special Summon them in Defense Position. Monsters you control must attack, if able. You must conduct your Battle Phase, if able.",
+  "kind": "exact",
+  "ctx": "relic text (approved_relics.py berserkers_pact), 2026-12-08"
+ },
+ {
+  "group": "relic",
+  "en": "You cannot Set monsters or Special Summon them in Defense Position. Monsters you control must attack, if able. You must conduct your Battle Phase, if able.",
+  "kind": "exact",
+  "ctx": "relic effect part (cursed_berserkers_pact), 2026-12-08"
+ },
+ {
+  "group": "relic",
+  "en": "Monsters you control must attack, if able. You must conduct your Battle Phase, if able.",
+  "kind": "exact",
+  "ctx": "relic effect part (cursed_berserkers_pact), 2026-12-08"
+ },
+ {
+  "group": "ui",
+  "en": "You must enter the Battle Phase this turn.",
+  "kind": "exact",
+  "ctx": "duel phase bar notice (mobile.js forcedBattleNotice), 2026-12-08"
+ },
+ {
+  "group": "ui",
+  "en": "A monster you control must attack, if able.",
+  "kind": "exact",
+  "ctx": "duel phase bar notice (mobile.js forcedBattleNotice), 2026-12-08"
+ },
+ {
+  "group": "relic",
   "en": "Infernal Tithe",
   "kind": "exact",
   "ctx": "relic name (infernal_tithe)"

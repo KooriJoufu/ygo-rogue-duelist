@@ -2105,8 +2105,15 @@ function battlePhaseNotice(action){
  if(m?.player!==0||m.type!==M.SELECT_IDLECMD)return;
  toast(engine.phase===256?'The Battle Phase is over for this turn.':engine.turn===1?'No Battle Phase on the first turn.':lock?.kind==='cannot'&&name?`${name}: you can't enter the Battle Phase this turn.`:"You can't enter the Battle Phase right now.",{replace:true});
 }
-// A disabled button gets no click, so the locked Battle Phase button lets taps through (mobile.css) to its row.
-document.addEventListener('click',e=>{if(screen!=='duel'||e.target.closest('button'))return;const row=e.target.closest('.phases'),bp=row?.querySelector('[data-phase="8"]:disabled');if(!bp)return;const r=bp.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)battlePhaseNotice(null)});
+// Why Main Phase 2 / End Phase are locked when the core forces attacks (Berserker's Pact, user 2026-12-08; Berserk Gorilla):
+// from Main Phase 1 the turn must go to the Battle Phase, and in it a monster that must attack still can.
+function forcedBattleNotice(n){
+ if(!engine||engine.player!==0||snapshot?.finished)return;const m=engine.pending;if(m?.player!==0)return;
+ if(m.type===M.SELECT_IDLECMD&&n===512&&m.to_bp&&!m.to_ep)return toast('You must enter the Battle Phase this turn.',{replace:true});
+ if(m.type===M.SELECT_BATTLECMD&&m.attacks?.length&&((n===256&&!m.to_m2)||(n===512&&!m.to_ep)))toast('A monster you control must attack, if able.',{replace:true});
+}
+// A disabled button gets no click, so the locked Battle Phase, Main Phase 2 and End Phase buttons let taps through (mobile.css) to their row.
+document.addEventListener('click',e=>{if(screen!=='duel'||e.target.closest('button'))return;const row=e.target.closest('.phases');if(!row)return;for(const bp of row.querySelectorAll('[data-phase="8"]:disabled,[data-phase="256"]:disabled,[data-phase="512"]:disabled')){const r=bp.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){const n=+bp.dataset.phase;if(n===8)battlePhaseNotice(null);else forcedBattleNotice(n);return}}});
 
 function normalTributeSelection(m){return !!m&&m.player===0&&m.type===M.SELECT_TRIBUTE&&!!engine.materialSubject&&m.selects.length>0&&m.selects.every(c=>c.location===L.MZONE);}
 
