@@ -2189,7 +2189,9 @@ button.navigation-icon-button>.navigation-icon{display:block;width:25px;height:2
 :root[data-duel-theme="pixel-art"] .title-completion-bar{border-radius:0;height:12px;background:#00000080;box-shadow:0 0 0 1px #ffffff55}
 :root[data-duel-theme="pixel-art"] .title-completion-bar i{background:repeating-linear-gradient(90deg,#ff4f8b 0 4px,#ffe45c 4px 8px)}
 /* Portrait: the version and completion sit centred at the bottom, with room between them and the footer line. */
-@media(orientation:portrait){#app>.title{padding-bottom:40px}.title-meta{left:50%;transform:translateX(-50%);bottom:max(12px,var(--safe-bottom))}}
+/* The body already pads the safe area (root owns insets), so the row sits 12px up; max(12px,safe-bottom) counted the
+   iPhone home bar twice and lifted it 34px onto the web build's "Download the app" button (Discord Dec 9, Chris). */
+@media(orientation:portrait){#app>.title{padding-bottom:40px}.title-meta{left:50%;transform:translateX(-50%);bottom:12px;white-space:nowrap}}
 
 .title .smooth-menu .menu-card[data-menu-duplicate]{visibility:visible!important}
 .title .smooth-menu .menu-card[data-distance="2"]{visibility:visible!important}
