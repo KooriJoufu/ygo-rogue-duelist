@@ -8,6 +8,7 @@ never sent to the browser. Listens on 127.0.0.1 only, because the page holds pla
 
 Usage: python tools/survey_live.py [port]          (opens the page in your browser; Ctrl+C stops it)
        python tools/survey_live.py [port] --no-open
+       python tools/survey_live.py --50k              the 50K survey (its own answers), on 127.0.0.1:4241
 """
 import runpy, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,10 +56,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    port = int(args[0]) if args else 4240
+    # --50k serves the 50K survey (survey_report.py reads the flag), on port 4241 so both pages can stay open.
+    port = int(args[0]) if args else (4241 if '--50k' in sys.argv else 4240)
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     url = f'http://127.0.0.1:{port}/'
-    print(f'Survey results live at {url} (refresh the page for new answers; Ctrl+C stops)', flush=True)
+    print(f"{report['SURVEY']['label']} survey results live at {url} (refresh the page for new answers; Ctrl+C stops)", flush=True)
     if '--no-open' not in sys.argv:
         webbrowser.open(url)
     try:

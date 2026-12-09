@@ -24,21 +24,22 @@ import {officialBuild,rateLimited,UNOFFICIAL,TOO_MANY} from '../shared/official-
 import {overCap} from '../cloudflare/meter.mjs';
 export {RequestMeter} from '../cloudflare/meter.mjs';
 // The 10K player survey: its own Durable Object and routes (survey.mjs).
-import {adminAllowed} from './survey.mjs';
+import {adminAllowed,surveyFor} from './survey.mjs';
 import cpuSeed from './cpu-seed.mjs';
 import cpuForeign from './cpu-foreign.mjs';
 export {SurveyAnswers} from './survey.mjs';
 const RATE_LIMIT=60;
 export default {async fetch(request,env,ctx){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- const path=new URL(request.url).pathname,survey=path==='/v1/survey'||path==='/v1/survey.csv';
+ // Each survey (10K, 50K) keeps its answers in its own object of the SURVEY namespace (survey.mjs SURVEYS).
+ const path=new URL(request.url).pathname,survey=surveyFor(path);
  if(!survey&&!['/v1/stats','/v2/stats','/v2/cpu-stats'].includes(path))return reply({error:'Not found'},404);
  // The CSV export is for the maintainer's tool only (tools/export_survey.mjs), so it skips the build check.
- if(path==='/v1/survey.csv'){if(!adminAllowed(request,env))return reply({error:'Unauthorized'},401);return env.SURVEY.get(env.SURVEY.idFromName('survey-v1')).fetch(request)}
+ if(survey&&path.endsWith('.csv')){if(!adminAllowed(request,env))return reply({error:'Unauthorized'},401);return env.SURVEY.get(env.SURVEY.idFromName(survey.object)).fetch(request)}
  if(overCap(env,ctx))return reply({error:"The online servers have reached today's usage limit.",serverLimit:true},503);
  if(rateLimited(request,RATE_LIMIT))return reply(TOO_MANY.body,TOO_MANY.status);
  if(!await officialBuild(request,env))return reply(UNOFFICIAL.body,UNOFFICIAL.status);
- if(survey)return env.SURVEY.get(env.SURVEY.idFromName('survey-v1')).fetch(request);
+ if(survey)return env.SURVEY.get(env.SURVEY.idFromName(survey.object)).fetch(request);
  return env.STATS.get(env.STATS.idFromName('global-v1')).fetch(request);
 }};
 export class GlobalStats{

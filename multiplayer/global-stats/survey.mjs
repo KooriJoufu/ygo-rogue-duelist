@@ -5,6 +5,16 @@
 // A row holds only what the player chose to send, plus when it arrived. No address, device or build is stored.
 // The columns match tools/survey_csv.py, which records the local QA demo.
 export const SURVEY_ID='10k-2026';
+// The 50K player survey (user, 2026-12-09): same questions and row format, kept apart from the 10K answers ("collect
+// the replies separately"): its own route, its own object "survey-50k" in the same SURVEY namespace (no new class or
+// migration) and its own CSV. SURVEY_50K_CLOSED=true ends it, like SURVEY_CLOSED for the 10K survey.
+//   POST /v1/survey-50k       GET /v1/survey-50k.csv (same token)
+export const SURVEYS={
+ '/v1/survey':{id:SURVEY_ID,object:'survey-v1',closed:'SURVEY_CLOSED',file:'survey-answers.csv'},
+ '/v1/survey-50k':{id:'50k-2026',object:'survey-50k',closed:'SURVEY_50K_CLOSED',file:'survey-50k-answers.csv'},
+};
+// The survey a path belongs to (its answer route or its .csv export), or null.
+export const surveyFor=path=>SURVEYS[String(path).replace(/\.csv$/,'')]||null;
 export const ANSWERS=['fav_character','least_character','fav_relic','fav_shadow_relic','fav_fused_relic','fav_opponent','least_opponent','fav_online_mode'];
 export const COLUMNS=['received_utc','response_id','country_code','country',...ANSWERS,'wish'];
 const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
@@ -15,8 +25,8 @@ const PER_ADDRESS=10;
 const clean=(value,limit)=>String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim().slice(0,limit);
 
 // The answer as a stored row, or null when it isn't a valid answer to this survey.
-export function surveyRow(data,now=Date.now()){
- if(!data||typeof data!=='object'||Array.isArray(data)||data.survey!==SURVEY_ID)return null;
+export function surveyRow(data,now=Date.now(),surveyId=SURVEY_ID){
+ if(!data||typeof data!=='object'||Array.isArray(data)||data.survey!==surveyId)return null;
  if(Object.keys(data).some(k=>!['survey','id','country','countryName','answers','wish'].includes(k)))return null;
  const id=String(data.id||''),country=String(data.country||''),answers=data.answers??{};
  if(!ID.test(id)||(country&&!COUNTRY.test(country)))return null;
@@ -45,16 +55,17 @@ export function adminAllowed(request,env){
 export class SurveyAnswers{
  constructor(ctx,env){this.ctx=ctx;this.env=env;this.addresses=new Map();this.day=''}
  async fetch(request){
-  const path=new URL(request.url).pathname;
-  if(request.method==='GET'&&path==='/v1/survey.csv')return this.export();
-  if(request.method!=='POST'||path!=='/v1/survey')return reply({error:'Not found'},404);
+  const path=new URL(request.url).pathname,survey=surveyFor(path);
+  if(!survey)return reply({error:'Not found'},404);
+  if(request.method==='GET'&&path.endsWith('.csv'))return this.export(survey);
+  if(request.method!=='POST'||path.endsWith('.csv'))return reply({error:'Not found'},404);
   // SURVEY_CLOSED=true ends the survey: clients drop their waiting answer on 410.
-  if(String(this.env?.SURVEY_CLOSED||'')==='true')return reply({error:'This survey has ended.'},410);
+  if(String(this.env?.[survey.closed]||'')==='true')return reply({error:'This survey has ended.'},410);
   const reader=request.body?.getReader();if(!reader)return reply({error:'Missing body'},400);
   let size=0,raw='';const decoder=new TextDecoder();
   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_BODY){await reader.cancel();return reply({error:'Too large'},413)}raw+=decoder.decode(value,{stream:true})}
   raw+=decoder.decode();
-  let row=null;try{row=surveyRow(JSON.parse(raw))}catch{}
+  let row=null;try{row=surveyRow(JSON.parse(raw),Date.now(),survey.id)}catch{}
   if(!row)return reply({error:'Invalid survey answer'},400);
   const key='a:'+row.response_id;
   if(await this.ctx.storage.get(key)!==undefined)return reply({accepted:true});
@@ -65,10 +76,10 @@ export class SurveyAnswers{
   await this.ctx.storage.put(key,row);
   return reply({accepted:true});
  }
- async export(){
+ async export(survey=SURVEYS['/v1/survey']){
   const rows=[];let startAfter;
   for(;;){const page=await this.ctx.storage.list({prefix:'a:',startAfter,limit:1000});for(const row of page.values())rows.push(row);if(page.size<1000)break;startAfter=[...page.keys()].pop()}
   rows.sort((a,b)=>a.received_utc.localeCompare(b.received_utc)||a.response_id.localeCompare(b.response_id));
-  return new Response(surveyCsv(rows),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="survey-answers.csv"','Cache-Control':'no-store'}});
+  return new Response(surveyCsv(rows),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename="${survey.file}"`,'Cache-Control':'no-store'}});
  }
 }

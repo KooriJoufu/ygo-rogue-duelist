@@ -6397,5 +6397,9 @@
  "Choose 1 card in your Deck. At the start of each Duel, it is added from your Deck to your hand.": "자신의 덱의 카드 1장을 고르세요. 각 듀얼 개시시에, 그 카드가 덱에서 패에 들어옵니다.",
  "Choose 1 card from your opponent's Deck. 3 copies of it are added to your card pool.": "상대의 덱에서 카드 1장을 고르세요. 그 카드 3장이 카드 풀에 추가됩니다.",
  "When you gain this relic, choose 1 card in your Deck. At the start of each Duel, add that card from your Deck to your hand (if it is not in your Deck, nothing happens).": "이 유물을 얻었을 때, 자신의 덱의 카드 1장을 고른다. 각 듀얼 개시시에, 그 카드를 덱에서 패에 넣는다(덱에 없을 경우, 아무 일도 일어나지 않는다).",
- "Your starting hand is 3 cards smaller.": "자신의 첫 패는 3장 적어진다."
+ "Your starting hand is 3 cards smaller.": "자신의 첫 패는 3장 적어진다.",
+ "50K player survey": "5만 플레이어 설문",
+ "50K players!": "플레이어 5만 명 달성!",
+ "To celebrate 50K total players, I'm running a new player survey to find out what your favourite and least favourite characters, opponents and relics are now, and what I can still implement to make the game better.": "누적 플레이어 5만 명을 기념해 새 플레이어 설문을 진행합니다. 지금 가장 좋아하는 캐릭터, 상대, 유물과 가장 싫어하는 것, 그리고 게임을 더 좋게 만들기 위해 추가했으면 하는 것을 알려 주세요.",
+ "I'll share what everyone picked once the survey closes.": "설문이 끝나면 모두의 선택을 공개하겠습니다."
 }

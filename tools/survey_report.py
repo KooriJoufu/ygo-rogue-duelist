@@ -3,6 +3,7 @@ the survey so far in an interesting way").
 
 Usage:
   python tools/survey_report.py                 download every answer from the stats Worker, then build the page
+  python tools/survey_report.py --50k           the same for the 50K survey (its own answers and folder)
   python tools/survey_report.py answers.csv     build it from a CSV (tools/export_survey.mjs or the QA demo)
 
 Downloading needs the stats Worker secret SURVEY_ADMIN_TOKEN, read from $env:YGO_SURVEY_ADMIN_TOKEN or from
@@ -17,6 +18,11 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+# --50k: the 50K player survey (user, 2026-12-09), whose answers the stats Worker keeps apart from the 10K ones
+# (/v1/survey-50k.csv). Its reports and CSVs go to their own folder, D:/Codex Exports/Survey 50K/<time>/.
+FIFTY = '--50k' in sys.argv
+SURVEY = {'label': '50K', 'route': '/v1/survey-50k.csv', 'folder': 'D:/Codex Exports/Survey 50K', 'csv': 'survey-50k-answers.csv'} if FIFTY \
+    else {'label': '10K', 'route': '/v1/survey.csv', 'folder': 'D:/Codex Exports/Survey', 'csv': 'survey-answers.csv'}
 WEB = ROOT / 'android/web'
 QUESTIONS = [
     ('fav_character', 'Favourite character to play'), ('least_character', 'Least favourite character to play'),
@@ -43,7 +49,7 @@ def download():
     secret = token()
     if not secret:
         raise SystemExit('No survey token: set $env:YGO_SURVEY_ADMIN_TOKEN or write it to multiplayer/global-stats/.admin-token.')
-    url = json.loads((WEB / 'multiplayer-config.json').read_text(encoding='utf8'))['statsUrl'] + '/v1/survey.csv'
+    url = json.loads((WEB / 'multiplayer-config.json').read_text(encoding='utf8'))['statsUrl'] + SURVEY['route']
     request = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + secret, 'User-Agent': 'survey-report'})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
@@ -111,22 +117,25 @@ def build(text):
         'last': max((r.get('received_utc') or '' for r in rows), default=''),
     }
     template = (ROOT / 'tools/survey_report_template.html').read_text(encoding='utf8')
+    template = template.replace('10K Survey Results', SURVEY['label'] + ' Survey Results').replace('10K Player Survey', SURVEY['label'] + ' Player Survey')
     return template.replace('/*DATA*/null', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
 
 
 def main():
     stamp = datetime.now().strftime('%Y-%m-%dT%H-%M')
-    if len(sys.argv) > 1:
-        text = Path(sys.argv[1]).read_text(encoding='utf-8-sig')
-        out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(f'D:/Codex Exports/Survey/{stamp}/survey-report.html')
+    args = [a for a in sys.argv[1:] if a != '--50k']
+    default = Path(f"{SURVEY['folder']}/{stamp}/survey-report.html")
+    if args:
+        text = Path(args[0]).read_text(encoding='utf-8-sig')
+        out = Path(args[1]) if len(args) > 1 else default
     else:
         text = download()
-        out = Path(f'D:/Codex Exports/Survey/{stamp}/survey-report.html')
+        out = default
     if out.exists():
         raise SystemExit(f'Refusing to overwrite {out}')
     out.parent.mkdir(parents=True, exist_ok=True)
-    if len(sys.argv) == 1:
-        (out.parent / 'survey-answers.csv').write_text(text, encoding='utf-8-sig')
+    if not args:
+        (out.parent / SURVEY['csv']).write_text(text, encoding='utf-8-sig')
     out.write_text(build(text), encoding='utf8')
     print(f'Wrote {out} ({len(list(csv.DictReader(io.StringIO(text.lstrip(chr(0xfeff))))))} answers)')
 
