@@ -630,6 +630,13 @@ def install(g):
   if ar.has(run,'cursed_glass_treasury'):
    bonus=int(total*((1.25**ar.copies(run,'cursed_glass_treasury'))-1));tally['Glass Treasury']=bonus;total+=bonus
    notes['Glass Treasury']=[f'+{round((1.25**ar.copies(run,"cursed_glass_treasury")-1)*100)}%','']
+  # Speed Duelist (shadow relic, 2026-12-09): x2 by turn 8, x0.5 after turn 12, each copy.
+  if ar.has(run,'cursed_speed_duelist'):
+   import relics_dec9b
+   factor=relics_dec9b.speed_factor(run,events)**ar.copies(run,'cursed_speed_duelist')
+   if factor!=1:
+    changed=int(total*factor);tally['Speed Duelist']=changed-total;total=changed
+    notes['Speed Duelist']=[f'×{factor:g}','']
   if run.get('challenge_level',0)>=3:
    reduced=total*3//4;tally['Challenge level penalty']=reduced-total;total=reduced
    notes['Challenge level penalty']=['−25%','']
@@ -759,6 +766,9 @@ def install(g):
     bonus=rng.choice(defeated_deck);run['pool'].append(bonus);run['last_reward_cards'].append(bonus)
    for _ in range(2*ar.copies(run,'cursed_collectors_burden') if defeated_deck else 0):
     bonus=rng.choice(defeated_deck);run['pool'].append(bonus);run['last_reward_cards'].append(bonus)
+   # Lucky Loot (fused, 2026-12-09): the player picks a card of the defeated Deck after the rewards (relics_dec9b.choose).
+   import relics_dec9b
+   relics_dec9b.after_victory(run,defeated_deck,bool(copies_deck(run)),bool(CHARACTERS[run['character']].get('engine_deck')))
    import reward_slots
    if CHARACTERS[run['character']].get('engine_deck'):
     del run['pool'][reward_start:]
@@ -925,7 +935,8 @@ def install(g):
    if relic in _arts and bonus:singles.append(rng.choice(bonus))
   # Tag: Fusion Chamber offers a Fusion Monster either player owns a material for (user, 2026-12-07).
   owned=[g.BY_ID[cid] for cid in set().union(*(r.get('pool',[]) for r in relic_affinity.team(run))) if cid in g.BY_ID]
-  for relic in sorted(archetype_relics.NEW_IDS & _arts):
+  # Oblivion Fusion Destruction keeps Fusion Chamber's slot (user, 2026-12-09).
+  for relic in sorted(archetype_relics.NEW_IDS & (_arts|({'fusion_chamber'} if 'oblivion_fusion_destruction' in _arts else set()))):
    bonus=[c for c in eligible+[removal] if archetype_relics.matches(relic,c) and (relic!='fusion_chamber' or archetype_relics.fusion_offerable(c,owned))]
    if relic=='destiny_hourglass':bonus=destiny_stock(run,bonus,team=True)
    if bonus:singles.append(rng.choice(bonus))
@@ -986,6 +997,8 @@ def install(g):
   items += [dict(kind='pack',id=p,price=35,sold=False,opponent_pack=(n<len(tied_ids))) for n,p in enumerate(pack_ids)]
   pre=json.loads((g.ROOT/'data/preconstructed.json').read_text(encoding='utf8'))
   chance=min(pre['max_chance'],pre['base_chance']+max(0,run.get('gold_leaving_shop',0))*pre['chance_per_gold'])
+  # Structured Approach (2026-12-09): at least 20%.
+  if owns(run,'structured_approach'):chance=max(chance,.2)
   if buys_cards(run) and rng.random()<chance:
    choice=rng.choice(pre['decks'])
    # A starter deck the player cannot pay for is not offered (Discord via the user, 2026-11-19: runs felt decided by
@@ -1077,7 +1090,8 @@ def install(g):
   if not payment.can_pay(run,price):payment.pay(run,price,'a reroll')
   # Rerolls replace the encounter's featured singles with general stock.
   # Generate first so a failed restock cannot charge the player.
-  restock(run,rng,general_stock=True,spend=price)
+  # Resupply (2026-12-09): the boosted category stays on reroll.
+  restock(run,rng,general_stock=not owns(run,'resupply'),spend=price)
   payment.pay(run,price,'a reroll')
   mod_hooks.relic_moment(run,'shop_rerolled',rng)
   run['sleeve_rerolls']=int(run.get('sleeve_rerolls',0) or 0)+1  # Morphing Jar sleeve (sleeve_progress.py)

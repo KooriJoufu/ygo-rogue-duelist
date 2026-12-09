@@ -311,6 +311,9 @@ install_artifact_expansion(artifact)
 # The user's relic picks of 2026-12-09 (relics_dec9.py).
 from relics_dec9 import install as install_dec9_relics
 install_dec9_relics(artifact)
+# The user's second batch of 2026-12-09 picks (relics_dec9b.py).
+from relics_dec9b import install as install_dec9b_relics
+install_dec9b_relics(artifact)
 # After every piece, so a fused relic's price can add up its pieces.
 from relic_fusions import install as install_relic_fusions
 install_relic_fusions(artifact)

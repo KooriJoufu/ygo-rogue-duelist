@@ -95,7 +95,7 @@ import {activationBlock,attackBlock,SET_TURN_TEXT} from './activation-reasons.js
 import {explainOnlineError,explainNetworkError} from './online-status.js';
 import {mountRunProgress} from './run-progress.js';
 import {coinScorecardMarkup} from './coin-scorecard.js';
-import {pendingRelicChoice,relicOfferMarkup,weightPickMarkup,cardPick,cardPickMarkup,cardPickResults,namePick,namePickMarkup,namePickResults} from './choice-relics-ui.js';
+import {pendingRelicChoice,pendingCardChoice,relicOfferMarkup,weightPickMarkup,cardPick,cardPickMarkup,cardPickResults,namePick,namePickMarkup,namePickResults} from './choice-relics-ui.js';
 
 import {DraftUI} from './draft-ui.js';
 import {setOnlineResultSink,onlineRecordMarkup} from './online-record.js';
@@ -737,6 +737,16 @@ async function offerGoldenCards(){
 
  if(pendingRelicChoice(r)){if(!modal.open)showRelicChoice(r);await new Promise(resolve=>modal.addEventListener('close',resolve,{once:true}));return offerGoldenCards();}
 
+ // Set It Up and Lucky Loot (relics_dec9b, 2026-12-09): pick 1 card, like the Golden Card Sleeve.
+ const cardChoice=pendingCardChoice(r);
+ if(cardChoice){
+  if(modal.open){await new Promise(resolve=>modal.addEventListener('close',resolve,{once:true}));return offerGoldenCards();}
+  const key=cardChoice.kind==='set_it_up'?'cursed_set_it_up':'lucky_loot',info=content.artifactInfo[key],name=content.artifacts?.[key]?.[0]||key;
+  const ask=cardChoice.kind==='set_it_up'?'Choose 1 card in your Deck. At the start of each Duel, it is added from your Deck to your hand.':"Choose 1 card from your opponent's Deck. 3 copies of it are added to your card pool.";
+  dialog(name,`<img style="height:140px" src="${relicImage(info.art)}"><p>${esc(ask)}</p><div class="cardgrid">${cardChoice.cards.map(id=>cardButton(id,`data-do="relic-card" data-kind="${cardChoice.kind}" data-code="${id}"`).replace(/data-preview="[^"]*"/,'')).join('')}</div>`);
+  modal.dataset.goldenRequired='true';modal.querySelector('[data-do=close]')?.remove();
+  await new Promise(resolve=>modal.addEventListener('close',resolve,{once:true}));return offerGoldenCards();
+ }
  const chosen=r.golden_cards||[r.golden_card].filter(Boolean),pending=r.artifacts.filter(x=>x==='golden_sleeve').length-chosen.length;
 
  if(pending<=0)return;
@@ -898,7 +908,7 @@ let titleMotion=null;
 
 function render(){if(screen!=='shop')closeShopTour();if(screen!=='shop'&&(shopkeeperSmall||shopkeeperShrinking)){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}syncBackgroundAnimations();if(screen!=='duel'){clearDuelDOM(app);resetHandDrag()}if(screen!=='ending')clearShadowVictory();titleMotion?.destroy();titleMotion=null;if(screen==='tag'){tagUI?.render();return}removeActions();if(screen!=='duel')clearTimeout(aiTimer);({title:renderTitle,characters:renderCharacters,draft:renderDraft,routes:renderRoutes,shop:renderShop,achievements:renderAchievements,relics:renderRelics,settings:renderSettings,cosmetics:renderCosmetics,tutorial:renderTutorial,collection:renderCollection,stats:renderStats,gallery:renderGallery,ending:renderEnding,duel:renderDuel})[screen]();track(screenMusic());observeModEvents(screen,state)}
 
-function go(name){if(name==='title'&&SB_MODE){void openDuelBets();return}if(name!=='gallery'&&screen==='gallery')leaveGallery();if(name==='routes'&&state.run?.reward_slots?.pending){if(rewardDeckReturn)go(state.run.stage==='shop'?'shop':'ending');return;}if(rewardDeckReturn&&!['draft','shop','ending'].includes(name))rewardDeckReturn=false;if(name!=='duel'){clearTimeout(heldChainTimer);heldChainTimer=0;heldChainPointer=null;heldAlwaysChain=false;heldChainPrompt=null;}cancelCharacterEntrance();if(name!=='ending')clearShadowVictory();clearDuelEmotes();flushDraftTap();if(name!=='shop')keeperTalk.hush();if(name!=='shop'||screen!=='shop'){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}const pendingRewards=['shop','ending'].includes(name)&&state.run?.reward_slots?.pending;if(pendingRewards)rewardMusic=true;if(name!==screen)previousScreen=screen;screen=name;syncBackgroundAnimations();render();if(name==='shop')settleViewport();if(['draft','shop'].includes(name)&&(state.run?.artifacts.includes('dna_rewrite')&&!state.run.monster_type||pendingRelicChoice(state.run))&&!modal.open)void offerGoldenCards();if(pendingRewards){if(rewardDeckReturn){rewardDeckReturn=false;if(modal.querySelector('.reward-screen')){modal.showModal();rewardPresentation?.refresh()}else showRewardSlots()}else showVictoryReceipt()}}
+function go(name){if(name==='title'&&SB_MODE){void openDuelBets();return}if(name!=='gallery'&&screen==='gallery')leaveGallery();if(name==='routes'&&state.run?.reward_slots?.pending){if(rewardDeckReturn)go(state.run.stage==='shop'?'shop':'ending');return;}if(rewardDeckReturn&&!['draft','shop','ending'].includes(name))rewardDeckReturn=false;if(name!=='duel'){clearTimeout(heldChainTimer);heldChainTimer=0;heldChainPointer=null;heldAlwaysChain=false;heldChainPrompt=null;}cancelCharacterEntrance();if(name!=='ending')clearShadowVictory();clearDuelEmotes();flushDraftTap();if(name!=='shop')keeperTalk.hush();if(name!=='shop'||screen!=='shop'){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}const pendingRewards=['shop','ending'].includes(name)&&state.run?.reward_slots?.pending;if(pendingRewards)rewardMusic=true;if(name!==screen)previousScreen=screen;screen=name;syncBackgroundAnimations();render();if(name==='shop')settleViewport();if(['draft','shop'].includes(name)&&(state.run?.artifacts.includes('dna_rewrite')&&!state.run.monster_type||pendingRelicChoice(state.run)||pendingCardChoice(state.run))&&!modal.open)void offerGoldenCards();if(pendingRewards){if(rewardDeckReturn){rewardDeckReturn=false;if(modal.querySelector('.reward-screen')){modal.showModal();rewardPresentation?.refresh()}else showRewardSlots()}else showVictoryReceipt()}}
 
 let menu=baseMenu,menuPage='main',menuPageEntry=null;
 
@@ -3403,6 +3413,7 @@ if(a==='difficulty-easy'){confirmEasyRun();return}
  if(a==='name-pick-select'){namePick.selected=+el.dataset.setcode;refreshNamePick();return}
  if(a==='name-pick-confirm'){if(namePick.selected==null)return;await command('name-change',namePick.selected);namePick.q='';finishRelicChoice();return}
 
+ if(a==='relic-card'){const value={kind:el.dataset.kind,card:+el.dataset.code};if(tagUI)await tagUI.session.request('relic-card',value);else await command('relic-card',value);delete modal.dataset.goldenRequired;modal.close();render();return}
  if(a==='golden-card'){if(tagUI)await tagUI.session.request('golden-card',+el.dataset.code);else await command('golden-card',+el.dataset.code);delete modal.dataset.goldenRequired;modal.classList.remove('golden-choice-modal');modal.close();return}
 
  if(a==='upload-replays'){const button=document.querySelector('[data-do="upload-replays"]'),status=document.querySelector('#replay-status');button.disabled=true;try{if(engine)await saveRecording(engine);await uploadReplays(text=>{status.textContent=text})}catch(e){status.textContent=e.message}finally{button.disabled=false}return}

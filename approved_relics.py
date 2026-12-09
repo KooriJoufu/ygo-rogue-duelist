@@ -146,6 +146,9 @@ CURSED=[
 # 10K survey (row 209, "a relic that makes battle damage effect damage") as the user changed it (2026-11-25): a shadow
 # relic that halves the damage. Name and art are mine.
 (71,'scorching_strikes','Scorching Strikes','Battle damage your opponent would take is inflicted as effect damage instead. Halve that damage (rounded down). Effects that change damage into LP gain do not apply to that damage.','Tremendous Fire')]
+# The user's second batch of 2026-12-09 picks: Sands of Time, Barbarian's Rage, Heartstrings, Set It Up, Speed Duelist.
+from relics_dec9b import CURSED as _DEC9B_CURSED,CURSED_PARTS as _DEC9B_PARTS
+CURSED+=_DEC9B_CURSED
 CURSED_IDS=tuple('cursed_'+r[1] for r in CURSED)
 # How the shadow relic screen splits a relic into its upside and drawback, where the rules text alone does not
 # split cleanly. Other relics split at ", but" or after their first sentence (experience-ui.js cursedParts).
@@ -167,6 +170,7 @@ CURSED_PARTS={
  'cursed_graceful_skull_dice':("The first time you roll a die each turn: gain LP equal to the result x100.","Your face-up monsters lose ATK equal to the result x100 until the end of this turn."),
  'cursed_spell_sanctuary':("You can activate Spell Cards during your opponent's turn.","You cannot activate Spell Cards unless they are Set first. You cannot activate a Set Spell Card the turn it was Set."),
  # "One item per reroll" read as "only after you reroll" (crimsonvarkid on itch, 2026-12-07): the first stock counts too.
+ **_DEC9B_PARTS,
  'cursed_cursed_restock':('You get 2 free rerolls per shop.','You can only buy 1 item from each shop stock: the first stock, and each new stock after a reroll.'),
 }
 
@@ -255,7 +259,8 @@ CHOICE_RELICS=('relic_picker','card_picker','name_changer','weighted_coins','wei
 CONSUMED_RELICS=('relic_picker','card_picker')
 
 # The opening hand can go down to 0 cards (user, 2026-11-11), like the hand size limit.
-def opening(run,normal):return max(0,normal-copies(run,'cursed_premature_triumph'))
+# Set It Up (2026-12-09): 3 cards smaller; its chosen card comes from the Deck at the start of the Duel (relics_dec9b).
+def opening(run,normal):return max(0,normal-copies(run,'cursed_premature_triumph')-3*copies(run,'cursed_set_it_up'))
 
 def first(run,random_first):
  reconcile_turn_order(run)
@@ -303,6 +308,8 @@ def eligible(run,key):
  if key=='cursed_reversed_remedy' and has(run,'cursed_zombies_bargain'):return False
  if key=='cursed_zombies_bargain' and has(run,'cursed_reversed_remedy'):return False
  if key=='cursed_premature_triumph' and has(run,'cursed_blind_fortune'):return False
+ # Set It Up's card is chosen from one Deck; Tag players each have their own, and the relics are shared (2026-12-09).
+ if key=='cursed_set_it_up' and run.get('history_mode')=='tag':return False
  return True
 
 def rewards(run,events,boss):

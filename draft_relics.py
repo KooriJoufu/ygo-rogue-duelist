@@ -34,6 +34,8 @@ NOT_IN_DUEL=frozenset({
  'cursed_blood_toll',              # pay the shop with LP
  'cursed_cursed_restock',          # shop rerolls
  'protection_charm',               # disables run curses; Draft has none
+ 'cursed_set_it_up',               # a card chosen in the campaign (relics_dec9b)
+ 'cursed_speed_duelist',           # victory coins
 })
 
 def eligible():

@@ -82,6 +82,10 @@ RULES={
  'stone':(_races('Rock'),BROAD),'restless_stone':(_races('Rock'),COMMON),
  # The user's relic picks of 2026-12-09 (relics_dec9.py).
  'infernal_tithe':(_races('Fiend'),BROAD),'infernal_recruiter':(_races('Fiend'),BROAD),'vanguard_call':(_races('Warrior'),BROAD),'inherited_blade':(('equip',),NARROW),
+ # The second batch (relics_dec9b.py); the Ninja, Knight and Agent relics weigh by their cards (archetype_relics.CARD_THEMES).
+ 'substitution_jutsu':(('flip',),NARROW),'feral_instinct':(_races('Beast','Beast-Warrior','Winged Beast'),BROAD),'territory':(_races('Beast'),BROAD),
+ 'court_audience':(_races('Warrior'),COMMON),'tainted_goddess_blessing':(('fusion',),NARROW),'silent_rite':(('ritual',),NARROW),'ritual_archive':(('ritual',),NARROW),
+ 'divine_knowledge':(_races('Fairy'),COMMON),'blessing_of_mars':(_races('Fairy'),COMMON),
  'funeral_pyre':(('attr:FIRE',),BROAD),'riptide':(('attr:WATER',),BROAD),'tailwind':(('attr:WIND',),BROAD),'bedrock':(('attr:EARTH',),BROAD),
  'overcharge':(_races('Thunder'),COMMON),'restless_dead':(_races('Zombie'),COMMON),'divine_might':(_races('Divine-Beast'),NARROW),'desert_sunlight':(_races('Divine-Beast'),NARROW),'seal_of_the_sun':(_races('Divine-Beast'),NARROW),
  'ember':(('attr:FIRE',),BROAD),'tide':(('attr:WATER',),BROAD),'gale':(('attr:WIND',),BROAD),'earth':(('attr:EARTH',),BROAD),

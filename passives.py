@@ -103,6 +103,8 @@ Duel.RegisterEffect(e,0) end''')
   expanded=expanded_effect(kind,amount,filter)
   # The core uses the last hand limit registered, so both relics write the combined limit.
   if kind in ('approved_ritual_scar','fused_grand_ritual_altar'):expanded=expanded.replace('RITUAL_SCAR_COUNT',str(run.get('ritual_scar_count',0)))
+  # Set It Up's chosen cards (relics_dec9b.set_it_up).
+  if kind=='approved_set_it_up':expanded=expanded.replace('SET_IT_UP_CODES',','.join(str(int(c)) for c in run.get('set_it_up_cards',[])))
   limit_marker={'approved_empty_hand_pact':4,'approved_starving_library':3,'approved_crowded_crypt':2,'approved_deep_pockets':9,'fused_endless_archive':8,'fused_mass_grave':4}.get(kind)
   if limit_marker:expanded=expanded.replace(f'e:SetValue({limit_marker})',f'e:SetValue({relic_hand_limit(run)})')
   if expanded is not None:

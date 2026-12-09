@@ -323,6 +323,10 @@ def dispatch(raw):
  elif action=='golden-card':
   from golden_cards import choose
   choose(run,value)
+ elif action=='relic-card':
+  # Set It Up and Lucky Loot (relics_dec9b, 2026-12-09): {kind, card}.
+  import relics_dec9b
+  relics_dec9b.choose(run,value)
  elif action=='settings':storage.write(storage.ROOT/'settings.json',value)
  elif action=='notices':
   p=storage.profile();result=p.pop('achievement_notices',[]);storage.write(storage.ROOT/'profile.json',p)

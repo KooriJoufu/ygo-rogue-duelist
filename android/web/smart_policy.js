@@ -3871,6 +3871,8 @@ export function smartContext(e,p,L,prompt=null){
     case 'fused_inferno_crown':v=hasAttribute(c,'FIRE')?400:0;break;case 'fused_maelstrom':v=hasAttribute(c,'WATER')?400:0;break;
     case 'fused_cyclone_crown':v=hasAttribute(c,'WIND')?400:0;break;case 'fused_gaias_bulwark':v=hasAttribute(c,'EARTH')?400:0;break;
     case 'fused_wildfire':v=(statRace(c)==='Pyro'?600:0)+(hasAttribute(c,'FIRE')?200:0);break;
+    // relics_dec9b.py (2026-12-09): Apex Predator's +500; the rest change only in the duel (Summons, battles, LP changes).
+    case 'fused_apex_predator':v=['Beast','Beast-Warrior'].includes(statRace(c))?500:0;break;
     case 'fused_four_elements':v=200*['EARTH','WATER','FIRE','WIND','LIGHT','DARK','DIVINE'].filter(at=>field.some(x=>face(x)&&hasAttribute(x,at))).length;break;
     case 'fused_harpie_nest':v=setMatch(c,0x64)?800:0;break;
     case 'fused_amazoness_village':v=setMatch(c,0x4)?800:0;break;

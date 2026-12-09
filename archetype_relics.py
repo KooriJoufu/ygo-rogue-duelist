@@ -369,6 +369,9 @@ CARD_THEMES.update({key:_sphinx for key in ('pyramid_of_lightning','bond_of_egyp
 # Harpie's Call (user, 2026-12-01): "Harpie Lady" and the cards always treated as it (alias: Harpie Lady 1/2/3, Cyber Harpie
 # Lady). Its card list sits inside Harpie Feather's, so it joins the Harpie theme (relic_affinity.theme_groups).
 CARD_THEMES['harpies_call']=lambda c:76812113 in (c['id'],c.get('data',{}).get('alias'))
+# Ninja, Knights and Agents relics of the second 2026-12-09 batch (relics_dec9b.THEMES).
+from relics_dec9b import THEMES as _DEC9B_THEMES
+CARD_THEMES.update(_DEC9B_THEMES)
 # Name Changer (Voidmaster94 on itch, user 2026-12-07): relics whose text asks for an archetype ('"Sphinx" monster',
 # "LV monster") and whose duel script checks that set code take every monster once Name Changer adds it, so they are offered
 # and weighted as if the Deck were all members. Relics that need one specific card (Blue-Eyes Radiance's "Blue-Eyes White

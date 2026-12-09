@@ -37,6 +37,7 @@ def sync():
  shared.extend(['randomizer.py','random_cards.py','reward_slots.py','boss_selection.py','boss_preview.py','progress_sync.py','golden_cards.py','relic_affinity.py','card_rarity.py','custom_cards.py','pack_merges.py','sleeve_progress.py','easy_mode.py','sandbox.py','deck_slots.py','mod_hooks.py','mod_relic_blocks.py','mod_weights.py'])
  # Discord Dec 9 review: content.py imports relics_dec9 (bfbfadf9); without it the web build stops at "Could not start".
  shared.append('relics_dec9.py')
+ shared.append('relics_dec9b.py')   # content.py imports it too: the second batch of the user's Dec 9 relic picks
  files={name:(ROOT/name).read_text(encoding='utf8') for name in shared}
  files['mobile_backend.py']=(A/'mobile_backend.py').read_text(encoding='utf8')
  # data/cards.json is not read by the game: campaign_expansion loads the pool from data/era-cards.json.

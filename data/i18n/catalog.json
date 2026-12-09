@@ -32698,5 +32698,281 @@
   "en": "Partner paused:",
   "kind": "exact",
   "ctx": "Dec 9: Free Duels Tag Duel and Random (sandbox-setup.js, mobile.js)"
+ },
+ {
+  "group": "relic",
+  "en": "Substitution Jutsu",
+  "kind": "exact",
+  "ctx": "relic name (substitution_jutsu)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, when a card or effect your opponent activates targets a \"Ninja\" monster you control: You can return that monster to the hand, then Special Summon 1 \"Ninja\" monster with a different name from your hand or Deck in face-down Defense Position.",
+  "kind": "exact",
+  "ctx": "relic effect (substitution_jutsu)"
+ },
+ {
+  "group": "relic",
+  "en": "Feral Instinct",
+  "kind": "exact",
+  "ctx": "relic name (feral_instinct)"
+ },
+ {
+  "group": "relic",
+  "en": "If a Beast, Beast-Warrior or Winged Beast monster you control attacks a Defense Position monster, inflict piercing battle damage to your opponent. Those monsters gain 300 ATK during your Battle Phase only.",
+  "kind": "exact",
+  "ctx": "relic effect (feral_instinct)"
+ },
+ {
+  "group": "relic",
+  "en": "Territory",
+  "kind": "exact",
+  "ctx": "relic name (territory)"
+ },
+ {
+  "group": "relic",
+  "en": "While you control 2 or more face-up Beast monsters, each monster your opponent Normal or Special Summons loses 500 ATK/DEF.",
+  "kind": "exact",
+  "ctx": "relic effect (territory)"
+ },
+ {
+  "group": "relic",
+  "en": "Court Audience",
+  "kind": "exact",
+  "ctx": "relic name (court_audience)"
+ },
+ {
+  "group": "relic",
+  "en": "During your Main Phase, you can Normal Summon 1 \"Queen's Knight\", \"King's Knight\" or \"Jack's Knight\" in addition to your Normal Summon or Set. (You can only gain this effect once per turn.) \"Jack's Knight\" can be Normal Summoned this way without Tributing.",
+  "kind": "exact",
+  "ctx": "relic effect (court_audience)"
+ },
+ {
+  "group": "relic",
+  "en": "Crump Card",
+  "kind": "exact",
+  "ctx": "relic name (crump_card)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time a monster on the field is returned to its owner's hand, monsters you control gain 500 ATK/DEF.",
+  "kind": "exact",
+  "ctx": "relic effect (crump_card)"
+ },
+ {
+  "group": "relic",
+  "en": "Tainted Goddess Blessing",
+  "kind": "exact",
+  "ctx": "relic name (tainted_goddess_blessing)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, during your Main Phase: You can reveal 1 Fusion Monster in your Extra Deck, then target 2 monsters you control; until the end of this turn, they are treated as the Fusion Materials listed on the revealed monster.",
+  "kind": "exact",
+  "ctx": "relic effect (tainted_goddess_blessing)"
+ },
+ {
+  "group": "relic",
+  "en": "Resupply",
+  "kind": "exact",
+  "ctx": "relic name (resupply)"
+ },
+ {
+  "group": "relic",
+  "en": "Your shop's boosted single-card category stays when you reroll the shop, instead of becoming general stock.",
+  "kind": "exact",
+  "ctx": "relic effect (resupply)"
+ },
+ {
+  "group": "relic",
+  "en": "Structured Approach",
+  "kind": "exact",
+  "ctx": "relic name (structured_approach)"
+ },
+ {
+  "group": "relic",
+  "en": "Each shop has at least a 20% chance to offer a Starter or Structure Deck.",
+  "kind": "exact",
+  "ctx": "relic effect (structured_approach)"
+ },
+ {
+  "group": "relic",
+  "en": "Silent Rite",
+  "kind": "exact",
+  "ctx": "relic name (silent_rite)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, you can Ritual Summon 1 Ritual Monster from your hand without a Ritual Spell Card, by Tributing monsters from your hand or field whose total Levels equal or exceed its Level.",
+  "kind": "exact",
+  "ctx": "relic effect (silent_rite)"
+ },
+ {
+  "group": "relic",
+  "en": "Ritual Archive",
+  "kind": "exact",
+  "ctx": "relic name (ritual_archive)"
+ },
+ {
+  "group": "relic",
+  "en": "Ritual Spell Cards you activate can Ritual Summon their Ritual Monster from your Deck, as well as from your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (ritual_archive)"
+ },
+ {
+  "group": "relic",
+  "en": "The Divine Knowledge from Agents",
+  "kind": "exact",
+  "ctx": "relic name (divine_knowledge)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, when you Normal or Special Summon an \"Agent\" monster: You can add 1 \"The Sanctuary in the Sky\", or 1 \"Agent\" monster with a different name, from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (divine_knowledge)"
+ },
+ {
+  "group": "relic",
+  "en": "Blessing of Mars",
+  "kind": "exact",
+  "ctx": "relic name (blessing_of_mars)"
+ },
+ {
+  "group": "relic",
+  "en": "While \"The Sanctuary in the Sky\" is face-up on the field, \"Agent\" monsters you control are unaffected by Spell and Trap Cards other than \"The Sanctuary in the Sky\".",
+  "kind": "exact",
+  "ctx": "relic effect (blessing_of_mars)"
+ },
+ {
+  "group": "relic",
+  "en": "Sands of Time",
+  "kind": "exact",
+  "ctx": "relic name (cursed_sands_of_time)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of your opponent's End Phase, they send the top 2 cards of their Deck to the GY. At the start of your End Phase, send the top 2 cards of your Deck to the GY.",
+  "kind": "exact",
+  "ctx": "relic effect (cursed_sands_of_time)"
+ },
+ {
+  "group": "relic",
+  "en": "Barbarian's Rage",
+  "kind": "exact",
+  "ctx": "relic name (cursed_barbarians_rage)"
+ },
+ {
+  "group": "relic",
+  "en": "Attack Position monsters your opponent controls must attack, if able. Attack Position monsters you control must also attack, if able.",
+  "kind": "exact",
+  "ctx": "relic effect (cursed_barbarians_rage)"
+ },
+ {
+  "group": "relic",
+  "en": "Heartstrings",
+  "kind": "exact",
+  "ctx": "relic name (cursed_heartstrings)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained. Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase, take 500 damage.",
+  "kind": "exact",
+  "ctx": "relic effect (cursed_heartstrings)"
+ },
+ {
+  "group": "relic",
+  "en": "Set It Up",
+  "kind": "exact",
+  "ctx": "relic name (cursed_set_it_up)"
+ },
+ {
+  "group": "relic",
+  "en": "When you gain this relic, choose 1 card in your Deck. At the start of each Duel, add that card from your Deck to your hand (if it is not in your Deck, nothing happens). Your starting hand is 3 cards smaller.",
+  "kind": "exact",
+  "ctx": "relic effect (cursed_set_it_up)"
+ },
+ {
+  "group": "relic",
+  "en": "Speed Duelist",
+  "kind": "exact",
+  "ctx": "relic name (cursed_speed_duelist)"
+ },
+ {
+  "group": "relic",
+  "en": "If you win a Duel by turn 8, double that Duel's victory coins. If you win a Duel after turn 12, halve that Duel's victory coins.",
+  "kind": "exact",
+  "ctx": "relic effect (cursed_speed_duelist)"
+ },
+ {
+  "group": "relic",
+  "en": "Apex Predator",
+  "kind": "exact",
+  "ctx": "relic name (apex_predator)"
+ },
+ {
+  "group": "relic",
+  "en": "Beast and Beast-Warrior monsters you control gain 500 ATK. While you control a face-up Beast monster, each monster your opponent Normal or Special Summons loses 800 ATK/DEF. Once per turn, if a Beast monster you control destroys one of those monsters by battle: Gain LP equal to its original ATK.",
+  "kind": "exact",
+  "ctx": "relic effect (apex_predator)"
+ },
+ {
+  "group": "relic",
+  "en": "Oblivion Fusion Destruction",
+  "kind": "exact",
+  "ctx": "relic name (oblivion_fusion_destruction)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, you can Fusion Summon 1 Fusion Monster from your Extra Deck by banishing its Fusion Materials from your Deck. Once per Duel, you can Fusion Summon 1 Fusion Monster from your Extra Deck by banishing its Fusion Materials from your GY. Each time a Fusion Monster you control leaves the field: Special Summon the Fusion Materials used for its Fusion Summon from your GY or banishment, if possible. Every shop and reroll offers one additional random card from this pool: Fusion support cards, and Fusion Monsters you own at least one Fusion Material for.",
+  "kind": "exact",
+  "ctx": "relic effect (oblivion_fusion_destruction)"
+ },
+ {
+  "group": "relic",
+  "en": "Unbound Rite",
+  "kind": "exact",
+  "ctx": "relic name (unbound_rite)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, in place of your Normal Summon or Set, you can Special Summon 1 Ritual Monster from your hand by Tributing the monsters a Normal Summon of its Level would need. Ritual Spell Cards you activate can Ritual Summon any Ritual Monster from your hand or Deck.",
+  "kind": "exact",
+  "ctx": "relic effect (unbound_rite)"
+ },
+ {
+  "group": "relic",
+  "en": "Overwhelming Power",
+  "kind": "exact",
+  "ctx": "relic name (overwhelming_power)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, during your first Standby Phase: Special Summon 1 Level 7 or higher monster from your Deck. Once per turn, when your opponent activates a card or effect that targets 1 or more Level 7 or higher monsters you control: Negate that effect, and if you do, destroy that card, then the targeted monster(s) gain 500 ATK. Each time a Level 7 or higher monster you control destroys an opponent's monster by battle: Inflict damage to your opponent equal to the destroyed monster's original ATK, then Level 7 or higher monsters you control gain 500 ATK.",
+  "kind": "exact",
+  "ctx": "relic effect (overwhelming_power)"
+ },
+ {
+  "group": "relic",
+  "en": "Lucky Loot",
+  "kind": "exact",
+  "ctx": "relic name (lucky_loot)"
+ },
+ {
+  "group": "relic",
+  "en": "After each victory, choose 1 card from your opponent's Deck; add 3 copies of it to your card pool. Does not apply to Copycat or Dueling Engine.",
+  "kind": "exact",
+  "ctx": "relic effect (lucky_loot)"
+ },
+ {
+  "group": "relic",
+  "en": "Agents of Heaven",
+  "kind": "exact",
+  "ctx": "relic name (agents_of_heaven)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, when you activate a Field Spell Card: You can Special Summon up to 3 \"Agent\" monsters from your Deck. Each time you Normal Summon an \"Agent\" monster: Add 1 \"The Sanctuary in the Sky\" from your Deck to your hand. While \"The Sanctuary in the Sky\" is face-up on the field, \"Agent\" monsters you control are unaffected by your opponent's Spell and Trap effects.",
+  "kind": "exact",
+  "ctx": "relic effect (agents_of_heaven)"
  }
 ]

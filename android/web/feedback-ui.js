@@ -166,6 +166,8 @@ export function deckStats(card,run,index,info){let c=modifiedCard(card,run,index
  else if(k==='fused_cyclone_crown'&&cardAttributes.includes('WIND'))a+=400;
  else if(k==='fused_gaias_bulwark'&&cardAttributes.includes('EARTH')){a+=400;d+=400;}
  else if(k==='fused_wildfire'&&(c.race==='Pyro'||cardAttributes.includes('FIRE'))){if(c.race==='Pyro')a+=600;if(cardAttributes.includes('FIRE')){a+=200;d+=200;}}
+ // relics_dec9b.py (2026-12-09).
+ else if(k==='fused_apex_predator'&&(c.race==='Beast'||c.race==='Beast-Warrior'))a+=500;
  else if(k==='fused_harpie_nest'&&inSet(0x64)||k==='fused_amazoness_village'&&inSet(0x4)||k==='fused_zaloog_hideout'&&(inSet(0x1a)||card.id===76922029))a+=800;
  else if(k==='fused_necrovalley_throne'&&inSet(0x2e)){a+=800;d+=800;}
  else if(k==='fused_level_up_chain'&&inSet(0x41)||k==='fused_gadget_gadget'&&inSet(0x51))a+=500;

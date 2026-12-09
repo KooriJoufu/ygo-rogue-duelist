@@ -132,7 +132,9 @@ class TagCampaign:
 
   run=self.players[seat]
 
-  return run.get('challenge_level')!=-1 and bool(pending(run) or ('dna_rewrite' in run.get('artifacts',[]) and not run.get('monster_type')))
+  import relics_dec9b
+
+  return run.get('challenge_level')!=-1 and bool(pending(run) or ('dna_rewrite' in run.get('artifacts',[]) and not run.get('monster_type')) or relics_dec9b.pending_choice(run))
 
  # A Dueling Engine's victory deck still to choose holds both players in the shop, like a golden card: leaving without it
  # left the choice pending, and the next duel then refused both players (IceRain on Discord, 2026-11-28).
@@ -659,7 +661,7 @@ class TagCampaign:
 
   # Each player's own victory rewards and opponent reveals don't depend on the teammate's; both screens are open at once.
   # The shop and the boss screen are shared too: carts, shop locks, boss rerolls and relic sales check their own state.
-  independent=request.get('action') in ('mark','marks','deck-slots','relic-lock','relic-banish','deck','auto','choose','ready','unready','golden-card','choose-monster-type','finale-vote','finale-skip','loop-vote','finale-mode','trade-vote','trade-send','trade-request','trade-cancel','trade-ack','reward-reroll','reward-accept','reveal-opponent','peek-deck','shop-cart','shop-lock','boss-reroll','sell-relic')
+  independent=request.get('action') in ('mark','marks','deck-slots','relic-lock','relic-banish','deck','auto','choose','ready','unready','golden-card','relic-card','choose-monster-type','finale-vote','finale-skip','loop-vote','finale-mode','trade-vote','trade-send','trade-request','trade-cancel','trade-ack','reward-reroll','reward-accept','reveal-opponent','peek-deck','shop-cart','shop-lock','boss-reroll','sell-relic')
 
   if type(revision)!=int or revision>self.revision or (revision!=self.revision and not independent):raise ValueError('State changed. Refresh before trying again.')
 
@@ -944,6 +946,15 @@ class TagCampaign:
    from golden_cards import choose
 
    choose(run,value);run.pop('golden_shop_waiting',None);self.try_leave()
+
+   return
+
+  # Lucky Loot's pick (relics_dec9b, 2026-12-09); Set It Up is never offered in Tag.
+  if action=='relic-card':
+
+   import relics_dec9b
+
+   relics_dec9b.choose(run,value);run.pop('golden_shop_waiting',None);self.try_leave()
 
    return
 

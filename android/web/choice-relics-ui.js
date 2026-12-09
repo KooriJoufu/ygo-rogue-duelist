@@ -10,6 +10,13 @@ const ANCIENT_TREASURE=190000050,RESULTS=60;
 export const cardPick={q:'',type:'all',selected:null};
 export const namePick={q:'',selected:null};
 
+// Set It Up (shadow relic) and Lucky Loot (fused), 2026-12-09: a card to pick, as relics_dec9b.pending_choice works it out.
+export function pendingCardChoice(r){
+ if(!r||r.challenge_level===-1)return null;
+ const chosen=r.set_it_up_cards||[],left=(r.artifacts||[]).filter(x=>x==='cursed_set_it_up').length-chosen.length;
+ if(left>0){const deck=[...new Set((r.selected||[]).map(i=>r.pool?.[i]).filter(id=>id!=null&&!chosen.includes(id)))];if(deck.length)return {kind:'set_it_up',cards:deck,left}}
+ const loot=r.lucky_loot;if(loot?.left>0&&loot.cards?.length)return {kind:'lucky_loot',cards:loot.cards,left:loot.left};
+ return null}
 export function pendingRelicChoice(r){return !!r&&r.challenge_level!==-1&&(!!r.relic_offer?.options?.length||(r.card_picks||0)>0||(r.name_change_picks||0)>0||(r.weight_picks?.length||0)>0)}
 
 export function weightPickMarkup(key,btn){

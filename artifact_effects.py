@@ -9,6 +9,10 @@ def effect(kind,amount,attribute=''):
  from variant_relics import effect as variant_effect
  result=variant_effect(kind)
  if result is not None:return result
+ # Before the approved relics: the second Dec 9 batch's shadow relics are approved_* kinds too (relics_dec9b.CURSED).
+ from relics_dec9b import effect as dec9b_effect
+ result=dec9b_effect(kind)
+ if result is not None:return result
  from approved_relic_effects import effect as approved_effect
  result=approved_effect(kind)
  if result is not None:return result
