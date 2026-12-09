@@ -9,7 +9,10 @@ Burial, Call of the Haunted), find Grand Tiki Elder / Melchid (Witch of the Blac
 generic removal staples so the pack has 70 cards (the user wants at least 60), and three weaker DARK Ritual pairs (Fiend's
 Mirror, Garma Sword, Hungry Burger; user: "not relinquished but rather less powerful ones"), which Contract with the Abyss,
 Senju, Manju and Sonic Bird also serve, and six average Fiend monsters so the pack has enough monsters (user): then the two strongest and two weakest Spells/Traps
-left (Dark Hole, Mirror Force, Swords of Concealing Light, Mass Driver): 78 cards, 61 commons and 17 rares. Filler, the Archfiend cards (PaniK's Archfiend
+left (Dark Hole, Mirror Force, Swords of Concealing Light, Mass Driver): 78 cards. Dec 9 (user): 15 more Fiend monsters
+and Fiend support cards, and the generic staples a bit rarer to pull: the five strongest (Bottomless Trap Hole, Nobleman
+of Crossout, Mystical Space Typhoon, Magic Cylinder, Graceful Charity) move to the rare slot (one card per pack); the rest
+stay commons, diluted by the bigger common pool. 93 cards, 71 commons and 22 rares. Filler, the Archfiend cards (PaniK's Archfiend
 Dominion keeps them in his pack), the Chakra Ritual, Ritual Weapon and Owner's Seal (it undoes the Masks) leave.
 
 These stay: the Masked Ritual loadout's cards (The Masked Beast, Curse of the Masked Beast, Manju, Senju, Sonic Bird,
@@ -44,16 +47,21 @@ ADD_COMMON = [
     'Creature Swap', 'Enemy Controller', 'Mystik Wok', 'Cannon Soldier', 'Scapegoat',
     'Witch of the Black Forest', 'Shadow Spell', 'Sakuretsu Armor', 'Smashing Ground', 'Gil Garth', 'Premature Burial',
     # Generic removal and staples: the user wants the pack at 70 cards (2026-12-08, "at least 60 cards").
-    'Trap Hole', 'Bottomless Trap Hole', 'Fissure', 'Hammer Shot', 'Nobleman of Crossout', 'Tribute to the Doomed',
-    'Mystical Space Typhoon', 'Dust Tornado', 'Magic Cylinder', 'Graceful Charity',
+    'Trap Hole', 'Fissure', 'Hammer Shot', 'Tribute to the Doomed', 'Dust Tornado',
     # Three weaker DARK Ritual Monsters with their Ritual Spells (user, 2026-12-08).
     "Fiend's Mirror", 'Beastly Mirror Ritual', 'Garma Sword', 'Garma Sword Oath', 'Hungry Burger', 'Hamburger Recipe',
     # Six average Fiend monsters: the pack was short on monsters (user, 2026-12-08).
     'Archfiend Soldier', 'Ryu-Kishin Powered', 'Whiptail Crow', 'Mefist the Infernal General', 'Summoned Skull',
     'Beast of Talwar',
+    # Dec 9 (user): 15 more Fiend monsters and Fiend support cards.
+    'Man-Eating Treasure Chest', 'Mystic Clown', 'Element Doom', 'Theban Nightmare', 'Gren Maju Da Eiza',
+    'King of Yamimakai', 'The Earl of Demise', 'Helpoemer', 'Inferno Hammer',
+    'Dark Energy', 'Yami', "Fiend's Sanctuary", 'Bark of Dark Ruler', 'Soul Demolition', 'The Puppet Magic of Dark Ruler',
 ]
 ADD_RARE = ['Brain Control', 'Snatch Steal', 'Archfiend of Gilfer', 'Call of the Haunted',
-            'Ring of Destruction', 'Torrential Tribute']
+            'Ring of Destruction', 'Torrential Tribute',
+            # Dec 9 (user): staples a bit rarer to pull, so the strongest five move to the rare slot.
+            'Bottomless Trap Hole', 'Nobleman of Crossout', 'Mystical Space Typhoon', 'Magic Cylinder', 'Graceful Charity']
 
 
 def main():
@@ -71,6 +79,11 @@ def main():
     for names, key, rarity in ((ADD_COMMON, 'common', 'Common'), (ADD_RARE, 'rare', 'Rare')):
         for name in names:
             cid = by_name[name]
+            other = 'rare' if key == 'common' else 'common'
+            if cid in pack[other]:
+                pack[other] = [x for x in pack[other] if x != cid]
+            if key == 'common' and cid in pack.get('rare_display', []):
+                pack['rare_display'] = [x for x in pack['rare_display'] if x != cid]
             if cid not in pack[key]:
                 pack[key].append(cid)
             if key == 'rare' and cid not in pack['rare_display']:
