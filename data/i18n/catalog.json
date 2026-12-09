@@ -32566,5 +32566,41 @@
   "en": "Waiting for your opponent’s game to catch up. Try again in a moment.",
   "kind": "exact",
   "ctx": "Draft/Collector duel answer held for the hub (collector-ui.js HUB_HANDOVER_WAIT), Discord Dec 9"
+ },
+ {
+  "group": "curse",
+  "en": "Ashen Droll",
+  "kind": "exact",
+  "ctx": "boss curse text added 2026-12-09"
+ },
+ {
+  "group": "curse",
+  "en": "Ojamagic",
+  "kind": "exact",
+  "ctx": "boss curse text added 2026-12-09"
+ },
+ {
+  "group": "curse",
+  "en": "You cannot add cards from your Deck to your hand, except by drawing them.",
+  "kind": "exact",
+  "ctx": "boss curse text added 2026-12-09"
+ },
+ {
+  "group": "curse",
+  "en": "You cannot add cards to your hand, except by drawing them, and you cannot draw cards, except for your normal draw (1 card) in your Draw Phase.",
+  "kind": "exact",
+  "ctx": "boss curse text added 2026-12-09"
+ },
+ {
+  "group": "curse",
+  "en": "During each of your Standby Phases: Special Summon 1 \"Ojama Token\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. It cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 500 damage.",
+  "kind": "exact",
+  "ctx": "boss curse text added 2026-12-09"
+ },
+ {
+  "group": "curse",
+  "en": "During each of your Standby Phases: Special Summon 3 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.",
+  "kind": "exact",
+  "ctx": "boss curse text added 2026-12-09"
  }
 ]

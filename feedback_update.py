@@ -2,7 +2,7 @@
 RACE_VALUES=dict(zip(['Warrior','Spellcaster','Fairy','Fiend','Zombie','Machine','Aqua','Pyro','Rock','Winged Beast','Plant','Insect','Thunder','Dragon','Beast','Beast-Warrior','Dinosaur','Fish','Sea Serpent','Reptile','Psychic','Divine-Beast','Creator God','Wyrm','Cyberse','Illusion'],[1<<i for i in range(26)]))
 ATTRIBUTE_VALUES={'EARTH':1,'WATER':2,'FIRE':4,'WIND':8,'LIGHT':16,'DARK':32,'DIVINE':64}
 def nonstackable_curses(challenge_level=0):
- keys={'relic_seal','mirror_stats','effect_reverser','shield_breaker','relic_mirror','no_specials','miller','time_limit'}
+ keys={'relic_seal','mirror_stats','effect_reverser','shield_breaker','relic_mirror','no_specials','miller','time_limit','ashen_droll'}
  if challenge_level>=2:keys|={'no_recovery','fireproof_vest'}
  return keys
 
@@ -29,8 +29,9 @@ def ritual_curse_block(deck,challenge_level=0):
 RARE_CURSES=frozenset({'relic_seal','time_limit'})
 RARE_CURSE_WEIGHT=0.5
 
-# Curses that never roll together: Effect Reverser would turn Rain of Mercy's healing into damage (2026-11-13).
-CLASHES={'rain_of_mercy':'effect_reverser','effect_reverser':'rain_of_mercy'}
+# Curses that never roll together: Effect Reverser would turn Rain of Mercy's healing into damage (2026-11-13); Ojamagic's
+# Tokens cannot be Special Summoned under No Specials Allowed or amplified Shield Breaker (2026-12-09).
+CLASHES={'rain_of_mercy':{'effect_reverser'},'effect_reverser':{'rain_of_mercy'},'ojamagic':{'no_specials','shield_breaker'},'no_specials':{'ojamagic'},'shield_breaker':{'ojamagic'}}
 
 def draw_curses(rng,count,challenge_level=0,existing=(),distinct=False,excluded=()):
  from content import CURSES
@@ -40,8 +41,8 @@ def draw_curses(rng,count,challenge_level=0,existing=(),distinct=False,excluded=
  unique=nonstackable_curses(challenge_level);encounter_unique=unique|{'mercy'};blocked=set(existing) if distinct else set(existing)&unique;out=[]
  for _ in range(count):
   held=set(existing)|set(out)
-  pool=[k for k in CURSES if k not in excluded and (k not in encounter_unique or k not in blocked) and (not distinct or k not in blocked) and CLASHES.get(k) not in held]
-  if not pool and not distinct:pool=[k for k in CURSES if k not in unique and k not in excluded and CLASHES.get(k) not in held]
+  pool=[k for k in CURSES if k not in excluded and (k not in encounter_unique or k not in blocked) and (not distinct or k not in blocked) and not CLASHES.get(k,set())&held]
+  if not pool and not distinct:pool=[k for k in CURSES if k not in unique and k not in excluded and not CLASHES.get(k,set())&held]
   if not pool:break
   key=rng.choices(pool,weights=[RARE_CURSE_WEIGHT if k in RARE_CURSES else 1 for k in pool],k=1)[0]
   out.append(key)

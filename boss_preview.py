@@ -37,7 +37,7 @@ def fits(run,curses):
  level=run.get('challenge_level',0);held=set(run.get('persistent_curses',[]))
  return (isinstance(curses,list) and len(curses)==curse_count(run,boss_round(run['round'])) and all(k in CURSES for k in curses)
   and curses==dedupe_curses(curses,level,per_encounter=True) and not set(curses)&held&nonstackable_curses(level)
-  and not any(CLASHES.get(k) in held|set(curses) for k in curses))
+  and not any(CLASHES.get(k,set())&(held|set(curses)) for k in curses))
 
 def draw(run,opponent,rng,block,extra=()):
  """The boss's curses, drawn as routes() draws them on the boss round. block is campaign's boss_curse_block."""

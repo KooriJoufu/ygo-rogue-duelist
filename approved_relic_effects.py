@@ -807,6 +807,54 @@ on(EVENT_STARTUP,function() for c in Duel.GetMatchingGroup(Card.IsMonster,0,LOCA
 on(EVENT_TO_HAND,function(e,tp,eg) for c in eg:Filter(Card.IsControler,nil,0):Iter() do mark(c) end end)
 end'''
 
+# Two curses from Discord (2026-12-09), with the user's changes: Ashen Droll (UberTrainer3000) and Ojamagic (Xaddgx).
+def ashen_droll(scale):
+ """Ashen Droll, only you. Base: you cannot add cards from your Deck to your hand, except by drawing them (Droll & Lock
+ Bird's restriction: EFFECT_CANNOT_TO_HAND on Deck cards, which a draw is not).
+ Amplified (the user's version): you cannot add cards to your hand from anywhere (Deck, GY, banished; a card returned
+ from the field is returned, not added, so bounces still work), and the only draw left is your normal draw in your Draw
+ Phase, 1 card: every other draw is stopped (EFFECT_CANNOT_DRAW), and the normal draw is 1 whatever raises it (the core
+ keeps the highest EFFECT_DRAW_COUNT, so the others, such as Endless Archive's 2, are switched off as each Draw Phase starts).
+ Both start from turn 1, so the opening hand and the relics that put cards in it at the start of the Duel are untouched."""
+ where='not c:IsLocation(LOCATION_ONFIELD)' if scale>=2 else 'c:IsLocation(LOCATION_DECK)'
+ out=f'''do local function open() return Duel.GetTurnCount()>0 end
+local t=Effect.GlobalEffect() t:SetType(EFFECT_TYPE_FIELD) t:SetCode(EFFECT_CANNOT_TO_HAND) t:SetProperty(EFFECT_FLAG_PLAYER_TARGET) t:SetTargetRange(1,0)
+t:SetCondition(open) t:SetTarget(function(e,c) return {where} end) Duel.RegisterEffect(t,0)'''
+ if scale>=2:out+='''
+local last=-1
+local w=Effect.GlobalEffect() w:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) w:SetCode(EVENT_DRAW) w:SetOperation(function(e,tp,eg,ep) if ep==0 and open() then last=Duel.GetTurnCount() end end) Duel.RegisterEffect(w,0)
+local d=Effect.GlobalEffect() d:SetType(EFFECT_TYPE_FIELD) d:SetCode(EFFECT_CANNOT_DRAW) d:SetProperty(EFFECT_FLAG_PLAYER_TARGET) d:SetTargetRange(1,0)
+d:SetCondition(function() return open() and not (Duel.GetTurnPlayer()==0 and Duel.GetCurrentPhase()==PHASE_DRAW and last~=Duel.GetTurnCount()) end) Duel.RegisterEffect(d,0)
+local n=Effect.GlobalEffect() n:SetType(EFFECT_TYPE_FIELD) n:SetCode(EFFECT_DRAW_COUNT) n:SetProperty(EFFECT_FLAG_PLAYER_TARGET) n:SetTargetRange(1,0) n:SetValue(1) Duel.RegisterEffect(n,0)
+local s=Effect.GlobalEffect() s:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) s:SetCode(EVENT_PHASE_START|PHASE_DRAW) s:SetCondition(function() return Duel.GetTurnPlayer()==0 end)
+s:SetOperation(function() for _,te in ipairs({Duel.GetPlayerEffect(Duel.GetTurnPlayer(),EFFECT_DRAW_COUNT)}) do if te~=n then te:Reset() end end end) Duel.RegisterEffect(s,0)'''
+ return out+' end'
+
+OJAMA_TOKEN=29843092 # Ojama Trio's "Ojama Token" (Beast/LIGHT/Level 2/ATK 0/DEF 1000)
+def ojamagic(scale,copies=1):
+ """Ojamagic: at the start of each of your Standby Phases, Ojama Trio's Tokens are Special Summoned to your field in
+ Defense Position, 1 per copy (amplified 3), as many as your free Main Monster Zones hold. Like Ojama Trio's they cannot be
+ Tributed for a Tribute Summon; the user's change: each time one leaves the field (not only when destroyed) its controller
+ takes 500 damage (amplified 1000). Nothing happens while you cannot Special Summon it (No Specials Allowed; amplified
+ Shield Breaker's Defense Position ban), so those never roll with it (feedback_update.CLASHES)."""
+ count=(3 if scale>=2 else 1)*max(1,int(copies));damage=1000 if scale>=2 else 500
+ return f'''do local T={OJAMA_TOKEN}
+local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_STANDBY) e:SetCountLimit(1)
+e:SetCondition(function() return Duel.GetTurnPlayer()==0 end)
+e:SetOperation(function()
+ local n=math.min({count},Duel.GetLocationCount(0,LOCATION_MZONE))
+ if n<=0 or not Duel.IsPlayerCanSpecialSummonMonster(0,T,0,TYPES_TOKEN,0,1000,2,RACE_BEAST,ATTRIBUTE_LIGHT,POS_FACEUP_DEFENSE) then return end
+ for i=1,n do local c=Duel.CreateToken(0,T)
+  if Duel.SpecialSummonStep(c,0,0,0,false,false,POS_FACEUP_DEFENSE) then
+   local u=Effect.CreateEffect(c) u:SetType(EFFECT_TYPE_SINGLE) u:SetCode(EFFECT_UNRELEASABLE_SUM) u:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) u:SetValue(1) u:SetReset(RESET_EVENT|RESETS_STANDARD) c:RegisterEffect(u,true)
+   local l=Effect.CreateEffect(c) l:SetType(EFFECT_TYPE_SINGLE|EFFECT_TYPE_CONTINUOUS) l:SetCode(EVENT_LEAVE_FIELD)
+   l:SetOperation(function(e) local h=e:GetHandler() Duel.Damage(h:GetPreviousControler(),{damage},REASON_EFFECT) e:Reset() end) c:RegisterEffect(l,true)
+  end
+ end
+ Duel.SpecialSummonComplete()
+end) Duel.RegisterEffect(e,0) end'''
+
+
 def battle_damage_scale(run,scale=1):
  """How much the battle damage each player takes is scaled after damage calculation, by battle_rules, Hollow Chalice
  and the Exposed and Mercy curses: (you take, your opponent takes). Nutrient Z checks the damage before those changes,

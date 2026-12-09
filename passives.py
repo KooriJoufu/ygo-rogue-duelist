@@ -273,6 +273,10 @@ Duel.RegisterEffect(e,0) end''')
  if 'time_limit' in run.get('curses',[]):lines.append(time_limit(scale))
  if 'junk' in run.get('curses',[]):lines.append(junk(run,scale))
  if 'tribute_payment' in run.get('curses',[]):lines.append(tribute_payment(scale,run['curses'].count('tribute_payment')))
+ # Ashen Droll (never stacks) and Ojamagic (stacks: 1 Token per copy, 3 amplified), 2026-12-09.
+ from approved_relic_effects import ashen_droll,ojamagic
+ if 'ashen_droll' in run.get('curses',[]):lines.append(ashen_droll(scale))
+ if 'ojamagic' in run.get('curses',[]):lines.append(ojamagic(scale,run['curses'].count('ojamagic')))
 
  for code,operations in events.items():
   # Phase-start continuous events resolve without an optional activation prompt.

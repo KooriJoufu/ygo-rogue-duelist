@@ -202,6 +202,9 @@ CURSES={
  'time_limit':('Time Limit','At the start of your opponent\'s first turn, they apply the effect of "Final Countdown" without paying its cost: after 20 turns have passed (counting that turn as the 1st turn), they win the Duel.'),
  'junk':('Junk','At the start of the Duel, shuffle 5 random cards from the Stinkers pack into your Deck. They are only in your Deck for this Duel.'),
  'tribute_payment':('Tribute Payment','You must Tribute 1 additional monster to Tribute Summon or Tribute Set a monster.'),
+ # Discord 2026-12-09, the user's changes (memory curse-ideas-dec9): Ashen Droll (UberTrainer3000), Ojamagic (Xaddgx).
+ 'ashen_droll':('Ashen Droll',"You cannot add cards from your Deck to your hand, except by drawing them."),
+ 'ojamagic':('Ojamagic',"During each of your Standby Phases: Special Summon 1 \"Ojama Token\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. It cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 500 damage."),
 }
 # Factual card themes from early WCT 2004 deck lists; shortened/rebalanced
 # for the 20-card format. Later acts add stronger staples and tribute threats.
