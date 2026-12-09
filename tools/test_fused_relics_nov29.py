@@ -17,8 +17,9 @@ assert {k:rf.RECIPES[k] for k in NEW}==NEW,'the recipes the user picked'
 for key,pieces in NEW.items():
  assert key in ARTIFACTS and ARTIFACTS[key][1]==sum(ARTIFACTS[p][1] for p in pieces),key
  assert rf.effect('fused_'+key) is not None,key
- # Every piece is only in this set, so finishing it never takes a piece another set still needs.
- for p in pieces:assert [k for k,v in rf.RECIPES.items() if p in v]==[key],p
+ # Every piece is only in this set, so finishing it never takes a piece another set still needs. The user's Dec 9 sets
+ # (relics_dec9.py) were picked later and may share a piece (Wildfire takes Storm Conduit's Lightning Fire).
+ for p in pieces:assert [k for k,v in rf.RECIPES.items() if p in v and k not in rf.DEC9_KEYS]==[key],p
 web=json.loads((ROOT/'android/web/content.json').read_text(encoding='utf-8'))
 for key in NEW:
  art=str(web['artifactInfo'][key]['art'])

@@ -158,6 +158,14 @@ export function deckStats(card,run,index,info){let c=modifiedCard(card,run,index
  // Archetype and card-type bonuses (Discord, 2026-11-14: Spirit Sanctuary's +500 was missing from the editor).
  else if(k==='fused_spirit_sanctuary'&&(t&0x200))a+=500;
  else if(k==='fused_chaos_orb'&&cardAttributes.some(x=>x==='LIGHT'||x==='DARK'))a+=400;
+ // relics_dec9.py (2026-12-09).
+ else if(k==='fused_dark_rulers_court'&&c.race==='Fiend')a+=600;
+ else if(k==='fused_banner_of_the_vanguard'&&(c.race==='Warrior'||c.race==='Beast-Warrior'))a+=500;
+ else if(k==='fused_inferno_crown'&&cardAttributes.includes('FIRE')){a+=400;d+=400;}
+ else if(k==='fused_maelstrom'&&cardAttributes.includes('WATER')){a+=400;d+=400;}
+ else if(k==='fused_cyclone_crown'&&cardAttributes.includes('WIND'))a+=400;
+ else if(k==='fused_gaias_bulwark'&&cardAttributes.includes('EARTH')){a+=400;d+=400;}
+ else if(k==='fused_wildfire'&&(c.race==='Pyro'||cardAttributes.includes('FIRE'))){if(c.race==='Pyro')a+=600;if(cardAttributes.includes('FIRE')){a+=200;d+=200;}}
  else if(k==='fused_harpie_nest'&&inSet(0x64)||k==='fused_amazoness_village'&&inSet(0x4)||k==='fused_zaloog_hideout'&&(inSet(0x1a)||card.id===76922029))a+=800;
  else if(k==='fused_necrovalley_throne'&&inSet(0x2e)){a+=800;d+=800;}
  else if(k==='fused_level_up_chain'&&inSet(0x41)||k==='fused_gadget_gadget'&&inSet(0x51))a+=500;

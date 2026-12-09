@@ -80,6 +80,9 @@ RULES={
  'halo':(_races('Fairy'),BROAD),'fang':(_races('Beast','Beast-Warrior'),BROAD),'horn':(_races('Fiend'),BROAD),
  'storm_core':(_races('Pyro','Thunder'),BROAD),'chitin_carapace':(_races('Insect'),BROAD),'moth_brood':(_races('Insect'),BROAD),'photosynthesis':(_races('Plant'),BROAD),'sanctuary_hymn':(_races('Fairy'),COMMON),'parasite_infestation':(_races('Insect'),COMMON),'spring_growth':(_races('Plant'),BROAD),'pollinator':(_races('Plant'),BROAD),'dragon_triumph':(_races('Dragon'),BROAD),'stampede':(_races('Dinosaur'),BROAD),'mimicry':(_races('Reptile'),BROAD),'cold_blood':(_races('Reptile'),BROAD),
  'stone':(_races('Rock'),BROAD),'restless_stone':(_races('Rock'),COMMON),
+ # The user's relic picks of 2026-12-09 (relics_dec9.py).
+ 'infernal_tithe':(_races('Fiend'),BROAD),'infernal_recruiter':(_races('Fiend'),BROAD),'vanguard_call':(_races('Warrior'),BROAD),'inherited_blade':(('equip',),NARROW),
+ 'funeral_pyre':(('attr:FIRE',),BROAD),'riptide':(('attr:WATER',),BROAD),'tailwind':(('attr:WIND',),BROAD),'bedrock':(('attr:EARTH',),BROAD),
  'overcharge':(_races('Thunder'),COMMON),'restless_dead':(_races('Zombie'),COMMON),'divine_might':(_races('Divine-Beast'),NARROW),'desert_sunlight':(_races('Divine-Beast'),NARROW),'seal_of_the_sun':(_races('Divine-Beast'),NARROW),
  'ember':(('attr:FIRE',),BROAD),'tide':(('attr:WATER',),BROAD),'gale':(('attr:WIND',),BROAD),'earth':(('attr:EARTH',),BROAD),
  'light':(('attr:LIGHT',),BROAD),'dark':(('attr:DARK',),BROAD),

@@ -98,6 +98,9 @@ FUSED=[
  ('pack_of_tyrants','Pack of Tyrants',"Dinosaur monsters you control gain 600 ATK. If a Dinosaur monster you control destroys an opponent's monster by battle: You can Special Summon 1 Level 4 or lower Dinosaur monster from your hand. Once per turn, if a Dinosaur monster you control destroys an opponent's monster by battle: It can make a second attack in a row.",'Dark Driceratops',('fossil','stampede')),
  ('perfect_adaptation','Perfect Adaptation',"Reptile monsters you control gain 600 ATK, and are also treated as every Type and Attribute. Once per turn: You can target 1 monster in either GY; the names, Levels, and original ATK/DEF of all Reptile monsters you control become the same as that monster's.",'Gogiga Gagagigo',('mimicry','cold_blood')),
 ]
+# The user's picks of 2026-12-09 (Fiend, Warrior, Fairy, banish, FIRE, WATER, WIND, EARTH, Pyro): relics_dec9.py.
+from relics_dec9 import FUSED as _DEC9_FUSED,FUSED_KEYS as DEC9_KEYS
+FUSED+=_DEC9_FUSED
 RECIPES={key:pieces for key,_,_,_,pieces in FUSED}
 KEYS=frozenset(RECIPES)
 # Sets that fuse once this many of their pieces are owned (2026-11-04: any 3 of the 6 Surgery relics), instead of all of them.
@@ -120,7 +123,7 @@ NEW_KEYS=frozenset({'spell_counter_engine','level_up_chain','terrorking_magnus',
                     'sun_gods_ascension','solar_covenant',
                     'grimoire_of_greed','machine_kings_coating','living_monolith','storm_conduit','eye_of_the_typhoon',
                     'rallying_banner','overkill_streak','duelist_kingdom_rules','ocean_dominion','labyrinth_bastion','vampires_feast',
-                    'pack_of_tyrants','perfect_adaptation'})
+                    'pack_of_tyrants','perfect_adaptation'})|DEC9_KEYS
 CLONE_TOKEN=86871615  # Machine Duplication's token (approved_relic_effects.py)
 UMI,LEGENDARY_OCEAN=22702055,295517
 
@@ -316,6 +319,9 @@ Duel.RegisterEffect(dice,0) end'''
 e:SetTargetRange(LOCATION_HAND|LOCATION_DECK|LOCATION_EXTRA|LOCATION_GRAVE|LOCATION_REMOVED|LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsMonster() end) e:SetValue(ATTRIBUTE_ALL) Duel.RegisterEffect(e,0) end'''
  if key in ('bottomless_purse','grand_bazaar','overkill_streak'):return '' # shop and coin rules only (campaign_expansion, approved_relics.price/rewards)
  if key in ('pack_of_tyrants','perfect_adaptation'):return dec8(key)
+ if key in DEC9_KEYS:
+  from relics_dec9 import fused
+  return fused(key)
  fused=nov29(key)
  if fused is not None:return fused
  if key=='gaia_plate':return stat('EFFECT_UPDATE_DEFENSE',1500)+'''

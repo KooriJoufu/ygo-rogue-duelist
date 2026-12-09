@@ -3767,6 +3767,9 @@ export function smartContext(e,p,L,prompt=null){
     case 'variant_cold_blood':v=statRace(c)==='Reptile'&&[0,1].some(s=>q(s,L.SZONE).some(x=>x&&x.sequence===5&&face(x)))?300:0;break;
     case 'fused_necrovalley_throne':v=setMatch(c,0x2e)?800:0;break;
     case 'fused_gaia_plate':v=1500;break;case 'fused_commoners_crown':v=is(0x10)?1000:0;break;
+    // relics_dec9.py (2026-12-09).
+    case 'fused_inferno_crown':v=hasAttribute(c,'FIRE')?400:0;break;case 'fused_maelstrom':v=hasAttribute(c,'WATER')?400:0;break;
+    case 'fused_gaias_bulwark':v=hasAttribute(c,'EARTH')?400:0;break;case 'fused_wildfire':v=hasAttribute(c,'FIRE')?200:0;break;
     case 'fused_my_pride_and_soul':v=statRace(c)==='Dragon'?800:0;break;
     case 'fused_mass_grave':v=Math.min(1500,100*(q(side,L.GRAVE).filter(x=>data(x).type&1).length+tributesToGrave(c)));break;
     // Nov 29 fused relics (relic_fusions.nov29).
@@ -3825,6 +3828,12 @@ export function smartContext(e,p,L,prompt=null){
     case 'variant_swordsman_oath':v=setMatch(c,0x41)?400:0;break;
     // Fused relics (relic_fusions.py).
     case 'fused_chaos_orb':v=hasAttribute(c,'LIGHT')||hasAttribute(c,'DARK')?400:0;break;
+    // The user's relic picks of 2026-12-09 (relics_dec9.py): permanent bonuses only (Dark Ruler's Court's +300s grow in the duel).
+    case 'fused_dark_rulers_court':v=statRace(c)==='Fiend'?600:0;break;
+    case 'fused_banner_of_the_vanguard':v=['Warrior','Beast-Warrior'].includes(statRace(c))?500:0;break;
+    case 'fused_inferno_crown':v=hasAttribute(c,'FIRE')?400:0;break;case 'fused_maelstrom':v=hasAttribute(c,'WATER')?400:0;break;
+    case 'fused_cyclone_crown':v=hasAttribute(c,'WIND')?400:0;break;case 'fused_gaias_bulwark':v=hasAttribute(c,'EARTH')?400:0;break;
+    case 'fused_wildfire':v=(statRace(c)==='Pyro'?600:0)+(hasAttribute(c,'FIRE')?200:0);break;
     case 'fused_four_elements':v=200*['EARTH','WATER','FIRE','WIND','LIGHT','DARK','DIVINE'].filter(at=>field.some(x=>face(x)&&hasAttribute(x,at))).length;break;
     case 'fused_harpie_nest':v=setMatch(c,0x64)?800:0;break;
     case 'fused_amazoness_village':v=setMatch(c,0x4)?800:0;break;

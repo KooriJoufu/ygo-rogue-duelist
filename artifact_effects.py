@@ -12,6 +12,9 @@ def effect(kind,amount,attribute=''):
  from approved_relic_effects import effect as approved_effect
  result=approved_effect(kind)
  if result is not None:return result
+ from relics_dec9 import effect as dec9_effect
+ result=dec9_effect(kind)
+ if result is not None:return result
  from relic_fusions import effect as fused_effect
  result=fused_effect(kind)
  if result is not None:return result

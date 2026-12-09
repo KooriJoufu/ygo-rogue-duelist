@@ -17,6 +17,7 @@
 
 // Effect description -> the relics that register an activated effect with it.
 export const RELIC_EFFECT_DESCRIPTIONS={
+ 1150:['maelstrom'],                                    // relics_dec9.maelstrom: 3 WATER monsters return an opponent's card
  1110:['mimicry','perfect_adaptation'],                  // variant_relics.gy_copy_ignition: Reptile copies a GY monster
  1117:['jin_trio','ultimate_gate_combination'],          // approved_relic_effects.jin_trio: the Quick Effect negate
  1120:['jin_trio','ultimate_gate_combination'],          // approved_relic_effects.jin_trio: Special Summon Gate Guardian

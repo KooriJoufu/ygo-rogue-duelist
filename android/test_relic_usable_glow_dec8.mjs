@@ -43,7 +43,7 @@ assert.equal(usableRelicsCached(m,ctx(['living_monolith'])),first,'the same prom
 assert.notEqual(usableRelicsCached(idle(),ctx(['living_monolith'])),first,'a new prompt is read again');
 
 // 2. The tables match the Python that registers the effects.
-const py=['approved_relic_effects.py','relic_fusions.py','variant_relics.py','artifact_effects.py'].map(text).join('\n');
+const py=['approved_relic_effects.py','relic_fusions.py','variant_relics.py','artifact_effects.py','relics_dec9.py'].map(text).join('\n');
 for(const [desc,list] of Object.entries(RELIC_EFFECT_DESCRIPTIONS)){
  assert.ok(py.includes(`SetDescription(${desc})`),`relic code registers an effect with description ${desc}`);
  for(const key of list)assert.ok(meta.artifacts[key],`${key} is a relic`);

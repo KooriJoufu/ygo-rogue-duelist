@@ -32236,5 +32236,221 @@
   "en": "Cats Chasing a Bird",
   "kind": "exact",
   "ctx": "opponent name added 2026-12-08 (new opponents)"
+ },
+ {
+  "group": "relic",
+  "en": "Infernal Tithe",
+  "kind": "exact",
+  "ctx": "relic name (infernal_tithe)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time you pay LP or take effect damage, Fiend monsters you control gain 400 ATK until the end of this turn.",
+  "kind": "exact",
+  "ctx": "relic effect (infernal_tithe)"
+ },
+ {
+  "group": "relic",
+  "en": "Infernal Recruiter",
+  "kind": "exact",
+  "ctx": "relic name (infernal_recruiter)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, if a Fiend monster you control is destroyed and sent to your GY: You can add 1 Fiend monster with 1500 or less ATK from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (infernal_recruiter)"
+ },
+ {
+  "group": "relic",
+  "en": "Vanguard Call",
+  "kind": "exact",
+  "ctx": "relic name (vanguard_call)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, when you Normal Summon a Warrior monster: You can Special Summon 1 Level 4 or lower Warrior monster from your hand in Defense Position.",
+  "kind": "exact",
+  "ctx": "relic effect (vanguard_call)"
+ },
+ {
+  "group": "relic",
+  "en": "Inherited Blade",
+  "kind": "exact",
+  "ctx": "relic name (inherited_blade)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, if a monster you control that is equipped with an Equip Spell is destroyed: You can equip that Equip Spell from your GY to another face-up monster you control.",
+  "kind": "exact",
+  "ctx": "relic effect (inherited_blade)"
+ },
+ {
+  "group": "relic",
+  "en": "Funeral Pyre",
+  "kind": "exact",
+  "ctx": "relic name (funeral_pyre)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time a FIRE monster you control is destroyed and sent to your GY: Inflict 600 damage to your opponent.",
+  "kind": "exact",
+  "ctx": "relic effect (funeral_pyre)"
+ },
+ {
+  "group": "relic",
+  "en": "Riptide",
+  "kind": "exact",
+  "ctx": "relic name (riptide)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, if a WATER monster you control is destroyed by battle: Return the monster that destroyed it to the hand.",
+  "kind": "exact",
+  "ctx": "relic effect (riptide)"
+ },
+ {
+  "group": "relic",
+  "en": "Tailwind",
+  "kind": "exact",
+  "ctx": "relic name (tailwind)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, when you Normal or Flip Summon a WIND monster: You can target 1 Spell/Trap your opponent controls; return it to the hand.",
+  "kind": "exact",
+  "ctx": "relic effect (tailwind)"
+ },
+ {
+  "group": "relic",
+  "en": "Bedrock",
+  "kind": "exact",
+  "ctx": "relic name (bedrock)"
+ },
+ {
+  "group": "relic",
+  "en": "Any battle damage your opponent takes from battles involving a Defense Position EARTH monster you control is doubled.",
+  "kind": "exact",
+  "ctx": "relic effect (bedrock)"
+ },
+ {
+  "group": "relic",
+  "en": "Dark Ruler's Court",
+  "kind": "exact",
+  "ctx": "relic name (dark_rulers_court)"
+ },
+ {
+  "group": "relic",
+  "en": "Fiend monsters you control gain 600 ATK. Each time you pay LP or take effect damage, Fiend monsters you control gain 300 ATK. Once per turn, if a Fiend monster is sent to your GY: You can Special Summon 1 Fiend monster with 1500 or less ATK from your Deck.",
+  "kind": "exact",
+  "ctx": "relic effect (dark_rulers_court)"
+ },
+ {
+  "group": "relic",
+  "en": "Banner of the Vanguard",
+  "kind": "exact",
+  "ctx": "relic name (banner_of_the_vanguard)"
+ },
+ {
+  "group": "relic",
+  "en": "Warrior and Beast-Warrior monsters you control gain 500 ATK. Once per turn, when you Normal Summon a Warrior monster: You can Special Summon 1 Warrior monster from your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (banner_of_the_vanguard)"
+ },
+ {
+  "group": "relic",
+  "en": "Legacy of the Sword",
+  "kind": "exact",
+  "ctx": "relic name (legacy_of_the_sword)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, add 1 random Equip Spell from your Deck to your hand. Each time a monster you control that is equipped with 1 or more Equip Spells leaves the field: You can equip those Equip Spells from your GY to other face-up monsters you control. Monsters you control that are equipped with 2 or more Equip Spells can make a second attack during each Battle Phase, and cannot be destroyed by card effects.",
+  "kind": "exact",
+  "ctx": "relic effect (legacy_of_the_sword)"
+ },
+ {
+  "group": "relic",
+  "en": "Heavenly Court",
+  "kind": "exact",
+  "ctx": "relic name (heavenly_court)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, place 1 \"The Sanctuary in the Sky\" from your Deck face-up in your Field Zone. Each time you gain LP: Inflict damage to your opponent equal to the LP you gained, and Fairy monsters you control gain ATK equal to the LP you gained until the end of this turn. Once per turn, while \"The Sanctuary in the Sky\" is face-up on the field: You can Tribute 1 Fairy monster; Special Summon 1 Level 7 or higher Fairy monster from your hand or Deck, ignoring its Summoning conditions.",
+  "kind": "exact",
+  "ctx": "relic effect (heavenly_court)"
+ },
+ {
+  "group": "relic",
+  "en": "Dimensional Sovereign",
+  "kind": "exact",
+  "ctx": "relic name (dimensional_sovereign)"
+ },
+ {
+  "group": "relic",
+  "en": "Monsters you control gain 100 ATK for each banished card. Once per turn, during your Standby Phase: You can banish 1 card from your Deck. Each time a monster you control inflicts battle damage to your opponent: You can target 1 card in either GY; banish it. Once per turn, during your End Phase: You can target 1 of your banished monsters; Special Summon it.",
+  "kind": "exact",
+  "ctx": "relic effect (dimensional_sovereign)"
+ },
+ {
+  "group": "relic",
+  "en": "Inferno Crown",
+  "kind": "exact",
+  "ctx": "relic name (inferno_crown)"
+ },
+ {
+  "group": "relic",
+  "en": "FIRE monsters you control gain 400 ATK/DEF. Each time a FIRE monster you control is destroyed and sent to your GY: Inflict 1000 damage to your opponent. Once per turn, if a FIRE monster you control destroys an opponent's monster by battle: Inflict damage to your opponent equal to half that monster's original ATK.",
+  "kind": "exact",
+  "ctx": "relic effect (inferno_crown)"
+ },
+ {
+  "group": "relic",
+  "en": "Maelstrom",
+  "kind": "exact",
+  "ctx": "relic name (maelstrom)"
+ },
+ {
+  "group": "relic",
+  "en": "WATER monsters you control gain 400 ATK/DEF. Each time a WATER monster you control is destroyed by battle, return the monster that destroyed it to the hand. Once per turn, during your Main Phase, if you control 3 or more face-up WATER monsters: You can target 1 card your opponent controls; return it to the hand.",
+  "kind": "exact",
+  "ctx": "relic effect (maelstrom)"
+ },
+ {
+  "group": "relic",
+  "en": "Cyclone Crown",
+  "kind": "exact",
+  "ctx": "relic name (cyclone_crown)"
+ },
+ {
+  "group": "relic",
+  "en": "WIND monsters you control gain 400 ATK. Each time you Normal or Flip Summon a WIND monster: You can target 1 card your opponent controls; return it to the hand. When an opponent's monster declares an attack on a WIND monster you control, while it is the only monster you control: You can make that attack a direct attack.",
+  "kind": "exact",
+  "ctx": "relic effect (cyclone_crown)"
+ },
+ {
+  "group": "relic",
+  "en": "Gaia's Bulwark",
+  "kind": "exact",
+  "ctx": "relic name (gaias_bulwark)"
+ },
+ {
+  "group": "relic",
+  "en": "EARTH monsters you control gain 400 ATK/DEF. Any battle damage your opponent takes from battles involving a Defense Position EARTH monster you control is doubled. Your opponent must conduct their Battle Phase, if able, and monsters they control must attack, if able. At the start of your opponent's Battle Phase, change all monsters they control to face-up Attack Position.",
+  "kind": "exact",
+  "ctx": "relic effect (gaias_bulwark)"
+ },
+ {
+  "group": "relic",
+  "en": "Wildfire",
+  "kind": "exact",
+  "ctx": "relic name (wildfire)"
+ },
+ {
+  "group": "relic",
+  "en": "Pyro monsters you control gain 600 ATK. FIRE monsters you control gain 200 ATK/DEF. Each time a Pyro monster you control destroys an opponent's monster by battle: Inflict 1000 damage to your opponent.",
+  "kind": "exact",
+  "ctx": "relic effect (wildfire)"
  }
 ]

@@ -305,6 +305,9 @@ from archetype_relics import install as install_archetype_relics
 install_archetype_relics(artifact)
 from artifact_expansion import install as install_artifact_expansion
 install_artifact_expansion(artifact)
+# The user's relic picks of 2026-12-09 (relics_dec9.py).
+from relics_dec9 import install as install_dec9_relics
+install_dec9_relics(artifact)
 # After every piece, so a fused relic's price can add up its pieces.
 from relic_fusions import install as install_relic_fusions
 install_relic_fusions(artifact)
