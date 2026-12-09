@@ -439,16 +439,21 @@ button.gallery-portrait:focus-visible,button.gallery-backdrop:focus-visible{outl
 .pack-money{position:fixed;inset:0;width:100vw;height:100dvh;object-fit:fill;opacity:.65;background-size:100% 100%;background-repeat:no-repeat;background-position:center top}
 /* flag/Discord Nov 30b (Voda): in portrait the 16:9 money rain keeps its shape and repeats down the screen instead of stretching. */
 @media(orientation:portrait){.pack-money{background-size:100% auto;background-repeat:repeat-y}}
-.pack-pull.turned.ultra{border:3px solid #a5f5ff;background:linear-gradient(135deg,#362462,#143747);box-shadow:0 0 18px #af65ff99,0 0 4px #8afaff;animation:pack-flip .35s ease-out,ultra-border 3s .35s steps(30) infinite}
+.pack-pull.turned.ultra{border:3px solid #a5f5ff;background:linear-gradient(135deg,#362462,#143747);box-shadow:0 0 18px #af65ff99,0 0 4px #8afaff;animation:pack-flip .35s ease-out}
+/* The ultra card's purple pulse (shop stutter on Android, 2026-12-09): the border colour and glow it fades to sit on ::before, whose
+   opacity is the only thing that moves. Animating border-color and box-shadow on the card re-ran style, layout and paint on
+   the main thread on every frame of the reveal screen: about 0.65 of each second at 6x CPU, 0.06 with this. Pseudo-elements
+   are not slowed by animation-speed.js, so 3.6s and .42s are the card's old 3s and .35s on screen (60 ms ticks). */
+.pack-pull.turned.ultra::before{content:'';position:absolute;inset:-3px;border:3px solid #c68cff;border-radius:inherit;box-shadow:0 0 24px #bd7bff66,0 0 8px #99faffaa;pointer-events:none;opacity:0;animation:ultra-border 3.6s .42s steps(30) infinite}
 .pack-pull.turned.ultra:after{animation:pack-foil-loop 3s steps(4) infinite}
 @keyframes pack-foil-loop{0%{background-position:150% 0}4%{background-position:149.231% 0}8%{background-position:146.87% 0}12%{background-position:142.845% 0}16%{background-position:137.096% 0}20%{background-position:129.585% 0}24%{background-position:120.304% 0}28%{background-position:109.286% 0}32%{background-position:96.62% 0}36%{background-position:82.459% 0}40%{background-position:67.029% 0}44%{background-position:50.627% 0}48%{background-position:33.612% 0}52%{background-position:16.388% 0}56%{background-position:-.627% 0}60%{background-position:-17.029% 0}64%{background-position:-32.459% 0}68%{background-position:-46.62% 0}72%{background-position:-59.286% 0}76%{background-position:-70.304% 0}80%{background-position:-79.585% 0}84%{background-position:-87.096% 0}88%{background-position:-92.845% 0}92%{background-position:-96.87% 0}96%{background-position:-99.231% 0}100%{background-position:-100% 0}}
 .pack-pull.ultra b{background:linear-gradient(110deg,#b8feff,#d7adff,#a5f5ff);color:#231139}
 .card-sparkles{position:absolute;inset:15% 10% 35%;pointer-events:none;color:#fff;filter:drop-shadow(0 0 4px #96f4ff);font-size:22px;text-align:left;animation:card-twinkle 2.3s steps(2) infinite}
 .card-sparkles em{position:absolute;right:4%;top:38%;font-size:17px}.card-sparkles strong{position:absolute;left:32%;bottom:0;font-size:12px}
-@keyframes ultra-border{0%,100%{border-color:#a5f5ff}50%{border-color:#c68cff;box-shadow:0 0 24px #bd7bff99,0 0 8px #99faff}}
+@keyframes ultra-border{0%,100%{opacity:0}50%{opacity:1}}
 @keyframes card-twinkle{0%{opacity:.25;transform:scale(.9)}4.3478%{opacity:.307;transform:scale(.91)}8.6957%{opacity:.427;transform:scale(.931)}13.0435%{opacity:.574;transform:scale(.956)}17.3913%{opacity:.701;transform:scale(.978)}21.7391%{opacity:.797;transform:scale(.995)}26.087%{opacity:.867;transform:scale(1.007)}30.4348%{opacity:.918;transform:scale(1.016)}34.7826%{opacity:.954;transform:scale(1.022)}39.1304%{opacity:.978;transform:scale(1.026)}43.4783%{opacity:.993;transform:scale(1.029)}47.8261%{opacity:.999;transform:scale(1.03)}52.1739%{opacity:.98;transform:scale(1.026)}56.5217%{opacity:.89;transform:scale(1.011)}60.8696%{opacity:.749;transform:scale(.986)}65.2174%{opacity:.609;transform:scale(.962)}69.5652%{opacity:.498;transform:scale(.943)}73.913%{opacity:.415;transform:scale(.929)}78.2609%{opacity:.355;transform:scale(.918)}82.6087%{opacity:.312;transform:scale(.911)}86.9565%{opacity:.283;transform:scale(.906)}91.3043%{opacity:.264;transform:scale(.902)}95.6522%{opacity:.253;transform:scale(.901)}100%{opacity:.25;transform:scale(.9)}}
 .shop-balance{background:#10232c88;border-radius:12px;gap:2px}.shop-balance>img{width:30px;height:30px}.shop-buy,.shop-buy:disabled{background:#183f507d;border-radius:14px}
-@media(prefers-reduced-motion:reduce){.card-sparkles{display:none}.pack-pull.turned.ultra{animation:none}}
+@media(prefers-reduced-motion:reduce){.card-sparkles{display:none}.pack-pull.turned.ultra,.pack-pull.turned.ultra::before{animation:none}}
 
 /* Primary deck access beside Buy and Next Duel, above the relic shelf. */
 .shop-edit-deck{position:absolute;z-index:3;bottom:12px;left:50%;transform:translateX(-50%);width:clamp(90px,11vw,150px);min-height:42px;padding:8px 5px;background:var(--ui-accent);color:#142735;border:2px solid transparent;border-radius:10px;font-size:clamp(13px,1.5vw,18px);font-weight:800;box-shadow:0 3px 10px #0008}.shop-edit-deck:hover,.shop-edit-deck:focus-visible{background:var(--ui-accent);outline:2px solid var(--ui-accent);outline-offset:2px}
@@ -1280,7 +1285,7 @@ body:has(.tag-room-code){--screen-top:max(18px,calc(var(--safe-top) + 18px))}
 .ios-web .zone img,.ios-web .field-character{filter:none}
 .ios-web .title .smooth-menu .menu-card{animation:none!important;will-change:auto}
 .ios-web .particle,.ios-web .pack-reveal-dust,.ios-web .pack-sparks{display:none}
-.ios-web .shop-product.shop-ultra,.ios-web .shop-product.shop-ultra::before,.ios-web .pack-pull.turned.ultra{animation:none}
+.ios-web .shop-product.shop-ultra,.ios-web .shop-product.shop-ultra::before,.ios-web .pack-pull.turned.ultra,.ios-web .pack-pull.turned.ultra::before{animation:none}
 .ios-web .pack-theatre.opening{animation:none}
 .ios-web .duel-particles,.ios-web .card-sparkles{display:none}
 .ios-web .shop-ultra .product-art::after,.ios-web .pack-pull.turned.ultra::after,.ios-web .tag-choose-opponent>span::before,.ios-web .pack-open img,.ios-web .victory-rays,.ios-web .level-unlock .unlock-lights,.ios-web .level-unlock .unlock-motes i,.ios-web .collector-result-aura{animation:none!important;will-change:auto}

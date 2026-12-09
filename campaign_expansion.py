@@ -886,9 +886,11 @@ def install(g):
   like=set();_arts=set(run.get('artifacts',[]))|{run.get('mirror_copy')}
   # Legendary Shackles likewise grants its own slot below.
   # Toon World now grants a separate guaranteed slot instead of weighting general stock.
+  # One Deck weighting per restock, shared by the stock_sample calls below (relic_affinity.card_multipliers memo).
+  affinity_memo={}
   def stock_sample(cards,count,affinity=None,focus=''):
    # General stock uses the run's deck weighting (relic_affinity.card_multipliers, 2026-11-13); featured stock keeps its theme.
-   boost=archetype_relics.fused_stock_boost(relic_affinity.card_multipliers(cards,run),cards,run) if affinity else {}
+   boost=archetype_relics.fused_stock_boost(relic_affinity.card_multipliers(cards,run,affinity_memo),cards,run) if affinity else {}
    # Mods' card rules (weights.json "card_category" / "single", mod_hooks.card_factors); {} without mods.
    modded=mod_hooks.card_factors(cards,run)
    return sorted(cards,key=lambda c:rng.random()**(1/((4 if c['id'] in like else 1)*card_rarity.weight(c['id'])*boost.get(c['id'],1.0)*modded.get(c['id'],1.0)*shop_rewards.focus_weight(c,focus))),reverse=True)[:count]

@@ -315,9 +315,12 @@ function coinsInside(box,from,n,cascade){
 // and then fades into the shop's own sold look. Called after the shop re-renders.
 export function buy(products,balance,prices){
  const {reduced}=prefs(),lite=prefs().lite||!effectOn('coins'),to=balance?center(balance):null,coin=assetURL('assets/ui/coins.png');
- products.forEach((product,k)=>{
-  const art=product?.querySelector('.product-art');if(!art)return;
-  const {x,y}=center(art),price=prices[k]||10,delay=k*180;
+ // Measured before any coin is added: a coin appended to the page and then the next item measured forced a layout
+ // per bought item (shop stutter, 2026-12-09).
+ const arts=products.map(product=>product?.querySelector('.product-art')||null),centers=arts.map(art=>art&&center(art));
+ arts.forEach((art,k)=>{
+  if(!art)return;
+  const {x,y}=centers[k],price=prices[k]||10,delay=k*180;
   if(to&&!reduced&&!lite)for(let i=0,n=clamp(Math.round(price/12),3,10);i<n;i++){const c=temp('img','fx-coin');c.src=coin;c.alt='';Object.assign(c.style,{left:to.x-13+'px',top:to.y-13+'px'});
    const mx=(x-to.x)/2+(Math.random()-.5)*60,my=Math.min(0,(y-to.y)/2)-60-Math.random()*40;
    play(c,[{opacity:0,translate:'0 0',scale:.7},{opacity:1,translate:`${mx}px ${my}px`,scale:1,offset:.45},{opacity:1,translate:`${x-to.x}px ${y-to.y}px`,scale:.6,offset:.92},{opacity:0,translate:`${x-to.x}px ${y-to.y}px`,scale:.3}],{duration:wall(520),delay:wall(delay+i*35),easing:'ease-in-out',fill:'backwards'})}
@@ -344,16 +347,23 @@ export function reroll(root,previous){
  if(reduced||!effectOn('coins'))return;
  const pools={};for(const src of [...previous,...shopArt(root)])if(src)(pools[kindOf(src)]??=new Set()).add(src);
  let spinning=0;
- arts.forEach((art,i)=>{
-  const img=art.querySelector(':scope>img'),final=img?.getAttribute('src');if(!final)return;
+ // Every image is measured before any reel goes in (shop stutter, 2026-12-09): inserting a reel and then measuring the
+ // next image forced a layout of the whole shop per item, about 0.7 s at 6x CPU for 16 items.
+ const items=arts.map((art,i)=>{
+  const img=art.querySelector(':scope>img'),final=img?.getAttribute('src');if(!final)return null;
+  if(lite)return {art,img,final};
+  return {art,img,final,box:pageRect(img),left:img.offsetLeft,top:img.offsetTop,z:getComputedStyle(img).zIndex};
+ });
+ items.forEach((item,i)=>{
+  if(!item)return;const {art,img,final}=item;
   if(lite){img.animate([{opacity:0,translate:'0 -8px'},{opacity:1,translate:'0 0'}],{duration:wall(220),delay:wall(i*25),fill:'backwards'});return}
-  const box=pageRect(img),height=box.height;if(!height)return;
+  const box=item.box,height=box.height;if(!height)return;
   const pool=[...(pools[kindOf(final)]||[])].filter(s=>s!==final),spins=4+Math.floor(i/3);
   // A random order each spin (2026-11-05); the final art never passes by before it lands.
   const srcs=[previous[i]||final,...Array.from({length:spins-1},()=>pool.length?pool[Math.floor(Math.random()*pool.length)]:final),final];
   const reel=document.createElement('div'),strip=document.createElement('div');reel.className='fx-reel';reel.setAttribute('aria-hidden','true');
   // The reel takes the image's place in the stacking order, so slots that layer their art still show it.
-  img.after(reel);Object.assign(reel.style,{left:img.offsetLeft+'px',top:img.offsetTop+'px',width:box.width+'px',height:height+'px',zIndex:getComputedStyle(img).zIndex});reel.style.setProperty('--h',height+'px');
+  img.after(reel);Object.assign(reel.style,{left:item.left+'px',top:item.top+'px',width:box.width+'px',height:height+'px',zIndex:item.z});reel.style.setProperty('--h',height+'px');
   for(const src of srcs){const s=document.createElement('img');s.src=src;s.alt='';strip.append(s)}
   reel.append(strip);art.classList.add('fx-spinning');spinning++;
   const end=-(srcs.length-1)*height;
