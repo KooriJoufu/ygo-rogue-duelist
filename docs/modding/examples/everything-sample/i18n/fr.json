@@ -1,0 +1,12 @@
+{
+  "ui": {
+    "Storm Forecast": "Prévisions orageuses",
+    "What the Everything Sample adds.": "Ce qu'ajoute l'Everything Sample."
+  },
+  "cards": {
+    "201300002": [
+      "Sentinelle des Bourrasques",
+      "Elle chevauche la première rafale de chaque tempête et ne se pose qu'une fois la tempête passée."
+    ]
+  }
+}

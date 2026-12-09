@@ -1,0 +1,10 @@
+{
+  "screens": {
+    "shop": [
+      "ygo-tf3-11"
+    ]
+  },
+  "opponents": {
+    "storm_warden": "ygo-tf3-08"
+  }
+}

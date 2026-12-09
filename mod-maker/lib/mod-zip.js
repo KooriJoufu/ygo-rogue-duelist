@@ -13,11 +13,39 @@ export function cleanPath(name){
  return parts.join('/');
 }
 
-// Returns Map(path -> Uint8Array). Folders are skipped. A ZIP made by zipping the mod's folder (every path starts
-// with the same folder and mod.json is inside it) is read as if the files were at the top.
+// Returns Map(path -> Uint8Array). Folders are skipped. Hand-made ZIPs are tidied so they install as they are
+// (user 2026-12-09: "for the player it will be press and play"):
+// - a ZIP made by zipping the mod's folder, even inside more folders, is read from the folder that holds mod.json;
+// - what macOS, Windows and Linux add on their own (__MACOSX/, .DS_Store, ._ files, Thumbs.db, desktop.ini) is left out;
+// - Mod.json, MOD.JSON and mod.json.txt (Windows hides the .txt Notepad adds) count as mod.json;
+// - text files saved as UTF-16 ("Unicode" in Notepad) or with a UTF-8 BOM are turned into plain UTF-8.
+const JUNK=/(^|\/)(__MACOSX\/|\.DS_Store$|\._[^/]*$|Thumbs\.db$|desktop\.ini$|\.git\/)/i,TEXT=/\.(json|ydk|lua|js|mjs|py|css|md|txt)$/i;
+const NOT_ZIP=[[[0x52,0x61,0x72,0x21],'a RAR archive'],[[0x37,0x7a,0xbc,0xaf],'a 7z archive'],[[0x1f,0x8b],'a .gz/.tar.gz archive']];
+function plainText(data){
+ if(data[0]===0xEF&&data[1]===0xBB&&data[2]===0xBF)return data.slice(3);
+ const le=data[0]===0xFF&&data[1]===0xFE,be=data[0]===0xFE&&data[1]===0xFF;
+ if(!le&&!be)return data;
+ return new TextEncoder().encode(new TextDecoder(le?'utf-16le':'utf-16be').decode(data.subarray(2)));
+}
+function tidy(files){
+ for(const k of [...files.keys()])if(JUNK.test(k))files.delete(k);
+ const top=k=>{const name=k.split('/').pop(),dir=k.slice(0,k.length-name.length);return /^mod\.json(\.txt)?$/i.test(name)?dir:null};
+ if(!files.has('mod.json')){
+  // The shallowest folder holding mod.json; every file must be inside it.
+  const dirs=[...files.keys()].map(top).filter(d=>d!==null).sort((a,b)=>a.split('/').length-b.split('/').length);
+  const root=dirs[0];
+  if(root!==undefined&&dirs.filter(d=>d.split('/').length===root.split('/').length).length===1&&[...files.keys()].every(k=>k.startsWith(root))){
+   const out=new Map();for(const [k,v] of files){const rel=k.slice(root.length);out.set(top(rel)===''?'mod.json':rel,v)}
+   files=out;
+  }
+ }
+ for(const [k,v] of files)if(TEXT.test(k))files.set(k,plainText(v));
+ return files;
+}
 export async function readZip(input){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input instanceof Blob?await input.arrayBuffer():input);
  if(bytes.length>MAX_MOD_BYTES)throw Error('This mod is larger than 256 MB.');
+ for(const [magic,what] of NOT_ZIP)if(magic.every((b,i)=>bytes[i]===b))throw Error(`This file is ${what}, not a ZIP. Unpack it and zip the mod's files again as a .zip (Deflate compression).`);
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  let end=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(view.getUint32(i,true)===0x06054b50){end=i;break}
  if(end<0)throw Error('This file is not a ZIP archive.');
@@ -28,21 +56,17 @@ export async function readZip(input){
   if(view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true),local=view.getUint32(p+42,true);
   const rawName=utf8.decode(bytes.subarray(p+46,p+46+nameLength));p+=46+nameLength+extraLength+commentLength;
-  if(rawName.endsWith('/'))continue;
+  if(/[\/\\]$/.test(rawName))continue;
   if(flags&1)throw Error('Encrypted ZIP archives are not supported.');
   const name=cleanPath(rawName);if(!name)throw Error('The mod contains an unsafe file path: '+rawName);
   if(view.getUint32(local,true)!==0x04034b50)throw Error('The ZIP archive is damaged.');
   const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true),packed=bytes.subarray(start,start+size);
   total+=plain;if(total>MAX_MOD_BYTES)throw Error('This mod unpacks to more than 256 MB.');
-  let data;if(method===0)data=packed.slice();else if(method===8)data=await pipe(packed,new DecompressionStream('deflate-raw'));else throw Error('Unsupported compression in '+name+'. Save the ZIP with normal (Deflate) compression.');
+  let data;if(method===0)data=packed.slice();else if(method===8)data=await pipe(packed,new DecompressionStream('deflate-raw'));else throw Error('Unsupported compression in '+name+'. Save the ZIP with normal (Deflate) compression (in 7-Zip: Archive format "zip", Compression method "Deflate").');
   if(data.length!==plain||crc32(data)!==crc)throw Error('The ZIP archive is damaged: '+name);
   files.set(name,data);
  }
- if(!files.has('mod.json')){
-  const roots=new Set([...files.keys()].map(k=>k.split('/')[0]));
-  if(roots.size===1){const root=[...roots][0]+'/';if(files.has(root+'mod.json'))return new Map([...files].map(([k,v])=>[k.slice(root.length),v]))}
- }
- return files;
+ return tidy(files);
 }
 
 const STORED=/\.(jpe?g|png|webp|gif|m4a|mp3|ogg|mp4|webm|zip|gz)$/i;

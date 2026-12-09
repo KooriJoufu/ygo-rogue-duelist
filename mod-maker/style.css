@@ -94,6 +94,7 @@ details.code-field>summary{cursor:pointer;display:flex;align-items:center;gap:8p
 .tile-head{background:transparent;border:0;justify-content:flex-start;text-align:left;padding:12px;gap:12px}.tile-head>span{display:grid}.tile-head small{color:var(--muted)}
 .tile-icon{width:34px;height:34px;padding:6px;border-radius:9px;background:#183f50;color:var(--accent)}
 .tile-actions{padding:0 12px 12px}.home-foot{margin-top:18px}
+.example-base{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 14px;border:1px solid var(--accent);border-radius:11px;background:var(--panel)}.example-base>div{display:grid;gap:2px}.example-base small{color:var(--muted)}
 .shelf{margin:12px 0}.shelf-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.shelf-cards{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
 .shelf-card{padding:0;background:transparent;border:0;flex:none;border-radius:10px;transition:transform .12s}.shelf-card:hover{background:transparent;transform:translateY(-3px)}.shelf-card:hover .card-canvas,.shelf-card:focus-visible .card-canvas{box-shadow:0 0 0 2px #bcdff6,0 8px 24px #0008}.shelf-card .card-face{width:150px;font-size:7px}
 /* Cards tab */

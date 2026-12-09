@@ -1,0 +1,51 @@
+{
+  "_guide": "New cards go in add (IDs 201,000,000 to 299,999,999). effects are blocks: the card text is written from them. packs and decks say where a card goes. change edits a game card by its ID (text and stats, data for duels).",
+  "add": [
+    {
+      "id": 201300001,
+      "name": "Tempest Charge",
+      "type": "Spell Card",
+      "race": "Quick-Play",
+      "desc": "",
+      "effects": [
+        {
+          "kind": "activated",
+          "acts": [
+            {
+              "k": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "packs": [
+        {
+          "pack": "MOD-TEMPEST",
+          "rarity": "Rare"
+        }
+      ]
+    },
+    {
+      "id": 201300002,
+      "name": "Gale Sentinel",
+      "type": "Normal Monster",
+      "race": "Winged Beast",
+      "attribute": "WIND",
+      "level": 4,
+      "atk": 1600,
+      "defense": 1200,
+      "desc": "It rides the first gust of every storm and never lands until the storm is over.",
+      "packs": [
+        "MOD-TEMPEST"
+      ]
+    }
+  ],
+  "change": {
+    "76812113": {
+      "atk": 1400,
+      "data": {
+        "attack": 1400
+      }
+    }
+  }
+}

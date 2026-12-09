@@ -1,0 +1,25 @@
+{
+  "levels": {
+    "7": {
+      "description": "Tempest Level: opponents gain 200 ATK; every boss brings Howling Gale",
+      "opponent_blocks": [
+        {
+          "when": {
+            "k": "always"
+          },
+          "do": [
+            {
+              "k": "boost_atk",
+              "n": 200
+            }
+          ]
+        }
+      ],
+      "curses": {
+        "forced": [
+          "howling_gale"
+        ]
+      }
+    }
+  }
+}

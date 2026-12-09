@@ -8,6 +8,12 @@ import {icon} from './icons.js';
 import {relicChips,duelistOptions,loadoutOptions,namePicker,relicList,relicOptions,relicKind} from './pickers.js';
 import {ask,toast as say} from './ui.js';
 import {weightsSections,setWeightsChange,categoryOptions} from './weights-editor.js';
+import {cosmeticEditors,COSMETIC_PAGES} from './pages/cosmetics.js';
+import {RANDOMIZER_PAGES,setRandomizerChange} from './randomizer-editor.js';
+import {eventsPlus} from './pages/events-plus.js';
+import {modesEditor,modeOptions} from './pages/modes.js';
+import {updateFields} from './pages/mod-updates.js';
+import {deckRulesEditor,packShopFields,relicShopFields,unlockField,achievementUnlocksField,setDeckShopChange} from './deck-shop-editor.js';
 
 export let game=null;
 export function setGame(data){game=data}
@@ -76,8 +82,10 @@ const range=(key,label,hint)=>({key,label,type:'custom',narrow:true,render:obj=>
 }});
 const checkbox=(key,label,on,off)=>({key,label,type:'custom',narrow:true,render:o=>{const b=el('input',{type:'checkbox'});b.checked=on(o);b.onchange=()=>{off(o,b.checked);changed()};return el('div',{class:'field field-inline'},b,el('label',{text:label}))}});
 let changed=()=>{};
-export function onSchemaChange(fn){changed=fn;setWeightsChange(fn)}
+export function onSchemaChange(fn){changed=fn;setWeightsChange(fn);setRandomizerChange(fn);setDeckShopChange(fn)}
 
+// Rewards, more moments, in-duel events, more conditions, options, feats, boss intros and curses (pages/events-plus.js).
+const PLUS=eventsPlus({el,range,amount,picture,sound,changed:()=>changed(),project,game:()=>game,packs,group:(...a)=>group(...a)});
 const CONDITIONS=[
  {key:'character',label:'Character',type:'select',options:characters},
  {key:'opponent',label:'Opponent',type:'select',options:opponents},
@@ -86,6 +94,8 @@ const CONDITIONS=[
  range('duel','Duel number (1-9)'),
  {key:'boss',label:'Boss duel',type:'custom',narrow:true,render:obj=>{const s=el('select',{},el('option',{value:'',text:'—'}),el('option',{value:'true',text:'Only boss duels'}),el('option',{value:'false',text:'Never boss duels'}));s.value=obj.boss===undefined?'':String(obj.boss);s.onchange=()=>{if(s.value==='')delete obj.boss;else obj.boss=s.value==='true';changed()};return el('div',{class:'field'},el('label',{text:'Boss duel'}),s)}},
  {key:'relic',label:'Only if the player owns this relic',type:'select',options:relics},
+ ...PLUS.conditions,
+ {key:'mode',label:'Mode',type:'select',options:modeOptions},
  {key:'chance',label:'Chance (0-1)',type:'number',min:0,max:1,step:0.05},
 ];
 let formOf=null;
@@ -93,7 +103,7 @@ export function setForm(f){formOf=f}
 const group=(title,make,iconName)=>(obj,rerender,key)=>{const box=el('fieldset',{class:'list group'},el('div',{class:'list-head'},el('strong',{text:title})));obj[key]??={};box.append(formOf(make(obj),obj[key],rerender));return box};
 const ifFields={key:'if',label:'Only when',type:'custom',render:(obj,rerender)=>group('Only when (empty: always)',()=>CONDITIONS)(obj,rerender,'if')};
 
-const WHEN=[['run_start','A run starts'],['duel_start','A duel starts'],['duel_won','A duel is won'],['duel_lost','A duel is lost'],['boss_won','A boss is beaten'],['run_won','A run is won'],['run_lost','A run is lost']];
+const WHEN=[['run_start','A run starts'],['duel_start','A duel starts'],['duel_won','A duel is won'],['duel_lost','A duel is lost'],['boss_won','A boss is beaten'],['run_won','A run is won'],['run_lost','A run is lost'],...PLUS.moments];
 const RULE_LUA=()=>'-- Runs at the start of the duels this rule applies to.\n-- Player 0 is the player, 1 the opponent.\nDuel.Recover(0,500,REASON_EFFECT)\n';
 const ruleLuaPath=()=>{let n=1;while(project.text[`rules/rule-${n}.lua`]!=null)n++;return `rules/rule-${n}.lua`};
 // A rule's own Python (do.python): apply(run, info) runs at the rule's trigger in the game (mod_hooks.py _code).
@@ -180,6 +190,7 @@ const doFields=when=>[
    {key:'master_rule',label:'Master Rule',type:'select',numeric:true,options:[[1,'Master Rule 1 (the game\'s)'],[2,'Master Rule 2']]},
    {key:'lua',label:'Lua for this rule (code)',type:'code',pathKey:'lua',newPath:ruleLuaPath,template:RULE_LUA,placeholder:'rules/storm.lua',hint:'Runs at the start of each duel this rule applies to. Paste an EDOPro Lua snippet.'}]:[]),
  ...(['duel_won','duel_lost','boss_won'].includes(when)?[amount('coins','Coins'),{key:'heal',label:'Heal LP',type:'number'},amount('lp','Life points')]:[]),
+ ...PLUS.ruleRewards(when),
  {key:'count',label:'Add 1 to the counter',type:'text',placeholder:'bosses_beaten',hint:'Achievements and unlocks read it as mod:<name>.'},
  {key:'python',label:when==='duel_start'?'Python for this rule, before the duel (code)':'Python for this rule (code)',type:'code',pathKey:'python',ext:'.py',newPath:rulePyPath,template:rulePy(when),placeholder:'rules/my-rule.py',
   hint:when==='duel_start'?'Runs as the duel is set up (LP, opening hands), before the Lua above runs in the duel. Anything the fields above cannot do.':'Runs at this trigger, after the fields above: anything they cannot do. Players are asked to trust the mod.'},
@@ -309,7 +320,8 @@ const relicFields=[
  {key:'amount',label:'Amount',type:'number',show:r=>!r.blocks?.length&&!!r.effect},{key:'filter',label:'Only for (Type or Attribute)',type:'text',list:'dl-filters',show:r=>!r.blocks?.length&&!!r.effect},
  {key:'_lua',label:'Or a Lua script (code)',type:'code',path:r=>r.key?`relics/${r.key}.lua`:null,template:r=>RELIC_LUA(r.key),need:'Give the relic a key first.',hint:'Runs in every duel while the player owns the relic.'},
  relicPyField(r=>r.key?`relics/${r.key}.py`:null,r=>r.name||r.key,null,'Coins, Life Points and shop amounts outside duels, beside the effect above. Players are asked to trust the mod.'),
- {key:'description',label:'Text (empty: written from the blocks or effect)',type:'textarea'}];
+ {key:'description',label:'Text (empty: written from the blocks or effect)',type:'textarea'},
+ ...relicShopFields];
 
 // ---- Curses (curses.json, user 2026-12-07): the same blocks or Lua as relics, for one duel ------------------------------
 const CURSE_LUA=name=>`-- Runs in the boss duel ${name} is on (the player is 0, the boss is 1).\n-- Example: the boss gains 1000 LP at the start of the duel.\nDuel.Recover(1,1000,REASON_EFFECT)\n`;
@@ -361,7 +373,7 @@ function gameRelicCode(k,relic,rerender){
 }
 
 // ---- Duelists ---------------------------------------------------------------------------------------------------------
-function LOADOUT(){return [{key:'name',label:'Name',type:'text'},{key:'starting_relic',label:'Starting relic',type:'select',options:relics},{key:'supporting_packs',label:'Supporting packs (2)',type:'strings',list:'dl-packs'},signatures(),{key:'unlock_level',label:'Unlocks at Challenge Level (0 = open)',type:'number',min:0,max:6},
+function LOADOUT(){return [{key:'name',label:'Name',type:'text'},{key:'starting_relic',label:'Starting relic',type:'select',options:relics},{key:'supporting_packs',label:'Supporting packs (2)',type:'strings',list:'dl-packs'},signatures(),{key:'unlock_level',label:'Unlocks at Challenge Level (0 = open)',type:'number',min:0,max:6,show:l=>!l.unlock},unlockField('Or locked until an achievement / condition (instead of a level)'),
  {key:'background',label:'Background',type:'asset',kind:'image',...underAssets,placeholder:'backgrounds/storm.jpg',suggest:(o,f)=>`assets/backgrounds/${f.name}`}]}
 const duelistFields=[
  {key:'name',label:'Name',type:'text'},{key:'key',label:'Key (how mods name it)',type:'text',placeholder:'aria'},
@@ -377,7 +389,7 @@ const duelistFields=[
  signatures(),
  {key:'loadouts',label:'Loadouts 2 and 3',icon:'pack',type:'list',itemLabel:'Loadout',addLabel:'Add a loadout',fields:LOADOUT(),title:l=>l.name||'Loadout',thumb:l=>l.background?thumbOf('assets/'+l.background):null},
  {type:'section',label:'Unlock',icon:'level'},
- {key:'unlock',label:'Unlock rule (empty: unlocked from the start)',type:'json',placeholder:'{"metric": "won_as:0", "target": 1, "description": "Win a run with Yami Yugi"}'}];
+ unlockField('Locked until (empty: unlocked from the start)')];
 
 // A game duelist's loadouts, picked by name (characters.json change.<id>.loadouts.<n>; game: mod_hooks._change_loadout).
 const shownLoadout=new WeakMap();
@@ -438,6 +450,8 @@ const opponentFields=[
  {key:'name',label:'Name',type:'text'},{key:'key',label:'Key (how mods name it)',type:'text',placeholder:'storm_mage'},
  {key:'sprite',label:'Portrait',type:'asset',kind:'image',own:true,...underAssets,placeholder:'characters/storm-mage.png',suggest:(c,f,ext)=>c.key?`assets/characters/${c.key}.${ext}`:null,need:'Give the opponent a key first.'},
  {key:'race',label:'Type',type:'select',options:RACES},{key:'attribute',label:'Attribute',type:'select',options:ATTRIBUTES},
+ // The game needs a pack for every new character, opponents too (mod_hooks._add_character), and so does the check.
+ {key:'pack',label:'Character pack',type:'select',options:packs,hint:'Every duelist has one, opponents too: a game pack or one of this mod.'},
  tierDecks];
 function parseYdk(text){const out={main:[],extra:[],side:[]};let part='main';for(const raw of String(text||'').split(/\r?\n/)){const l=raw.trim();if(l==='#main')part='main';else if(l==='#extra')part='extra';else if(l==='!side')part='side';else if(/^\d+$/.test(l))out[part].push(Number(l))}return out}
 // A card list as the game's deck editor exports it ("MAIN DECK (40)", "3x Dark Magician [46986414]", ... "CHANGES"), or
@@ -567,6 +581,8 @@ export const EDITORS=[
   {key:'id',label:'Mod ID',type:'text',hint:'2-40 lowercase letters, digits, - or _. The same ID replaces an installed mod (an update).'},{key:'author',label:'Author',type:'text'},
   {key:'icon',label:'Icon',type:'asset',kind:'image',own:true,noText:true,square:256,maxBytes:1048576,suggest:(m,f,ext)=>`icon.${ext}`,hint:'Shown on the left of the mod in the game\'s Mod Manager. Square, 256 × 256 is plenty, up to 1 MB.'},
   {key:'description',label:'Description',type:'textarea'},
+  ...PLUS.optionFields,
+  ...updateFields({changed:()=>changed()}),
   {type:'section',label:'Saves and other mods',icon:'save'},
   {key:'separateSave',label:'Use its own save (the normal save is not touched while it is on)',type:'bool',wide:true},
   {key:'requires',label:'Needs these mods on (IDs)',type:'strings'},{key:'loadAfter',label:'Loads after these mods (IDs)',type:'strings'},
@@ -583,11 +599,13 @@ export const EDITORS=[
    {key:'_cards',label:'Cards',type:'custom',render:p=>packCards(p,null)},
    {key:'draft_only',label:'Character pack only (not in the shop)',type:'bool',rerender:true},
    {key:'reward_pack',label:'Pack the shop gives instead',type:'select',options:packs,show:p=>p.draft_only},
-   {key:'starting',label:'Duelists who start with it',type:'list',itemLabel:'Duelist',copy:false,fields:[{key:'character',label:'Duelist',type:'select',numeric:true,options:()=>game.characters.map(c=>[c.id,c.name])},{key:'loadout',label:'Loadout',type:'select',numeric:true,options:[[0,'1 (main)'],[1,'2']]},{key:'copies',label:'Copies',type:'number',min:1,max:4}]}],
+   {key:'starting',label:'Duelists who start with it',type:'list',itemLabel:'Duelist',copy:false,fields:[{key:'character',label:'Duelist',type:'select',numeric:true,options:()=>game.characters.map(c=>[c.id,c.name])},{key:'loadout',label:'Loadout',type:'select',numeric:true,options:[[0,'1 (main)'],[1,'2']]},{key:'copies',label:'Copies',type:'number',min:1,max:4}]},
+   ...packShopFields],
    title:p=>`${p.name||'New pack'} · ${p.id||'no ID'}`},
   {key:'change',label:'Changed game packs',icon:'rule',type:'map',keyLabel:'Pack',keyOptions:()=>game.packs.map(p=>[p.id,`${p.name} (${p.id})`]),addLabel:'Change a game pack',title:()=>'',fields:k=>[
    {key:'name',label:'Name',type:'text',placeholder:game.packs.find(p=>p.id===k)?.name||''},{key:'shop_chance',label:'Shop chance',type:'number',step:0.05},
-   {key:'_cards',label:'Cards',type:'custom',render:p=>packCards(p,game.packs.find(x=>x.id===k))}]}]},
+   {key:'_cards',label:'Cards',type:'custom',render:p=>packCards(p,game.packs.find(x=>x.id===k))},
+   ...packShopFields]}]},
  {id:'duelists',title:'Playable duelists',icon:'duelist',file:'characters.json',fields:[
   {key:'add',label:'New playable duelists',icon:'duelist',type:'list',itemLabel:'Duelist',addLabel:'Add a playable duelist',itemIcon:'duelist',filter:c=>c.playable!==false,empty:'No playable duelists yet. Opponents are on "Opponents & decks".',thumb:c=>c.sprite?thumbOf('assets/'+c.sprite):null,fields:duelistFields,title:c=>`${c.name||'New duelist'} · ${c.key||'no key'}`},
   {key:'change',label:'Changed game duelists',icon:'rule',type:'map',keyLabel:'Duelist',keyOptions:()=>game.characters.map(c=>[String(c.id),c.name]),addLabel:'Change a game duelist',title:()=>'',fields:key=>[
@@ -617,7 +635,8 @@ export const EDITORS=[
    {key:'_game',type:'custom',render:(relic,rerender)=>gameRelicCode(k,relic,rerender)},
    {key:'_lua',label:'Lua script (code)',type:'code',path:()=>`relics/${k}.lua`,template:()=>`-- Runs in every duel while the player owns ${game.relics.find(r=>r.key===k)?.name||k} (the player is 0),\n-- beside the relic's own effect (or instead of it, with the box below).\n`,hint:'Players are asked to trust the mod.'},
    relicPyField(()=>`relics/${k}.py`,()=>game.relics.find(r=>r.key===k)?.name||k,game.relics.find(r=>r.key===k),game.relics.find(r=>r.key===k)?.outside?'This relic works outside duels: write what it does there. With the box below on, the game\'s own effect stops and only this runs.':'Coins, Life Points and shop amounts outside duels. Players are asked to trust the mod.'),
-   {key:'replace',label:'The code and blocks replace the relic\'s own effect',type:'bool',wide:true,hint:'On: the game\'s effect stops, in duels and outside them, and only yours runs. Off: yours runs beside it.'}]},
+   {key:'replace',label:'The code and blocks replace the relic\'s own effect',type:'bool',wide:true,hint:'On: the game\'s effect stops, in duels and outside them, and only yours runs. Off: yours runs beside it.'},
+   ...relicShopFields]},
   {key:'remove',label:'Never offered',type:'custom',render:o=>el('div',{class:'field wide'},el('label',{text:'Never offered'}),relicChips(()=>o.remove||[],l=>{if(l.length)o.remove=l;else delete o.remove;changed()},{label:'Never offer a relic…'}))}]},
  {id:'curses',title:'Curses',icon:'curse',file:'curses.json',fields:[
   {key:'_about',type:'custom',render:()=>el('p',{class:'hint wide',text:'Curses come with boss duels, like the game\'s own: new curses join the same pool. An effect lasts the duel it is on, so curses take duel blocks only (no shop or after-duel blocks).'})},
@@ -661,6 +680,7 @@ export const EDITORS=[
   {key:'categories',label:'Relic groups (older format)',type:'map',keyLabel:'Group',newKey:'group',show:o=>!!o.categories,fields:[{key:'name',label:'Name',type:'text'},{key:'multiplier',label:'Always multiply by',type:'number',step:0.1},
    {key:'_relics',type:'custom',render:c=>el('div',{class:'field wide'},el('label',{text:'Relics'}),relicChips(()=>c.relics||[],l=>{if(l.length)c.relics=l;else delete c.relics;changed()}))}]},
   {key:'_tuning',type:'custom',render:o=>weightsSections.tuningField(o)}]},
+ deckRulesEditor,
  {id:'run',title:'Run rules',icon:'rule',file:'run.json',fields:[
   {key:'rules',label:'Rules',type:'list',itemLabel:'Rule',addLabel:'Add a rule',make:()=>({when:'duel_start',if:{},do:{}}),fields:RULE,title:r=>WHEN.find(w=>w[0]===r.when)?.[1]||'Rule',itemIcon:'rule'},
   {key:'duels',label:'Who comes in which duel',type:'map',keyLabel:'Duel (1-9 or boss)',newKey:'1',fields:[
@@ -668,22 +688,29 @@ export const EDITORS=[
    {key:'decks',label:'Decks ({"opponent id": "deck name"})',type:'json'}]}]},
  {id:'bosses',title:'Boss rules',icon:'boss',file:'bosses.json',rootMap:{keyLabel:'Opponent ID or key',newKey:'1',title:k=>game.opponents.find(o=>String(o.id)===k)?.name||'',fields:[
   {key:'only_boss',label:'Only when they are the boss',type:'bool',wide:true},
-  ...['duel_start','duel_won','duel_lost','boss_won'].map(when=>({key:when,label:WHEN.find(w=>w[0]===when)[1],type:'custom',render:(obj,rerender)=>group(WHEN.find(w=>w[0]===when)[1],()=>doFields(when))(obj,rerender,when)}))]}},
+  ...['duel_start','duel_won','duel_lost','boss_won'].map(when=>({key:when,label:WHEN.find(w=>w[0]===when)[1],type:'custom',render:(obj,rerender)=>group(WHEN.find(w=>w[0]===when)[1],()=>doFields(when))(obj,rerender,when)})),
+  ...PLUS.bossFields]}},
  {id:'levels',title:'Challenge Levels',icon:'level',file:'challenges.json',fields:[
   {key:'levels',label:'Levels',type:'map',keyLabel:'Level',keyOptions:levelOptions,addLabel:'Change or add a level',title:k=>Number(k)>6?'New level':'',fields:[
    {key:'description',label:'Text (what the level adds)',type:'text',wide:true},
    levelBlocks('blocks','Your effects from this level up','Effects for you in every duel and run at this level or higher, made of relic blocks (shop blocks too).'),
    levelBlocks('opponent_blocks','Opponent effects from this level up','Effects for every opponent at this level or higher, as if they owned a relic made of these blocks (duel blocks only).'),
+   PLUS.levelCurses,
    {key:'rules',label:'Rules from this level up',type:'list',itemLabel:'Rule',addLabel:'Add a rule',make:()=>({when:'duel_start',if:{},do:{}}),fields:RULE,title:r=>WHEN.find(w=>w[0]===r.when)?.[1]||'Rule'}]}]},
+ // Easy / Endless tuning and new modes (modes.json; pages/modes.js), 2026-12-09.
+ modesEditor({RULE,WHEN,levelBlocks,changed:()=>changed()}),
  {id:'achievements',title:'Achievements',icon:'trophy',file:'achievements.json',fields:[
   {key:'add',label:'New achievements',icon:'trophy',type:'list',itemLabel:'Achievement',addLabel:'Add an achievement',itemIcon:'trophy',thumb:a=>a.image?thumbOf('assets/'+a.image):null,fields:[
    {key:'name',label:'Name',type:'text'},{key:'id',label:'ID',type:'text'},{key:'description',label:'Description',type:'text',wide:true},
    {key:'metric',label:'Counts',type:'text',list:'dl-metrics',hint:'mod:<your counter>, won_as:<duelist>, or a game number (wins, runs...).'},
    {key:'target',label:'Target',type:'number'},{key:'reward',label:'Reward text',type:'text'},
-   {key:'image',label:'Picture',type:'asset',kind:'image',...underAssets,placeholder:'achievements/storm.png',suggest:(a,f,ext)=>`assets/achievements/${a.id?slug(a.id)+'.'+ext:f.name}`}],title:a=>a.name||'Achievement'}]},
+   {key:'image',label:'Picture',type:'asset',kind:'image',...underAssets,placeholder:'achievements/storm.png',suggest:(a,f,ext)=>`assets/achievements/${a.id?slug(a.id)+'.'+ext:f.name}`},
+   achievementUnlocksField],title:a=>a.name||'Achievement'}]},
+ PLUS.featsEditor,
  {id:'events',title:'Events & emotes',icon:'event',file:'events.json',fields:[
   {key:'events',label:'Events',icon:'event',type:'list',itemLabel:'Event',addLabel:'Add an event',itemIcon:'event',fields:[
-   {key:'on',label:'When',type:'select',options:[['title','The game has started'],['screen','A screen opens'],['run_start','A run starts'],['duel_start','A duel starts'],['duel_won','A duel is won'],['duel_lost','A duel is lost'],['boss_won','A boss is beaten'],['shop','The shop opens'],['run_won','A run is won'],['run_lost','A run is lost']]},
+   {key:'on',label:'When',type:'select',rerender:true,options:()=>Object.entries(EVENT_NAMES)},
+   ...PLUS.eventFields,
    {key:'screen',label:'Only on this screen',type:'select',options:SCREENS},
    {key:'once',label:'How often',type:'select',empty:'Every time',options:[['run','Once per run'],['ever','Once ever']]},
    ifFields,
@@ -702,23 +729,30 @@ export const EDITORS=[
   {key:'screen',label:'Screen',type:'select',empty:'Every screen',options:SCREENS},{key:'selector',label:'Elements (CSS selector)',type:'text',placeholder:'.title-version'},
   {key:'text',label:'New text',type:'text'},{key:'class',label:'Add class',type:'text'},{key:'hide',label:'Hide them',type:'bool'},{key:'style',label:'Style',type:'json',placeholder:'{"color": "#bcdff6"}'}]},
   extra:[{...fixedCode('ui/style.css','Styles for every screen (ui/style.css)','CSS, not code: it installs without a question. New styles and screen changes go here; pictures in url(...) can be files of the mod.'),optional:false,open:true}]},
+ // Card sleeves, music, opponent lines and Duel Looks (pages/cosmetics.js).
+ ...cosmeticEditors({changed:()=>changed(),opponents:()=>opponents(),characters:()=>characters()}),
+ // The card randomizer (randomizer.json; randomizer-editor.js), 2026-12-09.
+ ...RANDOMIZER_PAGES,
 ];
-const EVENT_NAMES={title:'The game has started',screen:'A screen opens',run_start:'A run starts',duel_start:'A duel starts',duel_won:'A duel is won',duel_lost:'A duel is lost',boss_won:'A boss is beaten',shop:'The shop opens',run_won:'A run is won',run_lost:'A run is lost'};
+const EVENT_NAMES={title:'The game has started',screen:'A screen opens',run_start:'A run starts',duel_start:'A duel starts',duel_won:'A duel is won',duel_lost:'A duel is lost',boss_won:'A boss is beaten',shop:'The shop opens',run_won:'A run is won',run_lost:'A run is lost',...PLUS.eventNames};
 function ACTION(){return [{key:'text',label:'Banner text',type:'text'},{key:'toast',label:'Small message',type:'text'},{key:'bubble',label:'Speech bubble',type:'text'},{key:'side',label:'Bubble side',type:'select',options:[['own','Your portrait'],['opponent','Opponent portrait']]},
  sound('sound','Sound'),picture('image','Picture','assets/events/'),
- {key:'menu',label:'Open menu (ID)',type:'text'},{key:'go',label:'Go to screen',type:'select',options:['title','characters','collection','achievements','settings','gallery','stats']},{key:'seconds',label:'Seconds',type:'number',min:1,max:15},{key:'delay',label:'Wait first (ms)',type:'number',min:0}]}
-function actionTitle(a){return a.text?`Banner: ${a.text}`:a.toast?`Message: ${a.toast}`:a.bubble?`Bubble: ${a.bubble}`:a.menu?`Open menu ${a.menu}`:a.go?`Go to ${a.go}`:a.image?`Picture ${a.image}`:a.sound?`Sound ${a.sound}`:'Action'}
+ {key:'menu',label:'Open menu (ID)',type:'text'},{key:'go',label:'Go to screen',type:'select',options:['title','characters','collection','achievements','settings','gallery','stats']},{key:'seconds',label:'Seconds',type:'number',min:1,max:15},{key:'delay',label:'Wait first (ms)',type:'number',min:0},
+ ...PLUS.actionFields()]}
+function actionTitle(a){return PLUS.actionTitle(a)||(a.text?`Banner: ${a.text}`:a.toast?`Message: ${a.toast}`:a.bubble?`Bubble: ${a.bubble}`:a.menu?`Open menu ${a.menu}`:a.go?`Go to ${a.go}`:a.image?`Picture ${a.image}`:a.sound?`Sound ${a.sound}`:'Action')}
 function actionIcon(a){return a.bubble?'emote':a.image?'image':a.sound?'sound':a.menu?'menu':a.go?'play':'text'}
 function menuItemTitle(i){return i.title?`Heading: ${i.title}`:i.button?`Button: ${i.button}`:i.image?`Picture ${i.image}`:i.text?`Text: ${String(i.text).slice(0,40)}`:'Item'}
 
 // The sidebar: groups of pages. "home", "assets", "texts", "code" and "check" are drawn by app.js.
 export const CATEGORIES=[
  {title:'Start',pages:[{id:'home',title:'Overview',icon:'home'},'mod']},
- {title:'Cards & packs',pages:['cards','packs']},
- {title:'Duelists',pages:['duelists','opponents']},
+ {title:'Cards & packs',pages:['cards','packs','deckrules']},
+ {title:'Duelists',pages:['duelists','opponents',{id:'decks',title:'Deck builder',icon:'deck'}]},
  {title:'Relics',pages:['relics','curses','weights']},
- {title:'Runs & rules',pages:['run','bosses','levels','achievements']},
+ {title:'Runs & rules',pages:['run','modes','bosses','levels','achievements','feats']},
+ {title:'Randomizer',pages:RANDOMIZER_PAGES.map(p=>p.id)},
  {title:'Screens & events',pages:['events','menus','layout']},
+ {title:'Looks & sound',pages:COSMETIC_PAGES},
  {title:'Files',pages:[{id:'assets',title:'Pictures & sounds',icon:'image'},{id:'texts',title:'Translations',icon:'globe'},{id:'code',title:'All code files',icon:'code'}]},
  {title:'Finish',pages:[{id:'check',title:'Test & export',icon:'export'}]},
 ].map(c=>({...c,pages:c.pages.map(p=>typeof p==='string'?EDITORS.find(e=>e.id===p):p)}));

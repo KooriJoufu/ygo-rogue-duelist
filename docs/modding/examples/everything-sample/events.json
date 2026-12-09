@@ -1,0 +1,50 @@
+{
+  "_guide": "events: on (a moment), if (only when), once, do (actions: texts, sounds, pictures, rewards such as coins; in-duel events also lp, atk, def, draw with a side). emotes join the duel emote picker.",
+  "events": [
+    {
+      "on": "run_start",
+      "once": "ever",
+      "do": [
+        {
+          "text": "The Everything Sample is on. Open Storm Forecast on the main menu.",
+          "seconds": 4
+        }
+      ]
+    },
+    {
+      "on": "boss_won",
+      "once": "run",
+      "do": [
+        {
+          "text": "The storm parts: 15 coins!",
+          "seconds": 3,
+          "coins": 15
+        }
+      ]
+    },
+    {
+      "on": "lp_below",
+      "below": 2000,
+      "whose": "opponent",
+      "if": {
+        "opponent": "storm_warden"
+      },
+      "do": [
+        {
+          "bubble": "The storm answers only to me!",
+          "side": "opponent",
+          "seconds": 3
+        },
+        {
+          "atk": 300,
+          "side": "opponent"
+        }
+      ]
+    }
+  ],
+  "emotes": [
+    {
+      "text": "Feel the wind!"
+    }
+  ]
+}

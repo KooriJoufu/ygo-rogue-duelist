@@ -1,0 +1,30 @@
+{
+  "add": [
+    {
+      "id": 201990001,
+      "name": "Lantern Knight",
+      "type": "Normal Monster",
+      "race": "Warrior",
+      "attribute": "LIGHT",
+      "level": 4,
+      "atk": 1800,
+      "defense": 1200,
+      "desc": "A knight who walks the dark roads with a lantern that never goes out.",
+      "packs": ["MOD-FIRST"]
+    },
+    {
+      "id": 201990002,
+      "name": "Lantern Light",
+      "type": "Spell Card",
+      "race": "Normal",
+      "desc": "",
+      "effects": [
+        {"kind": "activated", "acts": [{"k": "draw", "n": 1}]}
+      ],
+      "packs": [{"pack": "MOD-FIRST", "rarity": "Rare"}]
+    }
+  ],
+  "change": {
+    "40640057": {"atk": 500, "data": {"attack": 500}}
+  }
+}

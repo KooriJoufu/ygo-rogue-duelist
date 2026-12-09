@@ -1,0 +1,13 @@
+{
+  "add": [
+    {
+      "id": "storm-chaser",
+      "name": "Storm Chaser",
+      "description": "Beat 3 bosses with the Everything Sample on.",
+      "metric": "mod:storms_weathered",
+      "target": 3,
+      "reward": "Lyra's Eye of the Storm loadout",
+      "image": "cards/80316585.jpg"
+    }
+  ]
+}

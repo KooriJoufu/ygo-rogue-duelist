@@ -9,6 +9,7 @@ import {renderCards,addCard,setCardChanged,selectCard,cardArtURL,effectText,card
 import {icon} from './icons.js';
 import {ask,toast} from './ui.js';
 import {assetURL,addAsset,removeAsset,forgetURLs,isImage,isAudio,FOLDERS,squareImage} from './assets.js';
+import {renderDeckBuilder} from './deck-builder.js';
 
 const main=document.querySelector('#main'),nav=document.querySelector('#nav');
 let page='home';
@@ -80,6 +81,7 @@ const INTROS={
  packs:'New boosters and changes to the game\'s packs. Cards can also be put in packs from the Cards tab.',
  duelists:'New playable duelists with their portrait, loadouts and unlock rule, loadouts 3 and 4 for the game\'s duelists, and the roster.',
  opponents:'New opponents with their portrait and a deck per tier, and decks of your own (.ydk files).',
+ decks:'Build the mod\'s opponent decks or change the game\'s, with the deck rules checked as you go, test a deck against any other in quick CPU duels, and tell the CPU how to play cards.',
  relics:'New relics with their picture and effect (blocks, an effect kind or Lua), changes to relics, and relics taken out of the shop.',
  weights:'How the shop weighs relics and cards by the Deck and the duelist: card categories and the relics that follow them, per-relic settings, loadout relics, card weights, shop categories, rules and every number.',
  run:'Rules for runs and duels, and who comes in which duel.',
@@ -100,7 +102,7 @@ function render(){
  main.replaceChildren();main.className=page==='cards'?'wide':'';
  if(page!=='home')main.append(el('div',{class:'page-head'},
   el('div',{class:'crumbs'},el('span',{text:p.category})),
-  el('h2',{},icon(p.icon),el('span',{text:p.title})),el('p',{class:'intro',text:INTROS[page]||''}),
+  el('h2',{},icon(p.icon),el('span',{text:p.title})),el('p',{class:'intro',text:INTROS[page]||p.intro||''}),
   SEE_ALSO[page]?el('div',{class:'see-also'},el('small',{class:'muted',text:'See also'}),...SEE_ALSO[page].map(id=>el('button',{type:'button',class:'chip-link',onclick:()=>go(id)},icon(pageOf(id).icon),el('span',{text:pageOf(id).title})))):null));
  onChange(changed);
  const editor=EDITORS.find(e=>e.id===page);
@@ -117,7 +119,7 @@ function render(){
   if(editor.extra)main.append(form(editor.extra,{},rerender));
   return;
  }
- ({home:renderHome,assets:renderAssets,texts:renderTexts,code:renderCode,check:renderCheck})[page](rerender);
+ ({home:renderHome,assets:renderAssets,texts:renderTexts,code:renderCode,check:renderCheck,decks:r=>renderDeckBuilder(main,r)})[page](rerender);
 }
 
 function datalists(){
@@ -172,7 +174,9 @@ function renderHome(){
   tile('menus',[say(n('menus.json','menus'),'menu','menus'),say(n('menus.json','main'),'main menu card','main menu cards')]),
   tile('assets',[say(Object.keys(project.assets).filter(isImage).length,'picture','pictures'),say(Object.keys(project.assets).filter(isAudio).length,'sound','sounds')]),
   tile('code',[say(Object.keys(project.text).filter(p=>project.text[p]?.trim()).length,'file','files')])),
-  el('div',{class:'row wrap home-foot'},el('button',{type:'button',class:'primary',onclick:openExample},icon('open'),el('span',{text:'Open an example mod…'})),el('button',{type:'button',onclick:openMod},icon('open'),el('span',{text:'Open a mod ZIP…'})),el('button',{type:'button',class:'danger',onclick:newMod},icon('new'),el('span',{text:'Start a new mod'}))));
+  el('section',{class:'example-base'},icon('open','tile-icon'),el('div',{class:'grow'},el('strong',{text:'Start from the full example'}),el('small',{text:'A mod with one thing on every page of the Mod Maker (a card, a pack, a duelist, a relic, a rule, a sleeve, a Look, a mode…), to see how each tool works and build on it.'})),
+   el('button',{type:'button',class:'primary',onclick:()=>openExample('everything-sample')},icon('open'),el('span',{text:'Use it as the base'}))),
+  el('div',{class:'row wrap home-foot'},el('button',{type:'button',class:'primary',onclick:()=>openExample()},icon('open'),el('span',{text:'Open an example mod…'})),el('button',{type:'button',onclick:openMod},icon('open'),el('span',{text:'Open a mod ZIP…'})),el('button',{type:'button',class:'danger',onclick:newMod},icon('new'),el('span',{text:'Start a new mod'}))));
 }
 
 // ---- Pictures & sounds ---------------------------------------------------------------------------------------------------
@@ -341,11 +345,17 @@ async function download(){
  const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();
  toast(`Exported ${name}.`,{level:'ok'});
 }
+// A new mod starts blank or from the sample mod (user 2026-12-09: "ask the player to start from blank or from the
+// sample mod"); the sample is the full example, one thing on every page.
 async function newMod(){
- const v=await ask({title:'Start a new mod?',icon:'new',text:'The current mod is replaced. Export it first to keep a copy.',buttons:[{label:'Export it first',value:'export'},{label:'Start a new mod',value:'new',kind:'danger'},{label:'Cancel',value:null}]});
- if(v==='export'){await download();return}if(v!=='new')return;
+ const v=await ask({title:'Start a new mod',icon:'new',text:'Start from a blank mod, or from the sample mod: one thing on every page of the Mod Maker (a card, a pack, a duelist, a relic, a rule, a sleeve…) to see how each tool works and change it into yours. The current mod is replaced; export it first to keep a copy.',
+  buttons:[{label:'Blank mod',value:'new',kind:'primary'},{label:'From the sample mod',value:'sample',kind:'primary'},{label:'Export the current one first',value:'export'},{label:'Cancel',value:null}]});
+ if(v==='export'){await download();return}
+ if(v==='sample'){await loadExample(SAMPLE);return}
+ if(v!=='new')return;
  blank();forgetURLs();selectCard(null);changed();go('mod');
 }
+const SAMPLE='everything-sample';
 const openMod=()=>document.querySelector('#import-file').click();
 for(const [id,name] of [['new','new'],['import','open'],['test','play'],['export','export']])document.querySelector('#'+id).prepend(icon(name));
 document.querySelector('#test').onclick=()=>test();
@@ -354,13 +364,19 @@ document.querySelector('#import').onclick=openMod;
 document.querySelector('#new').onclick=newMod;
 // Example mods (docs/modding/examples, zipped into examples/ by tools/export_mod_maker_data.py): a finished mod of each
 // kind to look at and change (Discord feedback, 2026-12-08: "giving folks an example mod would make it easier").
-async function openExample(){
+async function openExample(only){
  let list=[];try{list=await fetch('examples/index.json').then(r=>r.json())}catch{}
  if(!list.length){toast('The example mods could not be loaded.',{level:'error'});return}
- const id=await ask({title:'Open an example mod',icon:'open',text:['Each example is a small finished mod: open one, look through its pages, change it and try it in the game. It replaces the mod you are making, so export that one first to keep a copy.',
+ const id=only?(list.some(e=>e.id===only)&&await ask({title:'Use the full example as the base?',icon:'open',text:'It replaces the mod you are making. Export that one first to keep a copy.',buttons:[{label:'Use it',value:true,kind:'primary'},{label:'Cancel',value:null}]})?only:(list.some(e=>e.id===only)?null:(toast('The full example could not be loaded.',{level:'error'}),null))):await ask({title:'Open an example mod',icon:'open',text:['Each example is a small finished mod: open one, look through its pages, change it and try it in the game. It replaces the mod you are making, so export that one first to keep a copy.',
   el('ul',{},...list.map(x=>el('li',{},el('b',{text:x.name}),' — '+x.what)))],
   buttons:[...list.map(x=>({label:x.name,value:x.id})),{label:'Cancel',value:null}]});
  const x=list.find(e=>e.id===id);if(!x)return;
+ await loadExample(x.id,x.name);
+}
+// Replaces the mod with examples/<id>.zip.
+async function loadExample(id,name){
+ if(!name)try{name=(await fetch('examples/index.json').then(r=>r.json())).find(e=>e.id===id)?.name}catch{}
+ const x={id,name:name||id};
  try{const blob=await fetch(`examples/${x.id}.zip`).then(r=>{if(!r.ok)throw Error('The example could not be loaded.');return r.blob()});
   await importZip(new File([blob],x.id+'.zip'));forgetURLs();selectCard(null);changed();go('home');toast(`Opened the example ${x.name}.`,{level:'ok'})}
  catch(error){toast(error.message,{level:'error'})}

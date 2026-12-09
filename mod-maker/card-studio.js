@@ -8,6 +8,7 @@ import {assetURL,moveAsset} from './assets.js';
 import {game,CARD_FIELDS,CHANGE_FIELDS,cardId,nextCardId,MONSTER_TYPES,openBlocks,onSchemaChange,artSourcePath,testDuelFor} from './schemas.js';
 import {renderCard,renderCardJPEG} from './card-art.js';
 import {tokenText} from './tokens.js';
+import {cpuSection} from './cpu-hints-editor.js';
 
 let selected=null;               // {kind: 'add', index} or {kind: 'change', id}
 const luaChosen=new WeakSet();   // cards switched to "Lua script" before a script was written
@@ -312,6 +313,7 @@ function editNew(card,rerender){
   form(fields.basics,card,rerender),
   effectBox(card,rerender),
   el('section',{class:'panel'},el('h4',{class:'section'},icon('pack'),el('span',{text:'Where it appears'})),form(fields.where,card,rerender)),
+  cpuSection(card.id,rerender),
   translations(card.id,rerender));
  body.addEventListener('input',live);body.addEventListener('change',live);
  if(!whole)storeCardImage(card).catch(()=>{});
@@ -331,7 +333,8 @@ function editChange(id,c,rerender){
   el('p',{class:'hint',text:'Only what you fill in changes; empty fields keep the game\'s value (shown in grey).'}),
   form(CHANGE_FIELDS(base,id),c,rerender),
   el('details',{class:'code-field',open:!!project.text[script]},el('summary',{},icon('code'),el('span',{text:'Replace its effect with a Lua script'}),el('span',{class:'muted',text:'optional'})),
-   el('p',{class:'hint',text:'One EDOPro script replaces the card\'s whole effect.'}),codeEditor(script,{template:LUA_TEMPLATE(id,base.name)})));
+   el('p',{class:'hint',text:'One EDOPro script replaces the card\'s whole effect.'}),codeEditor(script,{template:LUA_TEMPLATE(id,base.name)})),
+  cpuSection(id,rerender));
  body.addEventListener('input',live);body.addEventListener('change',live);
  return [body,preview(merged(),null,merged().desc,whole())];
 }

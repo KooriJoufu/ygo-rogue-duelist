@@ -1,0 +1,16 @@
+{
+  "add": [
+    {
+      "id": "tempest",
+      "name": "Tempest",
+      "image": "assets/sleeves/tempest.jpg",
+      "tier": "silver",
+      "text": "Beat 2 bosses with the Everything Sample on.",
+      "rule": {
+        "kind": "mod",
+        "key": "storms_weathered",
+        "min": 2
+      }
+    }
+  ]
+}

@@ -4,7 +4,12 @@ import {readZip,writeZip} from './lib/mod-zip.js';
 import {inspectMod,describeMod,checkManifest,CODE_FILE} from './lib/mod-format.js';
 import {refreshTokens} from './tokens.js';
 
-export const JSON_FILES=['mod.json','cards/cards.json','packs.json','characters.json','relics.json','curses.json','weights.json','run.json','bosses.json','challenges.json','achievements.json','events.json','menus.json','ui/layout.json'];
+export const JSON_FILES=['mod.json','cards/cards.json','packs.json','characters.json','relics.json','curses.json','weights.json','run.json','bosses.json','challenges.json','achievements.json','events.json','menus.json','ui/layout.json','cpu.json'];
+JSON_FILES.push('randomizer.json');   // the card randomizer (randomizer-editor.js), 2026-12-09
+JSON_FILES.push('modes.json');   // Easy / Endless tuning and new modes (pages/modes.js), 2026-12-09
+// Looks & sound (pages/cosmetics.js), deck rules (deck-shop-editor.js) and duel feats (pages/events-plus.js): without
+// these an imported mod kept them as untouched files and their pages showed nothing.
+JSON_FILES.push('sleeves.json','music.json','lines.json','looks.json','deck-rules.json','feats.json');
 export const TEXT_FILE=/\.(js|mjs|py|lua|css|txt|md|ydk)$/i;
 export const LANGUAGES=['de','es','fr','it','ja','ko','pt','zh'];
 // The game's languages plus the ones this mod adds (i18n/<code>.json with "language": {"name", "locale", "flag"}).
@@ -80,12 +85,19 @@ export async function importZip(blob){
   if(TEXT_FILE.test(path)){project.text[path]=dec.decode(bytes);continue}
   project.assets[path]={bytes,type:mimeOf(path)};
  }
- renumberCards();saveSoon();
+ plainLines(project.files['lines.json']);renumberCards();saveSoon();
+}
+// lines.json may hold plain strings ("Bring it on!"); the Opponent lines page edits {text, voice} objects.
+function plainLines(lines){
+ for(const o of Object.values(lines?.opponents||{}))if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))
+  if(Array.isArray(v))o[k]=v.map(l=>typeof l==='string'?{text:l}:l);
 }
 export const mimeOf=path=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg'})[path.split('.').pop().toLowerCase()]||'application/octet-stream';
 
 // ---- Checks before export -------------------------------------------------------------------------------------------
 // [{level: 'error' | 'warning' | 'note', text}]
+// More checks from page modules (pages/*.js push fn(files, err, warn, note)).
+export const CHECKS=[];
 export function check(game){
  const out=[],err=t=>out.push({level:'error',text:t}),warn=t=>out.push({level:'warning',text:t}),note=t=>out.push({level:'note',text:t});
  try{checkManifest(project.files['mod.json'])}catch(e){err(e.message)}
@@ -171,6 +183,7 @@ export function check(game){
   for(const f of ['key','name','sprite','pack'])if(!c[f])err(`A new duelist needs a ${f} (${c.name||c.key||'no name'}).`);
   if(c.sprite&&!files.has('assets/'+c.sprite))note(`Duelist ${c.name}: no picture at assets/${c.sprite} in the mod (fine if it is a game picture).`);
  }
+ for(const fn of CHECKS)try{fn(files,err,warn,note)}catch(e){warn('A check failed: '+e.message)}
  if(!out.some(o=>o.level==='error'))out.push({level:'ok',text:'Ready to export. '+describeMod(files).join(' · ')});
  return out;
 }

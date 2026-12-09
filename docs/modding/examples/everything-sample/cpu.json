@@ -1,0 +1,15 @@
+{
+  "cards": {
+    "201300001": {
+      "activate": "when",
+      "when": [
+        {
+          "k": "hand",
+          "max": 3
+        }
+      ],
+      "priority": 7,
+      "note": "Draw with it when the hand runs low."
+    }
+  }
+}

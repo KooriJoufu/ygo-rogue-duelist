@@ -1,5 +1,10 @@
 [
  {
+  "id": "first-mod",
+  "name": "My First Mod",
+  "what": "the hand-made walkthrough of docs/modding/README.md: two cards, a pack and a changed card"
+ },
+ {
   "id": "sky-sample",
   "name": "Skyborne Sample",
   "what": "new cards (two made from blocks), a pack and a translation"
@@ -23,5 +28,10 @@
   "id": "events-sample",
   "name": "Events Sample",
   "what": "a welcome banner, sounds and events"
+ },
+ {
+  "id": "everything-sample",
+  "name": "Everything Sample",
+  "what": "the full example: one thing for every page of the Mod Maker"
  }
 ]

@@ -1,0 +1,24 @@
+{
+  "opponents": {
+    "storm_warden": {
+      "start": [
+        {
+          "text": "The storm answers only to me."
+        },
+        {
+          "text": "Hold on to your cards!"
+        }
+      ],
+      "win": [
+        {
+          "text": "Blown away."
+        }
+      ],
+      "lose": [
+        {
+          "text": "The sky... clears."
+        }
+      ]
+    }
+  }
+}

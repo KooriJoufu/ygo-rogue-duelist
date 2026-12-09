@@ -106,8 +106,10 @@ function listHead(spec,count,rows){
 }
 const summaryThumb=(spec,item)=>{const url=spec.thumb?.(item);return url?el('img',{class:'thumb',src:url,alt:''}):spec.itemIcon?icon(typeof spec.itemIcon==='function'?spec.itemIcon(item):spec.itemIcon,'thumb-icon'):null};
 function openRow(row,item,fallback){
- row.open=openState.has(item)?openState.get(item):fallback;
- row.addEventListener('toggle',()=>openState.set(item,row.open));
+ // Map rows whose value is plain text (a track id, a translation) cannot be WeakMap keys: their fold state is not kept.
+ const keyed=item!==null&&(typeof item==='object'||typeof item==='function');
+ row.open=keyed&&openState.has(item)?openState.get(item):fallback;
+ if(keyed)row.addEventListener('toggle',()=>openState.set(item,row.open));
  if(revealed===item){revealed=null;row.open=true;requestAnimationFrame(()=>{row.scrollIntoView({block:'start',behavior:'smooth'});row.classList.add('flash');row.querySelector('input,select,textarea')?.focus({preventScroll:true})})}
 }
 

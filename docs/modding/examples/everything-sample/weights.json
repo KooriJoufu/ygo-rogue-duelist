@@ -1,0 +1,10 @@
+{
+  "_guide": "rules multiply how often a relic is offered: here Tempest Feather comes 3 times as often for Tempest Rider Lyra.",
+  "rules": [
+    {
+      "relic": "tempest_feather",
+      "character": "tempest_rider",
+      "multiplier": 3
+    }
+  ]
+}

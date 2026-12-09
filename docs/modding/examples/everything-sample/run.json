@@ -1,0 +1,31 @@
+{
+  "_guide": "rules: when, if (only when) and do. \"count\" adds 1 to a counter the achievements, unlocks and sleeves read as mod:<name>. The option condition reads the mod option set in the Mod Manager. duels: who may come in a duel.",
+  "rules": [
+    {
+      "when": "boss_won",
+      "do": {
+        "coins": 10,
+        "count": "storms_weathered"
+      }
+    },
+    {
+      "when": "shop_opened",
+      "if": {
+        "option": {
+          "id": "stormy_shop",
+          "is": true
+        }
+      },
+      "do": {
+        "coins": 5
+      }
+    }
+  ],
+  "duels": {
+    "2": {
+      "add": [
+        "storm_warden"
+      ]
+    }
+  }
+}

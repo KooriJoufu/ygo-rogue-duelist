@@ -1,0 +1,38 @@
+{
+  "_guide": "A relic: key, name, price, art (assets/relics/) and an effect (blocks here). levels: buy it again to level it up; level_up also levels it after bosses. unlock keeps it out of shops until its own achievement is done.",
+  "add": [
+    {
+      "key": "tempest_feather",
+      "name": "Tempest Feather",
+      "price": 90,
+      "tag": "offense",
+      "art": "tempest_feather.png",
+      "blocks": [
+        {
+          "when": {
+            "k": "always"
+          },
+          "do": [
+            {
+              "k": "boost_atk",
+              "monster": "Winged Beast",
+              "n": 100
+            }
+          ]
+        }
+      ],
+      "rarity": "uncommon",
+      "levels": 3,
+      "level_up": {
+        "when": "boss_won",
+        "every": 1
+      },
+      "unlock": {
+        "metric": "mod:storms_weathered",
+        "target": 1,
+        "name": "First Squall",
+        "description": "Beat a boss with the Everything Sample on."
+      }
+    }
+  ]
+}
